@@ -1,0 +1,170 @@
+/* ============================================================
+   style.css  –  das Aussehen
+   Farben nach der Laborfärbung: Methylenblau und Eosin.
+   ÜBUNG 3: Ändere hier die Farben und lade die Seite neu.
+   light-dark(hell, dunkel) wählt je nach Systemeinstellung.
+   ============================================================ */
+:root {
+  color-scheme: light dark;
+  --grund:  light-dark(#ffffff, #11122a);
+  --text:   light-dark(#14163a, #f0f0fa);
+  --leise:  light-dark(#555878, #b0b3d2);
+  --blau:   light-dark(#2740c4, #3f58e0);
+  --eosin:  #e0235c;
+  --flaeche: light-dark(#eceefb, #1d1f42);
+  --linie:  light-dark(#c3c8ea, #3a3d6b);
+  --richtig: light-dark(#0b7a4b, #4fd39a);
+  --falsch:  light-dark(#b8123f, #ff86a5);
+}
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"]  { color-scheme: dark; }
+
+* { box-sizing: border-box; min-width: 0; }
+[hidden] { display: none !important; }
+
+body {
+  margin: 0;
+  background: var(--grund);
+  color: var(--text);
+  font: 16px/1.5 "Schibsted Grotesk", system-ui, sans-serif;
+  overflow-x: clip;
+}
+h1 { font-size: clamp(32px, 6vw, 48px); line-height: 1.05; font-weight: 800; margin: 0 0 12px; text-wrap: balance; }
+h2 { font-size: clamp(24px, 3.4vw, 32px); line-height: 1.12; font-weight: 800; margin: 0 0 16px; overflow-wrap: break-word; hyphens: auto; }
+h3 { font-size: 16px; font-weight: 800; margin: 16px 0 4px; }
+p  { margin: 0 0 12px; }
+a  { color: light-dark(#2740c4, #a9b6ff); }
+.leise { color: var(--leise); font-size: 14px; }
+
+/* ---------- Bedienelemente ---------- */
+button, select, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--eosin); outline-offset: 3px; }
+
+.knopf {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: 44px; padding: 8px 16px;
+  border: 1px solid var(--linie); border-radius: 8px;
+  background: var(--grund); font-weight: 600;
+}
+.knopf:hover { border-color: var(--blau); }
+.knopf.haupt { background: var(--blau); border-color: var(--blau); color: #fff; }
+.knopf.klein { padding: 4px 12px; background: transparent; color: #fff; border-color: rgb(255 255 255 / .5); }
+.knopf-reihe { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0; }
+
+select, input[type="text"] {
+  width: 100%; min-height: 44px; padding: 8px 12px;
+  border: 1px solid var(--linie); border-radius: 8px; background: var(--grund);
+}
+
+.buzzer {
+  width: 148px; height: 148px; flex: none;
+  border: 0; border-radius: 50%;
+  background: var(--eosin); color: #fff;
+  font-size: 24px; font-weight: 800;
+  box-shadow: 0 10px 0 #97103a, 0 10px 0 10px light-dark(#d5d8ee, #2c2f58);
+  transition: transform .08s, box-shadow .08s;
+  touch-action: manipulation;
+}
+.buzzer:active { transform: translateY(8px); box-shadow: 0 2px 0 #97103a, 0 2px 0 10px light-dark(#d5d8ee, #2c2f58); }
+.buzzer.zwei { background: #2740c4; box-shadow: 0 10px 0 #14247c, 0 10px 0 10px light-dark(#d5d8ee, #2c2f58); }
+.buzzer:disabled { opacity: .3; cursor: not-allowed; }
+
+/* ---------- 1. Start ---------- */
+.mosaik { display: grid; grid-template-columns: repeat(8, 1fr); background: #000; }
+.mosaik img { width: 100%; aspect-ratio: 1; object-fit: cover; display: block; }
+.start-inhalt { max-width: 1040px; margin: 0 auto; padding: 32px 20px 56px; }
+.start-kopf { display: flex; align-items: center; justify-content: space-between; gap: 32px; margin-bottom: 40px; }
+.start-kopf p { max-width: 52ch; }
+.start-kopf .buzzer { margin: 0 12px 20px; }
+
+#einstellungen { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px 16px; }
+#einstellungen > label { font-weight: 600; }
+#einstellungen select { margin-top: 4px; font-weight: 400; }
+fieldset { grid-column: 1 / -1; border: 0; padding: 0; margin: 0; }
+legend { font-weight: 600; padding: 0; margin-bottom: 8px; }
+
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chips label { position: relative; }
+.chips input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+.chips span { display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border: 1px solid var(--linie); border-radius: 22px; }
+.chips input:checked + span { background: var(--blau); border-color: var(--blau); color: #fff; }
+.chips input:focus-visible + span { outline: 3px solid var(--eosin); outline-offset: 2px; }
+
+.dateiknopf { position: relative; margin-right: 8px; }
+.dateiknopf input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+
+/* ---------- 2. Spiel ---------- */
+#ansicht-spiel { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; }
+.leiste {
+  display: flex; align-items: center; gap: 16px; padding: 8px 20px;
+  background: #2740c4; color: #fff; font-weight: 600;
+}
+#punkte { margin-left: auto; font-variant-numeric: tabular-nums; }
+
+.spielfeld { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: 1fr auto; }
+.buehne {
+  position: relative; display: grid; place-items: center;
+  min-height: 300px; height: calc(100dvh - 60px - 290px); padding: 12px; background: #000; color: #fff;
+}
+.buehne img { position: absolute; inset: 12px; width: calc(100% - 24px); height: calc(100% - 24px); object-fit: contain; }
+#vorhang { position: absolute; inset: 0; margin: 0; display: grid; place-items: center; background: #000; color: #a9acc9; font-size: 18px; }
+
+#labor { background: #fff; color: #14163a; border-collapse: collapse; font-size: clamp(14px, 2vw, 18px); }
+#labor th, #labor td { padding: 8px 14px; text-align: left; border-bottom: 1px solid #d9dcf0; font-variant-numeric: tabular-nums; }
+#labor th { background: #eceefb; }
+#labor td:nth-child(2) { font-weight: 800; }
+
+.pult { padding: 24px 20px; }
+.pult > * { max-width: 640px; margin: 0 auto; }
+#pult-buzzer { text-align: center; }
+.buzzer-reihe { display: flex; justify-content: center; gap: 56px; margin-bottom: 32px; }
+
+#pult-antwort label { display: block; font-weight: 800; font-size: 20px; margin-bottom: 8px; }
+#eingabe { font-size: 22px; min-height: 56px; }
+.uhr { height: 8px; margin: 12px 0; border-radius: 4px; background: var(--flaeche); overflow: hidden; }
+#uhr-balken { height: 100%; background: var(--eosin); }
+
+/* Bei der Auflösung rücken Bild und Text nebeneinander */
+.spielfeld.loesung .buehne { height: min(56vh, 460px); }
+#urteil { font-weight: 800; margin-bottom: 4px; }
+#urteil.richtig { color: var(--richtig); }
+#urteil.falsch  { color: var(--falsch); }
+#reaktion { margin-bottom: 8px; }
+#befund { margin: 0 0 16px; padding-left: 20px; }
+#merke { padding: 12px 16px; background: var(--flaeche); border-radius: 8px; }
+#links { display: flex; flex-wrap: wrap; gap: 4px 20px; }
+#links a { padding: 8px 0; }
+#quelle { margin-top: 20px; overflow-wrap: anywhere; }
+
+/* ---------- 3. Ende ---------- */
+.ende-inhalt { max-width: 760px; margin: 0 auto; padding: 48px 20px; }
+#ende-text { font-size: 18px; }
+#ergebnisliste { list-style: none; padding: 0; margin: 24px 0 0; }
+#ergebnisliste button {
+  display: grid; grid-template-columns: 72px minmax(0, 1fr) auto; gap: 16px; align-items: center;
+  width: 100%; padding: 8px 0; text-align: left; background: none; border: 0; border-bottom: 1px solid var(--linie);
+}
+#ergebnisliste button:hover { background: var(--flaeche); }
+#ergebnisliste img, #ergebnisliste .platz { width: 72px; height: 54px; object-fit: cover; background: #000; border-radius: 4px; display: grid; place-items: center; color: #fff; font-size: 13px; }
+#ergebnisliste small { display: block; text-align: right; color: var(--leise); font-weight: 400; font-size: 14px; font-variant-numeric: tabular-nums; }
+#ergebnisliste .richtig { color: var(--richtig); font-weight: 600; }
+#ergebnisliste .falsch  { color: var(--falsch);  font-weight: 600; }
+
+/* ---------- breite Bildschirme ---------- */
+@media (min-width: 900px) {
+  .spielfeld.loesung { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); grid-template-rows: 1fr; }
+  .spielfeld.loesung .buehne { position: sticky; top: 0; height: calc(100dvh - 60px); }
+  .spielfeld.loesung .pult { padding: 32px; }
+}
+/* ---------- Handy ---------- */
+@media (max-width: 700px) {
+  .mosaik { grid-template-columns: repeat(4, 1fr); }
+  .start-kopf { flex-direction: column; align-items: flex-start; gap: 20px; }
+  .start-kopf .buzzer { align-self: center; }
+  #einstellungen { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .buzzer { width: 124px; height: 124px; font-size: 20px; }
+  .buzzer-reihe { gap: 40px; }
+  #labor th, #labor td { padding: 6px 8px; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

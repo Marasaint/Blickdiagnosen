@@ -1,2 +1,19 @@
-# Blickdiagnosen
-PEC Blickdiagnosen Trainer
+# Blickdiagnosen-Trainer
+
+Doppelklick auf `index.html` öffnet den Trainer im Browser. Es muss nichts installiert werden.
+
+| Datei | Aufgabe |
+|---|---|
+| `index.html` | Aufbau der Seite: Überschriften, Knöpfe, Felder |
+| `style.css` | Aussehen: Farben, Abstände, Anordnung |
+| `faelle.js` | Die 97 Fälle mit Befund, Merksatz und Hintergrund |
+| `quellen.js` | Autor und Lizenz zu jedem Bild |
+| `pruefung.js` | Vergleicht die Antwort mit der Lösung, verzeiht Tippfehler |
+| `eigene.js` | Eigene Bilder vom Rechner oder aus dem PEC-Cloud-Ordner |
+| `app.js` | Ablauf des Spiels |
+| `bilder/` | Ein Bild pro Fall, benannt nach der `id` |
+
+Im Code stehen vier Übungen, suche nach `ÜBUNG`. Der Lernpfad erklärt sie und enthält weitere.
+
+Bilder: Wikimedia Commons, freie Lizenzen. Die Angabe unter jedem Bild muss bei einer Veröffentlichung stehen bleiben.
+Nur zum Lernen, nicht für Entscheidungen am Patienten.
