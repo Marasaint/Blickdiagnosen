@@ -51,6 +51,7 @@ button { cursor: pointer; }
 .knopf.haupt { background: var(--blau); border-color: var(--blau); color: #fff; }
 .knopf.klein { padding: 4px 12px; background: transparent; color: #fff; border-color: rgb(255 255 255 / .5); }
 .knopf-reihe { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0; }
+fieldset .knopf-reihe { margin: 0 0 12px; }
 
 select, input[type="text"] {
   width: 100%; min-height: 44px; padding: 8px 12px;

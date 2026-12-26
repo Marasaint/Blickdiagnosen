@@ -600,10 +600,18 @@ for (const id of ["modus", "anzahl", "sichtbar", "antwortzeit"]) {
   if (wert !== null) $(id).value = wert;
   $(id).addEventListener("change", () => speichere("pec-" + id, $(id).value));
 }
-$("faecher").addEventListener("change", () => {
+function merkeFaecher() {
   speichere("pec-faecher", gewaehlteFaecher());
   speichere("pec-faecher-bekannt", [...new Set([...FAELLE, ...EIGENE].map(f => f.fach))]);
-});
+}
+// Alle Häkchen auf einmal setzen (an = true) oder entfernen (an = false)
+function setzeAlleFaecher(an) {
+  for (const feld of document.querySelectorAll("#faecher input")) feld.checked = an;
+  merkeFaecher();
+}
+$("faecher").addEventListener("change", merkeFaecher);
+$("alle-an").addEventListener("click", () => setzeAlleFaecher(true));
+$("alle-aus").addEventListener("click", () => setzeAlleFaecher(false));
 $("einstellungen").addEventListener("submit", ereignis => ereignis.preventDefault());
 
 // Eigene Bilder

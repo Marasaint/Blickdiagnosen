@@ -35,7 +35,7 @@ Fall-PPTs öffnet man in „Klinische Fälle“ vom eigenen Rechner. Sie gehöre
 
 Neue Bilder laden: `python3 werkzeuge/bilder_laden.py`
 
-Im Code stehen vier Übungen, suche nach `ÜBUNG`. Der Lernpfad erklärt sie und enthält weitere.
+Im Code stehen fünf Übungen, suche nach `ÜBUNG`. Der Lernpfad erklärt sie und enthält weitere.
 
 Bilder: Wikimedia Commons, freie Lizenzen. Die Angabe unter jedem Bild muss bei einer Veröffentlichung stehen bleiben.
 Nur zum Lernen, nicht für Entscheidungen am Patienten.
