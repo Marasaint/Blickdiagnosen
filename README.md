@@ -6,12 +6,16 @@ Doppelklick auf `index.html` öffnet den Trainer im Browser. Es muss nichts inst
 |---|---|
 | `index.html` | Aufbau der Seite: Überschriften, Knöpfe, Felder |
 | `style.css` | Aussehen: Farben, Abstände, Anordnung |
-| `faelle.js` | Die 97 Fälle mit Befund, Merksatz und Hintergrund |
+| `faelle.js` | Die ersten 97 Fälle mit Befund, Merksatz und Hintergrund |
+| `faelle/` | Weitere Fälle in Paketen, `paket-01.js` enthält 127 |
 | `quellen.js` | Autor und Lizenz zu jedem Bild |
 | `pruefung.js` | Vergleicht die Antwort mit der Lösung, verzeiht Tippfehler |
 | `eigene.js` | Eigene Bilder vom Rechner oder aus dem PEC-Cloud-Ordner |
 | `app.js` | Ablauf des Spiels |
 | `bilder/` | Ein Bild pro Fall, benannt nach der `id` |
+| `werkzeuge/` | `bilder_laden.py` lädt alle fehlenden Bilder aus der Liste `bilder.tsv` |
+
+Neue Bilder laden: `python3 werkzeuge/bilder_laden.py`
 
 Im Code stehen vier Übungen, suche nach `ÜBUNG`. Der Lernpfad erklärt sie und enthält weitere.
 
