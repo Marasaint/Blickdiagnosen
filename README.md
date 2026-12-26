@@ -8,6 +8,7 @@ Doppelklick auf `index.html` öffnet den Trainer im Browser. Es muss nichts inst
 | `style.css` | Aussehen: Farben, Abstände, Anordnung |
 | `faelle.js` | Die ersten 97 Fälle mit Befund, Merksatz und Hintergrund |
 | `faelle/` | Weitere Fälle in Paketen, `paket-01.js` enthält 127 |
+| `leitlinien.js` | Punkte aus Leitlinien zu einzelnen Fällen, mit Quelle und Stand |
 | `quellen.js` | Autor und Lizenz zu jedem Bild |
 | `pruefung.js` | Vergleicht die Antwort mit der Lösung, verzeiht Tippfehler |
 | `eigene.js` | Eigene Bilder vom Rechner oder aus dem PEC-Cloud-Ordner |

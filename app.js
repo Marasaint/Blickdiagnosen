@@ -252,6 +252,21 @@ function fuelleLoesung(f, v) {
   $("mehr-knopf").setAttribute("aria-expanded", "false");
   $("mehr-text").textContent = f.mehr;
   $("dd").textContent = f.dd || "–";
+
+  // Leitlinie: nur, wenn in leitlinien.js etwas zu diesem Fall steht
+  const leitlinie = LEITLINIEN[f.id];
+  $("leitlinie").hidden = !leitlinie;
+  if (leitlinie) {
+    const herkunft = LEITLINIEN_QUELLEN[leitlinie.quelle];
+    $("leitlinie-punkte").replaceChildren(...leitlinie.punkte.map(text => {
+      const punkt = document.createElement("li");
+      punkt.textContent = text;
+      return punkt;
+    }));
+    $("leitlinie-link").textContent = herkunft.name;
+    $("leitlinie-link").href = herkunft.link;
+    $("leitlinie-stand").textContent = ", Stand: " + herkunft.stand;
+  }
   const suchwort = encodeURIComponent(f.auch[0] || f.loesung);
   $("links").innerHTML = [
     ["Wikipedia", "https://de.wikipedia.org/w/index.php?search=" + suchwort],
@@ -454,14 +469,17 @@ function zeichne() {
 }
 
 function zeichneFaecher() {
+  // Fächer, die es beim letzten Besuch noch nicht gab, sind automatisch angehakt.
   const vorher = lade("pec-faecher", null);
+  const bekannt = lade("pec-faecher-bekannt", []);
   const alle = [...FAELLE, ...EIGENE];
   const faecher = [...new Set(alle.map(f => f.fach))];
   $("faecher").innerHTML = faecher.map(name => {
     const zahl = alle.filter(f => f.fach === name).length;
-    const an = !vorher || vorher.includes(name) || name === "Eigene Bilder";
-    return `<label><input type="checkbox" value="${name}" ${an ? "checked" : ""}><span>${name} ${zahl}</span></label>`;
-  }).join("").replaceAll("Blut & Histologie", "Blut &amp; Histologie");
+    const text = name.replaceAll("&", "&amp;");   // & hat in HTML eine Sonderrolle
+    const an = !vorher || vorher.includes(name) || !bekannt.includes(name) || name === "Eigene Bilder";
+    return `<label><input type="checkbox" value="${text}" ${an ? "checked" : ""}><span>${text} ${zahl}</span></label>`;
+  }).join("");
 }
 
 function zeichneBilanz() {
@@ -541,7 +559,10 @@ for (const id of ["modus", "anzahl", "sichtbar", "antwortzeit"]) {
   if (wert !== null) $(id).value = wert;
   $(id).addEventListener("change", () => speichere("pec-" + id, $(id).value));
 }
-$("faecher").addEventListener("change", () => speichere("pec-faecher", gewaehlteFaecher()));
+$("faecher").addEventListener("change", () => {
+  speichere("pec-faecher", gewaehlteFaecher());
+  speichere("pec-faecher-bekannt", [...new Set([...FAELLE, ...EIGENE].map(f => f.fach))]);
+});
 $("einstellungen").addEventListener("submit", ereignis => ereignis.preventDefault());
 
 // Eigene Bilder

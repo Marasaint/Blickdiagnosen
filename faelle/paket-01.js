@@ -98,7 +98,7 @@ FAELLE.push(
     mehr: "IgA-Antikörper gegen epidermale Transglutaminase lagern sich granulär in den Papillenspitzen ab, das zeigt die direkte Immunfluoreszenz. Fast alle Betroffenen haben eine glutensensitive Enteropathie, oft ohne Beschwerden, und HLA-DQ2 oder DQ8. Dapson lindert den Juckreiz binnen Tagen, vorher muss ein G6PD-Mangel ausgeschlossen werden. Ursächlich wirkt nur die lebenslange glutenfreie Diät. Typische Stellen sind Ellenbogen, Knie, Gesäß und Kopfhaut."
   },
   {
-    id: "gottron-papeln", fach: "Dermatologie", loesung: "Dermatomyositis (Gottron-Papeln)",
+    id: "gottron-papeln", fach: "Rheuma & Bewegungsapparat", loesung: "Dermatomyositis (Gottron-Papeln)",
     auch: ["Dermatomyositis", "Gottron-Papeln", "Gottron-Zeichen", "Gottron"],
     befund: ["Rötlich-livide, schuppende Papeln", "Genau über den Streckseiten der Fingergelenke"],
     merke: "Gottron sitzt auf den Gelenken, Lupus zwischen den Gelenken.",
@@ -186,7 +186,7 @@ FAELLE.push(
     mehr: "Epithelialer Tumor des Haarfollikels auf sonnengeschädigter Haut, der sich nach Monaten spontan zurückbilden kann. Weil er einem hochdifferenzierten Plattenepithelkarzinom histologisch sehr ähnelt, wird er vollständig exzidiert. Multiple Keratoakanthome kommen beim Muir-Torre-Syndrom vor, einer Variante des Lynch-Syndroms mit Talgdrüsentumoren und Kolonkarzinom, außerdem beim Ferguson-Smith-Syndrom und unter BRAF-Inhibitoren."
   },
   {
-    id: "livedo-reticularis", fach: "Dermatologie", loesung: "Livedo reticularis",
+    id: "livedo-reticularis", fach: "Gefäße & Lymphe", loesung: "Livedo reticularis",
     auch: ["Livedo reticularis", "Livedo racemosa", "Livedo"],
     befund: ["Netzförmige, blaurote Zeichnung am Bein", "Dazwischen blassere Hautinseln"],
     merke: "Geschlossene Ringe, bei Wärme weg: Livedo reticularis, meist harmlos. Offene, blitzartige Figuren: Livedo racemosa, immer abklären.",
@@ -194,7 +194,7 @@ FAELLE.push(
     mehr: "Die Zeichnung entsteht durch verlangsamten Blutfluss in den Venen am Rand der Versorgungsgebiete. Ursachen der pathologischen Form sind Antiphospholipid-Syndrom, systemischer Lupus, Panarteriitis nodosa, Kryoglobulinämie und Cholesterinembolien nach Katheter. Mit Schlaganfällen bei jungen Menschen spricht man vom Sneddon-Syndrom. Auch Amantadin kann sie auslösen. Diagnostik: Antiphospholipid-Antikörper, ANA, ANCA, Kryoglobuline und tiefe Biopsie."
   },
   {
-    id: "schmetterlingserythem", fach: "Dermatologie", loesung: "Schmetterlingserythem bei systemischem Lupus erythematodes",
+    id: "schmetterlingserythem", fach: "Rheuma & Bewegungsapparat", loesung: "Schmetterlingserythem bei systemischem Lupus erythematodes",
     auch: ["Schmetterlingserythem", "systemischer Lupus erythematodes", "SLE", "Lupus", "Lupus erythematodes", "Malar rash"],
     befund: ["Rötung über beiden Wangen und dem Nasenrücken", "Nasolabialfalten bleiben frei"],
     merke: "Nasolabialfalte frei: Lupus. Nasolabialfalte befallen: seborrhoisches Ekzem.",
@@ -250,7 +250,7 @@ FAELLE.push(
     mehr: "Bakterielle Infektion des Nagelfalzes, meist durch Staphylococcus aureus nach Maniküre, Nägelkauen oder kleinen Verletzungen. Früh reichen antiseptische Bäder, bei Eiter entlastet man in Oberst-Leitungsanästhesie. Tiefer reichende Formen sind Panaritium ossale und Sehnenscheidenpanaritium mit den Kanavel-Zeichen, ein handchirurgischer Notfall. Chronische Formen findet man bei Feuchtarbeit."
   },
   {
-    id: "pemphigus-vulgaris", fach: "Blut & Histologie", loesung: "Pemphigus vulgaris (Histologie)",
+    id: "pemphigus-vulgaris", fach: "Pathologie & Histologie", loesung: "Pemphigus vulgaris (Histologie)",
     auch: ["Pemphigus vulgaris", "Pemphigus"],
     befund: ["HE-Schnitt mit Blase innerhalb der Epidermis", "Spalt knapp oberhalb der Basalzellschicht, die am Blasengrund stehen bleibt"],
     merke: "Grabsteinreihe der Basalzellen: Pemphigus. Ganze Epidermis abgehoben: Pemphigoid.",
@@ -367,7 +367,7 @@ FAELLE.push(
     befund: ["Epidermis löst sich am ganzen Rücken in Fetzen ab", "Darunter nässend rote, freiliegende Dermis"],
     merke: "Sieht aus wie eine Verbrühung, war aber eine Tablette: TEN, Letalität um 30 %.",
     dd: "SSSS, Verbrennung, akute generalisierte exanthematische Pustulose, bullöses Pemphigoid",
-    mehr: "Zytotoxische T-Zellen lassen über Granulysin die gesamte Epidermis absterben, die Spaltung liegt subepidermal. Definition: mehr als 30 % abgelöste Körperoberfläche. Häufigste Auslöser sind Allopurinol, aromatische Antiepileptika und Sulfonamide. Wichtigste Maßnahme ist das sofortige Absetzen, dann Flüssigkeit, Wärme, Schmerztherapie und Infektionsschutz wie bei Verbrennungen. Ciclosporin wird häufig eingesetzt. Lebenslang Allergiepass führen."
+    mehr: "Zytotoxische T-Zellen lassen über Granulysin die gesamte Epidermis absterben, die Spaltung liegt subepidermal. Definition: mehr als 30 % abgelöste Körperoberfläche. Häufigste Auslöser sind Allopurinol, aromatische Antiepileptika und Sulfonamide. Wichtigste Maßnahme ist das sofortige Absetzen, dann Flüssigkeit, Wärme, Schmerztherapie und Infektionsschutz wie bei Verbrennungen. Ciclosporin, Steroide oder Etanercept können im Einzelfall erwogen werden. Lebenslang Allergiepass führen."
   },
   {
     id: "subunguales-haematom", fach: "Dermatologie", loesung: "Subunguales Hämatom",
@@ -383,7 +383,7 @@ FAELLE.push(
     befund: ["Runder, schuppender Herd am Hinterkopf eines Kindes", "Haare darin abgebrochen und kurz"],
     merke: "Rund und schuppig mit Stoppeln: Pilz. Rund und glatt: Alopecia areata.",
     dd: "Alopecia areata, Psoriasis capitis, seborrhoisches Ekzem, Trichotillomanie",
-    mehr: "Dermatophyten, vor allem Trichophyton tonsurans und Microsporum canis, Letzterer von Katzen und Hunden. Microsporum leuchtet im Wood-Licht grün. Maximalform ist das Kerion Celsi, ein eitriger, schmerzhafter Knoten, den man nicht inzidiert. Lokale Mittel reichen nie, man behandelt systemisch: Terbinafin bei Trichophyton, Griseofulvin oder Itraconazol bei Microsporum. Kontaktpersonen und Haustiere mituntersuchen."
+    mehr: "Dermatophyten, vor allem Trichophyton tonsurans und Microsporum canis, Letzterer von Katzen und Hunden. Microsporum leuchtet im Wood-Licht grün. Maximalform ist das Kerion Celsi, ein eitriger, schmerzhafter Knoten, den man nicht inzidiert. Lokale Mittel reichen nie, man behandelt systemisch: Terbinafin bei Trichophyton, Itraconazol bei Microsporum. Griseofulvin wirkt auch, ist in Deutschland aber nicht mehr im Handel. Kontaktpersonen und Haustiere mituntersuchen."
   },
   {
     id: "tinea-corporis", fach: "Dermatologie", loesung: "Tinea corporis (Ringelflechte)",
@@ -410,12 +410,12 @@ FAELLE.push(
     mehr: "Vermehrung von Mastzellen in der Haut, oft mit KIT-Mutation. Bei Kindern bleibt sie meist auf die Haut beschränkt und bessert sich bis zur Pubertät, bei Erwachsenen liegt häufig eine systemische Mastozytose mit KIT D816V vor. Suchparameter ist die basale Tryptase. Auslöser meiden: Reibung, Hitze, Alkohol, NSAR, Opioide, Kontrastmittel. Therapie mit H1-Antihistaminika, bei Anaphylaxierisiko ein Notfallset mit Adrenalin."
   },
   {
-    id: "ulcus-cruris-venosum", fach: "Dermatologie", loesung: "Ulcus cruris venosum",
+    id: "ulcus-cruris-venosum", fach: "Gefäße & Lymphe", loesung: "Ulcus cruris venosum",
     auch: ["Ulcus cruris venosum", "Ulcus cruris", "offenes Bein", "Unterschenkelgeschwür", "venöses Ulkus"],
     befund: ["Mehrere flache Ulzera oberhalb des Knöchels", "Braune Purpura jaune d'ocre und Stauungsdermatitis in der Umgebung"],
     merke: "Venös: Innenknöchel, flach, wenig Schmerz. Arteriell: Zehen und Druckstellen, ausgestanzt, sehr schmerzhaft.",
     dd: "Ulcus cruris arteriosum, Pyoderma gangraenosum, Vaskulitis, Plattenepithelkarzinom",
-    mehr: "Endstadium der chronischen venösen Insuffizienz durch Varikose oder postthrombotisches Syndrom, Stadium C6 nach CEAP. Vor jeder Kompression misst man den Knöchel-Arm-Index, um eine pAVK auszuschließen. Basis sind Kompression und Bewegung, dazu Débridement und feuchte Wundbehandlung, dann Sanierung der insuffizienten Venen. Heilt es über Monate nicht, folgt eine Biopsie."
+    mehr: "Endstadium der chronischen venösen Insuffizienz durch Varikose oder postthrombotisches Syndrom, Stadium C6 nach CEAP. Vor jeder Kompression misst man den Knöchel-Arm-Index, um eine pAVK auszuschließen. Basis sind Kompression und Bewegung, dazu Débridement und feuchte Wundbehandlung, dann Sanierung der insuffizienten Venen. Heilt es nach 6 Wochen richtiger Therapie nicht und bleibt die Ursache unklar, folgt eine Biopsie."
   },
   {
     id: "verruca-vulgaris", fach: "Dermatologie", loesung: "Verrucae vulgares (gewöhnliche Warzen)",
@@ -426,7 +426,7 @@ FAELLE.push(
     mehr: "Humane Papillomviren, vor allem Typ 1, 2, 4 und 27, übertragen durch Hautkontakt und feuchte Böden. Bei Kindern verschwinden viele innerhalb von zwei Jahren von selbst. Therapie: Salicylsäure über Wochen, Kryotherapie, 5-Fluorouracil. Hartnäckige oder massenhafte Warzen sprechen für eine Immunschwäche. Die Genitalwarzen (HPV 6 und 11) und das Zervixkarzinom (16 und 18) verhindert die Impfung."
   },
   {
-    id: "xanthelasmen", fach: "Dermatologie", loesung: "Xanthelasmen",
+    id: "xanthelasmen", fach: "Endokrin & Stoffwechsel", loesung: "Xanthelasmen",
     auch: ["Xanthelasmen", "Xanthelasma", "Xanthelasma palpebrarum", "Xanthelasmata"],
     befund: ["Gelbliche, flache Plaques an den inneren Oberlidern", "Beidseits, scharf begrenzt"],
     merke: "Lipide bestimmen: Etwa die Hälfte hat eine Fettstoffwechselstörung.",
@@ -434,7 +434,7 @@ FAELLE.push(
     mehr: "Ablagerung cholesterinhaltiger Schaumzellen in der Lidhaut. Häufig bei Hypercholesterinämie, auch bei primär biliärer Cholangitis, oft aber bei normalen Werten. Sie gelten als eigenständiger Hinweis auf ein erhöhtes kardiovaskuläres Risiko. Die Haut selbst behandelt man nur aus kosmetischen Gründen mit Exzision, Laser oder Trichloressigsäure, Rezidive sind häufig. Wichtiger ist die Einstellung der Risikofaktoren."
   },
   {
-    id: "tuberoeses-xanthom", fach: "Dermatologie", loesung: "Tuberöse Xanthome (familiäre Hypercholesterinämie)",
+    id: "tuberoeses-xanthom", fach: "Endokrin & Stoffwechsel", loesung: "Tuberöse Xanthome (familiäre Hypercholesterinämie)",
     auch: ["Xanthom", "Xanthome", "tuberöses Xanthom", "tuberöse Xanthome", "Xanthoma tuberosum", "familiäre Hypercholesterinämie"],
     befund: ["Traubenförmig gruppierte, gelbliche Knoten am Knie eines Kindes", "Derb, an der Streckseite"],
     merke: "Xanthome beim Kind: homozygote familiäre Hypercholesterinämie, Herzinfarkt schon im Jugendalter möglich.",
@@ -442,7 +442,7 @@ FAELLE.push(
     mehr: "Lipidbeladene Makrophagen in der Haut. Tuberöse Xanthome über Knie und Ellenbogen und Sehnenxanthome an der Achillessehne sprechen für hohes LDL, eruptive Xanthome für hohe Triglyzeride. Der familiären Form liegt meist ein Defekt des LDL-Rezeptors zugrunde, seltener ApoB oder PCSK9. Therapie: hochdosiertes Statin plus Ezetimib, PCSK9-Hemmung, bei Homozygoten Lipidapherese. Verwandte mituntersuchen."
   },
   {
-    id: "faziale-angiofibrome", fach: "Genetik & Chemie", loesung: "Tuberöse Sklerose (faziale Angiofibrome)",
+    id: "faziale-angiofibrome", fach: "Genetik & Fehlbildungen", loesung: "Tuberöse Sklerose (faziale Angiofibrome)",
     auch: ["tuberöse Sklerose", "Tuberöse Sklerose Komplex", "Morbus Bourneville-Pringle", "Bourneville-Pringle", "Angiofibrome", "Adenoma sebaceum", "Morbus Pringle"],
     befund: ["Viele kleine, derbe Papeln", "Schmetterlingsförmig um Nase und Wangen, Oberlippe ausgespart"],
     merke: "Akne, die schon im Kindergarten anfängt und nicht weggeht, plus Epilepsie: tuberöse Sklerose.",
@@ -450,7 +450,7 @@ FAELLE.push(
     mehr: "Autosomal-dominant, Mutation in TSC1 (Hamartin) oder TSC2 (Tuberin), dadurch ist mTOR überaktiv. Weitere Hautzeichen sind Eschenlaubflecken im Wood-Licht, Chagrinleder und Koenen-Tumoren am Nagel. Im Gehirn kortikale Tubera und subependymale Riesenzellastrozytome, im Herzen Rhabdomyome, in der Niere Angiomyolipome, in der Lunge die Lymphangioleiomyomatose. BNS-Krämpfe behandelt man mit Vigabatrin, Tumoren mit Everolimus."
   },
   {
-    id: "lymphoedem", fach: "Klinische Zeichen", loesung: "Lymphödem",
+    id: "lymphoedem", fach: "Gefäße & Lymphe", loesung: "Lymphödem",
     auch: ["Lymphödem", "primäres Lymphödem", "Elephantiasis"],
     befund: ["Asymmetrische Schwellung von Unterschenkel und Fuß", "Fußrücken und Zehen mitbetroffen, vertiefte Querfalten"],
     merke: "Stemmer-Zeichen: Die Haut über der zweiten Zehe lässt sich nicht abheben. Zehen dick: Lymphödem. Zehen schlank: Lipödem.",
@@ -458,15 +458,15 @@ FAELLE.push(
     mehr: "Primär durch Fehlanlage der Lymphgefäße, sekundär nach Lymphknotenentfernung, Bestrahlung, Erysipelen, Tumor oder weltweit am häufigsten durch Filarien. Anfangs weich und eindrückbar, später derb durch Fibrose. Therapie ist die komplexe physikalische Entstauung mit manueller Lymphdrainage, Kompression, Bewegung und Hautpflege. Diuretika helfen nicht. Seltene Spätfolge ist das Angiosarkom (Stewart-Treves-Syndrom)."
   },
   {
-    id: "lipoedem", fach: "Klinische Zeichen", loesung: "Lipödem",
+    id: "lipoedem", fach: "Gefäße & Lymphe", loesung: "Lipödem",
     auch: ["Lipödem", "Lipoedem", "Reiterhosensyndrom"],
     befund: ["Symmetrische Fettvermehrung an Hüften und Beinen", "Füße ausgespart, schlanker Oberkörper"],
     merke: "Frau, symmetrisch, schmerzhaft, Füße schlank, Stemmer negativ.",
     dd: "Lymphödem, Lipohypertrophie (ohne Schmerz), Adipositas, Morbus Dercum",
-    mehr: "Schmerzhafte, symmetrische Fettverteilungsstörung fast nur bei Frauen, Beginn oft in Pubertät oder Schwangerschaft. Typisch sind Druckschmerz und Neigung zu blauen Flecken, ein echtes Ödem fehlt meist. Die Diagnose stellt man klinisch. Therapie: Kompression, Bewegung, Behandlung einer begleitenden Adipositas und psychische Unterstützung. Eine Liposuktion kann Schmerzen lindern."
+    mehr: "Schmerzhafte, symmetrische Fettverteilungsstörung fast nur bei Frauen, Beginn oft in Pubertät oder Schwangerschaft. Typisch sind Druckschmerz und Neigung zu blauen Flecken, ein echtes Ödem fehlt meist. Die Diagnose stellt man klinisch. Therapie: Kompression, Bewegung, Behandlung einer begleitenden Adipositas und psychische Unterstützung. Reicht das nicht, kommt eine Liposuktion infrage, die inzwischen in jedem Stadium Kassenleistung ist."
   },
   {
-    id: "varikose", fach: "Klinische Zeichen", loesung: "Varikose (Krampfadern)",
+    id: "varikose", fach: "Gefäße & Lymphe", loesung: "Varikose (Krampfadern)",
     auch: ["Varikose", "Varizen", "Varikosis", "Krampfadern", "Stammvarikose"],
     befund: ["Geschlängelte, erweiterte Venen an Unterschenkel und Knöchel", "Rötlich-bräunliche Hautverfärbung am distalen Bein"],
     merke: "Vor dem Entfernen einer Stammvene immer duplexsonographisch prüfen, ob die tiefen Venen offen sind.",
@@ -474,12 +474,12 @@ FAELLE.push(
     mehr: "Primär durch Klappeninsuffizienz und Wandschwäche, sekundär nach tiefer Beinvenenthrombose. Stammvarikose der V. saphena magna wird nach Hach eingeteilt. Folgen sind Ödem, Purpura jaune d'ocre, Atrophie blanche, Lipodermatosklerose und Ulkus. Therapie: Kompression, endovenöse Laser- oder Radiofrequenzablation, Schaumsklerosierung oder Crossektomie mit Stripping. Eine Varikophlebitis nahe der Crosse antikoaguliert man."
   },
   {
-    id: "caput-medusae", fach: "Klinische Zeichen", loesung: "Caput medusae (portale Hypertension)",
+    id: "caput-medusae", fach: "Gefäße & Lymphe", loesung: "Caput medusae (portale Hypertension)",
     auch: ["Caput medusae", "Medusenhaupt", "portale Hypertension", "Leberzirrhose", "Bauchwandvarizen"],
     befund: ["Fingerdicke, geschlängelte Venen auf der Bauchwand", "Verlauf vom Nabel ausgehend"],
     merke: "Fluss vom Nabel weg: Pfortader. Fluss unterhalb des Nabels nach oben: Verschluss der V. cava inferior.",
     dd: "V.-cava-inferior-Syndrom, V.-cava-superior-Syndrom",
-    mehr: "Bei portaler Hypertension öffnet sich die Umbilikalvene im Lig. teres wieder und leitet Blut in die Bauchwandvenen. Gefährlicher sind die Kollateralen im Ösophagus und Magenfundus. Weitere Folgen sind Aszites, Splenomegalie und hepatische Enzephalopathie. Ursache ist meist eine Leberzirrhose, sonst Pfortaderthrombose oder Bilharziose. Therapie: nichtselektive Betablocker, Ligatur der Varizen, bei Bedarf TIPS."
+    mehr: "Bei portaler Hypertension öffnet sich die Umbilikalvene im Lig. teres wieder und leitet Blut in die Bauchwandvenen. Gefährlicher sind die Kollateralen im Ösophagus und Magenfundus. Weitere Folgen sind Aszites, Splenomegalie und hepatische Enzephalopathie. Ursache ist meist eine Leberzirrhose, sonst Pfortaderthrombose oder Bilharziose. Therapie: nichtselektive Betablocker, bevorzugt Carvedilol, Ligatur der Varizen, bei Bedarf TIPS."
   },
   {
     id: "ikterus", fach: "Klinische Zeichen", loesung: "Ikterus",
@@ -529,7 +529,7 @@ FAELLE.push(
     befund: ["Netzhaut am hinteren Pol blass und ödematös", "Kirschroter Fleck in der Makula", "Arterien verengt"],
     merke: "Schmerzlos und plötzlich blind: Schlaganfall des Auges. Bei über 50-Jährigen sofort BSG und CRP wegen Riesenzellarteriitis.",
     dd: "Tay-Sachs- und Niemann-Pick-Krankheit (kirschroter Fleck beim Kind), Zentralvenenverschluss, AION",
-    mehr: "Embolie aus Karotis oder Herz, seltener Arteriitis. Die Fovea wirkt rot, weil dort die Netzhaut dünn ist und die gesunde Aderhaut durchscheint. Nach wenigen Stunden ist der Schaden dauerhaft. Abklärung wie beim Hirninfarkt auf einer Stroke Unit: Karotisduplex, EKG, Echokardiographie. Eine systemische Lyse im frühen Zeitfenster wird untersucht und an Zentren erwogen, für Bulbusmassage gibt es keinen gesicherten Nutzen."
+    mehr: "Embolie aus Karotis oder Herz, seltener Arteriitis. Die Fovea wirkt rot, weil dort die Netzhaut dünn ist und die gesunde Aderhaut durchscheint. Nach wenigen Stunden ist der Schaden dauerhaft. Abklärung wie beim Hirninfarkt auf einer Stroke Unit: Karotisduplex, EKG, Echokardiographie. Eine wirksame Akuttherapie fehlt: Die frühe Lyse mit Tenecteplase war in einer großen Studie nicht besser als ASS, auch für Bulbusmassage gibt es keinen gesicherten Nutzen."
   },
   {
     id: "iriskolobom", fach: "Auge", loesung: "Iriskolobom",
@@ -771,7 +771,7 @@ FAELLE.push(
     befund: ["Beidseits vergrößerte, gerötete Tonsillen", "Weißlich-gelbe Beläge in den Krypten", "Rötung der Uvula"],
     merke: "Centor-Kriterien: Fieber, kein Husten, Halslymphknoten, Beläge. Je ein Punkt.",
     dd: "Mononukleose, virale Pharyngitis, Diphtherie, Angina Plaut-Vincent, Agranulozytose",
-    mehr: "Häufigster bakterieller Erreger ist Streptococcus pyogenes, die meisten Halsentzündungen sind aber viral. Bei hoher Punktzahl folgt der Schnelltest oder direkt eine Behandlung mit Penicillin V. Sie verkürzt die Symptome nur wenig, senkt aber Ansteckung und Komplikationen. Folgen können rheumatisches Fieber, Glomerulonephritis und Peritonsillarabszess sein. Bei Verdacht auf EBV kein Aminopenicillin geben."
+    mehr: "Häufigster bakterieller Erreger ist Streptococcus pyogenes, die meisten Halsentzündungen sind aber viral. Ein Schnelltest hilft nur bei Kindern ab 3 Punkten. Bei hoher Punktzahl kann man Penicillin V geben. Sie verkürzt die Symptome nur wenig, senkt aber Ansteckung und Komplikationen. Folgen können rheumatisches Fieber, Glomerulonephritis und Peritonsillarabszess sein. Bei Verdacht auf EBV kein Aminopenicillin geben."
   },
   {
     id: "torus-mandibularis", fach: "Mund & HNO", loesung: "Torus mandibularis",
@@ -832,7 +832,7 @@ FAELLE.push(
     mehr: "Clostridium perfringens gelangt in verschmutzte, schlecht durchblutete Wunden, das Alphatoxin (Lecithinase) zerstört Muskelzellen. Spontaner Gasbrand durch C. septicum weist auf ein Kolonkarzinom oder eine Neutropenie hin. Im Röntgen sieht man Muskelfiederung durch Gas. Es zählt jede Stunde: radikales Débridement oder Amputation, Penicillin G plus Clindamycin, Intensivtherapie. Hyperbarer Sauerstoff darf die Operation nicht verzögern."
   },
   {
-    id: "gonokokken", fach: "Infektiologie", loesung: "Gonokokken (Neisseria gonorrhoeae) im Ausstrich",
+    id: "gonokokken", fach: "Mikrobiologie & Parasiten", loesung: "Gonokokken (Neisseria gonorrhoeae) im Ausstrich",
     auch: ["Gonokokken", "Neisseria gonorrhoeae", "Gonorrhö", "Gonorrhoe", "Tripper"],
     befund: ["Granulozyten mit gramnegativen (roten) Diplokokken", "Bakterien liegen innerhalb der Zellen"],
     merke: "Semmelförmige Diplokokken in Granulozyten: beim symptomatischen Mann praktisch beweisend.",
@@ -885,7 +885,7 @@ FAELLE.push(
     befund: ["Sternförmige, violette Hautblutungen an der Hand eines Kindes", "Unterschiedlich große, teils zusammenfließende Flecken"],
     merke: "Glastest: Flecken bleiben unter dem Glas sichtbar. Fieber plus Petechien: sofort Ceftriaxon, jede Minute zählt.",
     dd: "IgA-Vaskulitis, Immunthrombozytopenie, Protein-C-Mangel, Pneumokokkensepsis",
-    mehr: "Neisseria meningitidis setzt Endotoxin frei, Folgen sind Schock, Verbrauchskoagulopathie und Nebenniereneinblutung. Der Verlauf kann in Stunden tödlich sein. Therapie: Ceftriaxon i.v. noch vor der Diagnostik, Volumen, Katecholamine, Intensivstation. Isolierung bis 24 Stunden nach Therapiebeginn, Meldung schon bei Verdacht. Enge Kontakte erhalten Rifampicin, Ciprofloxacin oder Ceftriaxon. Impfungen gibt es gegen B, C und ACWY."
+    mehr: "Neisseria meningitidis setzt Endotoxin frei, Folgen sind Schock, Verbrauchskoagulopathie und Nebenniereneinblutung. Der Verlauf kann in Stunden tödlich sein. Therapie: Ceftriaxon i.v. noch vor der Diagnostik, Volumen, Katecholamine, Intensivstation. Isolierung bis 24 Stunden nach Therapiebeginn, Meldung schon bei Verdacht. Enge Kontakte erhalten Rifampicin, Ciprofloxacin oder Ceftriaxon. Impfen: MenB für Säuglinge, MenACWY mit 12 bis 14 Jahren."
   },
   {
     id: "mumps", fach: "Infektiologie", loesung: "Mumps (Parotitis epidemica)",
@@ -896,7 +896,7 @@ FAELLE.push(
     mehr: "Paramyxovirus, Übertragung durch Tröpfchen, Inkubationszeit 16 bis 18 Tage. Die Amylase ist erhöht, auch ohne Pankreatitis. Komplikationen: aseptische Meningitis, Orchitis bei bis zu 30 % der erwachsenen Männer mit selten folgender Unfruchtbarkeit, Pankreatitis und einseitige Taubheit. Behandlung symptomatisch. Schutz durch zwei MMR-Impfungen, Ausbrüche kommen trotzdem bei jungen Erwachsenen vor."
   },
   {
-    id: "kopflaus", fach: "Infektiologie", loesung: "Kopflaus (Pediculus humanus capitis)",
+    id: "kopflaus", fach: "Mikrobiologie & Parasiten", loesung: "Kopflaus (Pediculus humanus capitis)",
     auch: ["Kopflaus", "Pediculus humanus capitis", "Kopfläuse", "Pediculosis capitis", "Laus", "Läuse", "Pediculus capitis"],
     befund: ["Flügelloses, längliches Insekt mit gegliedertem Hinterleib", "Sechs Beine mit Klauen zum Festhalten am Haar"],
     merke: "Nissen kleben fest, Schuppen lassen sich abstreifen. Juckreiz hinter den Ohren.",
@@ -925,12 +925,12 @@ FAELLE.push(
     befund: ["Zahlreiche runde, dunkle Papeln an beiden Handflächen", "Kein Hinweis auf Bläschen"],
     merke: "Ausschlag auf Handflächen und Fußsohlen: an Syphilis denken. Sie ist der große Nachahmer.",
     dd: "Hand-Fuß-Mund-Krankheit, Psoriasis palmaris, Erythema multiforme, Rickettsiose",
-    mehr: "Hämatogene Streuung von Treponema pallidum etwa 6 bis 12 Wochen nach Infektion. Weitere Zeichen: Condylomata lata, Plaques muqueuses, mottenfraßartiger Haarausfall, Lymphknoten. Suchtest TPPA oder Immunoassay, Aktivität über VDRL oder RPR. Therapie: Benzathin-Benzylpenicillin einmalig i.m., bei Spätsyphilis dreimal. In den ersten Stunden ist eine Jarisch-Herxheimer-Reaktion möglich. HIV-Test anbieten, Partner informieren."
+    mehr: "Hämatogene Streuung von Treponema pallidum etwa 6 bis 12 Wochen nach Infektion. Weitere Zeichen: Condylomata lata, Plaques muqueuses, mottenfraßartiger Haarausfall, Lymphknoten. Suchtest ist ein spezifischer Immunoassay, ein zweiter spezifischer Test bestätigt, Aktivität über VDRL oder RPR. Therapie: Benzathin-Benzylpenicillin einmalig i.m., bei Spätsyphilis dreimal. In den ersten Stunden ist eine Jarisch-Herxheimer-Reaktion möglich. HIV-Test anbieten, Partner informieren."
   },
 
   // ---------------------------------------------------------- Klinische Zeichen
   {
-    id: "striae-cushing", fach: "Klinische Zeichen", loesung: "Cushing-Syndrom (Striae rubrae)",
+    id: "striae-cushing", fach: "Endokrin & Stoffwechsel", loesung: "Cushing-Syndrom (Striae rubrae)",
     auch: ["Cushing-Syndrom", "Morbus Cushing", "Cushing", "Hyperkortisolismus", "Striae rubrae", "Striae"],
     befund: ["Rötlich-livide Dehnungsstreifen an beiden Flanken", "Stammbetonte Fettverteilung"],
     merke: "Rot, breiter als 1 cm: Cushing. Weiß und schmal: Gewicht oder Schwangerschaft.",
@@ -938,7 +938,7 @@ FAELLE.push(
     mehr: "Häufigste Ursache ist eine Steroidtherapie. Endogen meist ein ACTH-bildendes Hypophysenadenom (Morbus Cushing), sonst ein Nebennierentumor oder ektopes ACTH, etwa beim kleinzelligen Bronchialkarzinom. Nachweis mit zwei Tests: Kortisol im 24-Stunden-Urin, Mitternachtskortisol im Speichel, 1-mg-Dexamethason-Hemmtest. Dann trennt das ACTH zentrale von adrenalen Formen. Therapie ist die Operation, danach droht vorübergehend ein Kortisolmangel."
   },
   {
-    id: "struma", fach: "Klinische Zeichen", loesung: "Struma",
+    id: "struma", fach: "Endokrin & Stoffwechsel", loesung: "Struma",
     auch: ["Struma", "Kropf", "Struma nodosa", "Struma diffusa", "Schilddrüsenvergrößerung"],
     befund: ["Sichtbare Vorwölbung vorn am Hals", "Glatte Oberfläche, Haut unauffällig"],
     merke: "Sagt nichts über die Funktion aus: TSH messen, dann Ultraschall. Wandert beim Schlucken nach oben.",
@@ -946,7 +946,7 @@ FAELLE.push(
     mehr: "Weltweit häufigste Ursache ist Jodmangel, dazu Hashimoto-Thyreoiditis und Morbus Basedow. Grad nach WHO von 0 bis 3. Bei Knoten mit erniedrigtem TSH folgt die Szintigraphie: heiße Knoten sind fast nie bösartig, verdächtige kalte punktiert man. Warnzeichen sind Heiserkeit, derbe Konsistenz und rasches Wachstum. Bei Kompression der Trachea, Autonomie oder Malignitätsverdacht Operation oder Radiojod."
   },
   {
-    id: "gynaekomastie", fach: "Klinische Zeichen", loesung: "Gynäkomastie",
+    id: "gynaekomastie", fach: "Endokrin & Stoffwechsel", loesung: "Gynäkomastie",
     auch: ["Gynäkomastie", "Gynaecomastia", "Brustvergrößerung beim Mann"],
     befund: ["Beidseits vergrößerte Brust bei einem Mann", "Vorwölbung um die Mamillen betont"],
     merke: "Immer die Hoden untersuchen: Ein Hodentumor kann dahinterstecken.",
@@ -954,7 +954,7 @@ FAELLE.push(
     mehr: "Missverhältnis von Östrogen zu Androgen. Physiologisch bei Neugeborenen, in der Pubertät und im Alter. Pathologisch bei Leberzirrhose, Hypogonadismus, Klinefelter-Syndrom, Hyperthyreose, hCG-bildendem Hodentumor sowie durch Spironolacton, Antiandrogene, Anabolika und Cannabis. Diagnostik: Tastbefund, Hodensonographie, Testosteron, LH, Östradiol, β-hCG. Einseitig, derb oder blutende Mamille: Karzinom ausschließen."
   },
   {
-    id: "morbus-osler", fach: "Klinische Zeichen", loesung: "Morbus Osler (hereditäre hämorrhagische Teleangiektasie)",
+    id: "morbus-osler", fach: "Gefäße & Lymphe", loesung: "Morbus Osler (hereditäre hämorrhagische Teleangiektasie)",
     auch: ["Morbus Osler", "Osler-Weber-Rendu", "Morbus Osler-Weber-Rendu", "hereditäre hämorrhagische Teleangiektasie", "HHT", "Osler-Rendu-Weber"],
     befund: ["Viele punktförmige, rote Teleangiektasien an den Lippen", "Auch die umgebende Haut betroffen"],
     merke: "Nasenbluten, Teleangiektasien, Verwandte mit demselben: Morbus Osler. Lunge auf Shunts prüfen.",
@@ -962,7 +962,7 @@ FAELLE.push(
     mehr: "Autosomal-dominant, Mutation in Endoglin (ENG) oder ACVRL1. Curaçao-Kriterien: Nasenbluten, Teleangiektasien, viszerale Gefäßfehlbildungen, betroffene Verwandte ersten Grades, ab drei sicher. Lungenshunts können paradoxe Embolien und Hirnabszesse auslösen, deshalb Kontrastmittelecho und Embolisation. Vor Zahneingriffen Antibiotikaprophylaxe bei Lungenshunts. Behandelt werden Nasenbluten, Eisenmangel und bei schwerem Verlauf mit Bevacizumab."
   },
   {
-    id: "hydrozele", fach: "Radiologie", loesung: "Hydrozele",
+    id: "hydrozele", fach: "Sonographie", loesung: "Hydrozele",
     auch: ["Hydrozele", "Wasserbruch", "Hydrocele", "Hydrocele testis"],
     befund: ["Ultraschall des Skrotums: echofreie Flüssigkeit", "Hoden als runde, homogene Struktur darin, normal groß"],
     merke: "Diaphanoskopie: leuchtet rot auf, also Wasser. Beim jungen Mann immer schallen, ein Hodentumor kann dahinterstecken.",
@@ -978,7 +978,7 @@ FAELLE.push(
     mehr: "Klassisches Zeichen des lang bestehenden Eisenmangels, heute selten. Weitere Zeichen sind Blässe, Mundwinkelrhagaden, brüchige Haare, Pica und Restless Legs. Labor: Ferritin niedrig, Transferrin hoch, mikrozytäre hypochrome Anämie. Danach sucht man die Blutungsquelle, bei Männern und nach der Menopause mit Gastroskopie und Koloskopie. Unter Eisen wachsen die Nägel über Monate normal nach."
   },
   {
-    id: "marfan-handgelenk", fach: "Klinische Zeichen", loesung: "Marfan-Syndrom (Walker-Murdoch-Zeichen)",
+    id: "marfan-handgelenk", fach: "Genetik & Fehlbildungen", loesung: "Marfan-Syndrom (Walker-Murdoch-Zeichen)",
     auch: ["Marfan-Syndrom", "Marfan", "Walker-Murdoch-Zeichen", "Arachnodaktylie", "Handgelenkszeichen", "Spinnenfingrigkeit"],
     befund: ["Daumen und Kleinfinger umfassen das Handgelenk und überlappen sich", "Lange, schlanke Finger"],
     merke: "Handgelenk umgreifen (Walker-Murdoch) und Daumen durch die Faust (Steinberg). Dann die Aorta schallen.",
@@ -986,7 +986,7 @@ FAELLE.push(
     mehr: "Autosomal-dominant, Mutation in FBN1 (Fibrillin-1) auf Chromosom 15, bei etwa einem Viertel neu entstanden. Diagnose nach den Ghent-Kriterien, zentral sind Aortenwurzelerweiterung und Ectopia lentis. Todesursache ist die Aortendissektion. Therapie: Betablocker oder Sartan, regelmäßige Bildgebung, Ersatz der Aortenwurzel ab etwa 50 mm, früher bei Risikofaktoren. Wettkampf- und Kontaktsport meiden, Schwangerschaft vorher planen."
   },
   {
-    id: "pellagra", fach: "Klinische Zeichen", loesung: "Pellagra (Niacinmangel)",
+    id: "pellagra", fach: "Endokrin & Stoffwechsel", loesung: "Pellagra (Niacinmangel)",
     auch: ["Pellagra", "Niacinmangel", "Vitamin-B3-Mangel", "Casal-Halsband"],
     befund: ["Dunkle, scharf begrenzte Verfärbung an Händen und Unterarmen", "Betroffen sind lichtexponierte Stellen, auch der Halsansatz"],
     merke: "Die drei D: Dermatitis, Diarrhö, Demenz. Das vierte ist Death.",
@@ -996,7 +996,7 @@ FAELLE.push(
 
   // ---------------------------------------------------------- Genetik und Fehlbildungen
   {
-    id: "lippen-kiefer-gaumenspalte", fach: "Genetik & Chemie", loesung: "Lippen-Kiefer-Gaumen-Spalte",
+    id: "lippen-kiefer-gaumenspalte", fach: "Genetik & Fehlbildungen", loesung: "Lippen-Kiefer-Gaumen-Spalte",
     auch: ["Lippen-Kiefer-Gaumen-Spalte", "Lippenspalte", "LKG-Spalte", "Cheilognathopalatoschisis", "Lippen-Kiefer-Spalte", "Hasenscharte", "Cheiloschisis"],
     befund: ["Einseitige, durchgehende Spalte der Oberlippe bis in den Naseneingang", "Nasenflügel abgeflacht und verzogen"],
     merke: "Lippe schließt in der 5. bis 7. Woche, Gaumen in der 8. bis 12. Folsäure vor der Schwangerschaft senkt das Risiko.",
@@ -1004,7 +1004,7 @@ FAELLE.push(
     mehr: "Etwa 1 von 500 bis 700 Neugeborenen in Europa. Meist multifaktoriell, Risiken sind familiäre Belastung, Rauchen, Alkohol und Antiepileptika. Probleme: Trinken, Paukenergüsse mit Schwerhörigkeit, Sprache, Zahnstellung. Behandlung im Team: Trinkplatte, Lippenverschluss mit etwa 3 bis 6 Monaten, Gaumen meist im ersten Lebensjahr, dazu Logopädie, HNO und Kieferorthopädie, später Knochentransplantation."
   },
   {
-    id: "klumpfuss", fach: "Genetik & Chemie", loesung: "Klumpfuß (Pes equinovarus)",
+    id: "klumpfuss", fach: "Rheuma & Bewegungsapparat", loesung: "Klumpfuß (Pes equinovarus)",
     auch: ["Klumpfuß", "Pes equinovarus", "Pes equinovarus adductus", "kongenitaler Klumpfuß", "Klumpfüße"],
     befund: ["Beide Füße eines Säuglings nach innen gedreht und gekippt", "Fußsohlen zeigen zueinander, Spitzfußstellung"],
     merke: "Lässt sich nicht in Normalstellung bringen: Klumpfuß. Lässt sich ausgleichen: Haltungsfuß.",
@@ -1012,7 +1012,7 @@ FAELLE.push(
     mehr: "Kombination aus Spitzfuß, Rückfußvarus, Hohlfuß und Vorfußadduktion, bei etwa 1 von 1.000 Neugeborenen, öfter bei Jungen. Behandlung nach Ponseti ab den ersten Lebenstagen: wöchentliche Redressionsgipse, meist perkutane Achillotenotomie, danach eine Fußabduktionsschiene bis etwa zum 4. Lebensjahr. Rezidive entstehen vor allem ohne Schiene. Wirbelsäule und Hüfte mituntersuchen."
   },
   {
-    id: "trisomie-18", fach: "Genetik & Chemie", loesung: "Trisomie 18 (Edwards-Syndrom)",
+    id: "trisomie-18", fach: "Genetik & Fehlbildungen", loesung: "Trisomie 18 (Edwards-Syndrom)",
     auch: ["Trisomie 18", "Edwards-Syndrom", "Edwards"],
     befund: ["Karyogramm mit drei Chromosomen 18 (markiert)", "Übrige Autosomen paarig"],
     merke: "Finger übereinandergeschlagen, Tintenlöscherfüße, kleiner Kiefer: Edwards. E wie 18.",
@@ -1020,7 +1020,7 @@ FAELLE.push(
     mehr: "Zweithäufigste autosomale Trisomie bei Lebendgeborenen, meist durch mütterliche Non-Disjunction. Zeichen sind Wachstumsrückstand, Mikrognathie, ausladendes Hinterhaupt, Herzfehler (meist VSD), Omphalozele und Hufeisenniere. Pränatal fallen Plexuschoroideuszysten auf. Die meisten Kinder sterben im ersten Lebensjahr, einzelne leben länger. Eltern brauchen einfühlsame Beratung und ein Palliativangebot."
   },
   {
-    id: "polydaktylie", fach: "Genetik & Chemie", loesung: "Polydaktylie",
+    id: "polydaktylie", fach: "Genetik & Fehlbildungen", loesung: "Polydaktylie",
     auch: ["Polydaktylie", "Hexadaktylie", "Vielfingrigkeit", "Mehrfingrigkeit"],
     befund: ["Röntgen einer kindlichen Hand mit überzähligem Fingerstrahl", "Zusätzlicher Finger mit eigenen Phalangen"],
     merke: "Finger zählen. Postaxial (Kleinfinger): oft harmlos vererbt. Mit Herzfehler: Ellis-van-Creveld-Syndrom.",
@@ -1028,7 +1028,7 @@ FAELLE.push(
     mehr: "Häufigste angeborene Handfehlbildung zusammen mit der Syndaktylie. Präaxial liegt der Zusatzfinger am Daumen, postaxial am Kleinfinger, selten zentral. Isoliert meist autosomal-dominant, beteiligt ist oft der Sonic-Hedgehog-Signalweg. Im Syndrom findet man sie bei Trisomie 13, Bardet-Biedl und Ellis-van-Creveld. Operiert wird meist im ersten bis zweiten Lebensjahr, das Röntgen zeigt die knöcherne Verbindung."
   },
   {
-    id: "syndaktylie", fach: "Genetik & Chemie", loesung: "Syndaktylie (Zehen)",
+    id: "syndaktylie", fach: "Genetik & Fehlbildungen", loesung: "Syndaktylie (Zehen)",
     auch: ["Syndaktylie", "Schwimmhautbildung", "Zygodaktylie", "häutige Syndaktylie"],
     befund: ["Zweite und dritte Zehe häutig miteinander verbunden", "Übrige Zehen frei"],
     merke: "Zweite und dritte Zehe: harmlose Normvariante. Alle Finger verwachsen (Löffelhand): Apert-Syndrom.",

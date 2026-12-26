@@ -66,7 +66,7 @@ const FAELLE = [
     mehr: "Erreger ist die lipophile Hefe Malassezia, ein normaler Hautkeim, der bei Wärme und Schwitzen überhandnimmt. Im KOH-Präparat sieht man Hyphen und Sporen, das Bild „Spaghetti mit Fleischbällchen“. Im Wood-Licht zeigt sich gelbgrüne Fluoreszenz. Therapie: topische Azole oder Selendisulfid. Die hellen Flecken bleiben oft noch Monate nach der Heilung."
   },
   {
-    id: "acanthosis-nigricans", fach: "Dermatologie",
+    id: "acanthosis-nigricans", fach: "Endokrin & Stoffwechsel",
     loesung: "Acanthosis nigricans",
     auch: ["Acanthosis nigricans", "Akanthosis nigricans", "Schwarzwucherhaut"],
     befund: ["Graubraune, samtartig verdickte Haut in der Axilla", "Vergröberte Hautfelderung", "Zusätzlich kleine Fibrome in der Umgebung"],
@@ -81,7 +81,7 @@ const FAELLE = [
     befund: ["Gewundener, kommaförmiger Gang in der Hornschicht", "Feine Schuppung entlang des Gangs, umgebende Rötung"],
     merke: "Nächtlicher Juckreiz, Mitbewohner jucken auch: Fingerzwischenräume und Handgelenke ansehen.",
     dd: "Ekzem, Larva migrans cutanea, Insektenstiche, Prurigo",
-    mehr: "Die weibliche Milbe Sarcoptes scabiei var. hominis gräbt Gänge ins Stratum corneum. Der Juckreiz ist eine Typ-IV-Reaktion und beginnt bei Erstinfektion erst nach 2 bis 6 Wochen. Im Dermatoskop zeigt sich das Drachenflieger-Zeichen. Therapie: Permethrin 5 % lokal oder Ivermectin oral, enge Kontaktpersonen werden gleichzeitig behandelt, Textilien bei mindestens 50 °C gewaschen."
+    mehr: "Die weibliche Milbe Sarcoptes scabiei var. hominis gräbt Gänge ins Stratum corneum. Der Juckreiz ist eine Typ-IV-Reaktion und beginnt bei Erstinfektion erst nach 2 bis 6 Wochen. Im Dermatoskop zeigt sich das Drachenflieger-Zeichen. Therapie: Permethrin 5 % lokal oder Ivermectin oral, jeweils mit Wiederholung nach 7 bis 10 Tagen, enge Kontaktpersonen werden gleichzeitig behandelt, Textilien bei mindestens 50 °C gewaschen."
   },
   {
     id: "bulloeses-pemphigoid", fach: "Dermatologie",
@@ -153,7 +153,7 @@ const FAELLE = [
     befund: ["Gruppierte Bläschen und Pusteln auf flächigem Erythem", "Einseitige, bandförmige Ausbreitung vom Rücken zum Oberarm entlang eines Dermatoms"],
     merke: "Einseitig, dermatombezogen, gruppierte Bläschen auf rotem Grund.",
     dd: "Herpes simplex, Erysipel, Kontaktdermatitis",
-    mehr: "Reaktivierung des Varizella-Zoster-Virus aus den Spinalganglien. Schmerzen können dem Exanthem um Tage vorausgehen. Antiviral behandelt man möglichst innerhalb von 72 Stunden, etwa mit Valaciclovir oder Aciclovir. Gefürchtet sind Zoster ophthalmicus (Hutchinson-Zeichen an der Nasenspitze), Zoster oticus (Ramsay-Hunt) und die postherpetische Neuralgie. Die STIKO empfiehlt den Totimpfstoff ab 60 Jahren."
+    mehr: "Reaktivierung des Varizella-Zoster-Virus aus den Spinalganglien. Schmerzen können dem Exanthem um Tage vorausgehen. Antiviral behandelt man möglichst innerhalb von 72 Stunden, etwa mit Valaciclovir oder Aciclovir. Gefürchtet sind Zoster ophthalmicus (Hutchinson-Zeichen an der Nasenspitze), Zoster oticus (Ramsay-Hunt) und die postherpetische Neuralgie. Die STIKO empfiehlt den Totimpfstoff ab 60 Jahren, bei erhöhtem Risiko schon ab 18."
   },
   {
     id: "lichen-planus", fach: "Dermatologie",
@@ -174,7 +174,7 @@ const FAELLE = [
     mehr: "Angioproliferativer Tumor durch das humane Herpesvirus 8 (HHV-8). Man unterscheidet klassische, endemische, iatrogene und HIV-assoziierte Form. Histologisch finden sich Spindelzellen, schlitzförmige Gefäßspalten und Erythrozytenextravasate. Bei HIV steht die antiretrovirale Therapie im Vordergrund, bei ausgedehntem Befall liposomales Doxorubicin."
   },
   {
-    id: "neurofibromatose", fach: "Dermatologie",
+    id: "neurofibromatose", fach: "Genetik & Fehlbildungen",
     loesung: "Neurofibromatose Typ 1 (Morbus Recklinghausen)",
     auch: ["Neurofibromatose Typ 1", "Neurofibromatose", "NF1", "Morbus Recklinghausen", "Recklinghausen", "Neurofibrome"],
     befund: ["Unzählige weiche, hautfarbene bis rötliche Knoten am Rücken", "Teils gestielte Neurofibrome, unterschiedlich groß"],
@@ -268,7 +268,7 @@ const FAELLE = [
     mehr: "Hier entstand der Pneumothorax sekundär bei Pneumocystis-Pneumonie. Der primäre Spontanpneu trifft typischerweise junge, große, schlanke Raucher. Kleine, symptomarme Befunde kann man beobachten, sonst Aspiration oder Thoraxdrainage. Der Spannungspneu mit Hypotonie und Einflussstauung wird sofort entlastet. Im Ultraschall fehlt das Lungengleiten, beweisend ist der Lungenpunkt."
   },
   {
-    id: "epiduralhaematom", fach: "Radiologie",
+    id: "epiduralhaematom", fach: "Neuroradiologie",
     loesung: "Epiduralhämatom",
     auch: ["Epiduralhämatom", "epidurales Hämatom", "Epiduralblutung", "epidurale Blutung", "EDH"],
     befund: ["Bikonvexe (linsenförmige), hyperdense Raumforderung an der Kalotte", "Darüber Galeahämatom, im Knochenfenster eine Fraktur", "Säugling, 8 Monate"],
@@ -277,7 +277,7 @@ const FAELLE = [
     mehr: "Klassische Blutungsquelle ist die A. meningea media bei temporaler Kalottenfraktur, bei Kindern auch venös aus dem Frakturspalt. Typisch ist der Verlauf mit kurzer Bewusstlosigkeit, freiem Intervall und erneuter Eintrübung mit ipsilateraler Mydriasis. Raumfordernde Hämatome werden sofort trepaniert, die Prognose ist bei rascher Entlastung gut."
   },
   {
-    id: "subduralhaematom", fach: "Radiologie",
+    id: "subduralhaematom", fach: "Neuroradiologie",
     loesung: "Akutes Subduralhämatom",
     auch: ["Subduralhämatom", "subdurales Hämatom", "Subduralblutung", "subdurale Blutung", "akutes Subduralhämatom", "SDH"],
     befund: ["Sichelförmige, hyperdense Auflagerung über der ganzen linken Hemisphäre (im Bild rechts)", "Deutliche Mittellinienverlagerung zur Gegenseite", "Komprimierter Seitenventrikel"],
@@ -286,11 +286,11 @@ const FAELLE = [
     mehr: "Akut meist nach schwerem Trauma mit hoher Letalität, weil das Hirn selbst mitverletzt ist. Chronisch bei älteren Menschen und unter Antikoagulation oft nach Bagatelltrauma, dann hypodens. Im CT ist frisches Blut hyperdens, nach etwa 1 bis 3 Wochen isodens. Raumfordernde akute Hämatome werden per Kraniotomie, chronische über ein Bohrloch entlastet."
   },
   {
-    id: "subarachnoidalblutung", fach: "Radiologie",
+    id: "subarachnoidalblutung", fach: "Neuroradiologie",
     loesung: "Subarachnoidalblutung",
     auch: ["Subarachnoidalblutung", "SAB", "Subarachnoidalhämorrhagie", "subarachnoidale Blutung"],
     befund: ["Hyperdense basale Zisternen, normalerweise sind sie schwarz", "Erweiterte Temporalhörner als Zeichen eines beginnenden Hydrozephalus"],
-    merke: "Vernichtungskopfschmerz: natives CT. Ist es unauffällig und der Verdacht bleibt, folgt die Lumbalpunktion (Xanthochromie).",
+    merke: "Vernichtungskopfschmerz: sofort natives CT, in den ersten 6 Stunden fast sicher. Ist es später unauffällig, folgt die Lumbalpunktion (Xanthochromie).",
     dd: "Eitrige Meningitis, Hirnödem mit Pseudo-SAB, traumatische SAB",
     mehr: "Nichttraumatisch in etwa 80 % der Fälle durch Aneurysmaruptur, häufig an der A. communicans anterior. Einteilung klinisch nach Hunt und Hess, im CT nach Fisher. Komplikationen sind Nachblutung in den ersten Tagen, Hydrozephalus und Vasospasmus etwa ab Tag 4. Therapie: Coiling oder Clipping, Nimodipin zur Prophylaxe ischämischer Defizite."
   },
@@ -373,7 +373,7 @@ const FAELLE = [
     befund: ["Beide Nieren vergrößert und von zahllosen Zysten durchsetzt", "Zusätzlich einzelne Leberzysten"],
     merke: "Zystennieren plus plötzlicher Kopfschmerz: an ein rupturiertes Hirnarterienaneurysma denken.",
     dd: "Erworbene Zysten bei Dialyse, tuberöse Sklerose, Von-Hippel-Lindau-Syndrom, ARPKD beim Kind",
-    mehr: "Mutation in PKD1 (Chromosom 16, häufiger und schwerer) oder PKD2 (Chromosom 4). Folgen sind Hypertonie, Hämaturie, Zysteninfekte und terminale Niereninsuffizienz im mittleren Alter. Extrarenal: Leberzysten, intrakranielle Aneurysmen, Mitralklappenprolaps, Divertikulose. Therapie: strenge Blutdruckeinstellung mit ACE-Hemmer, bei rascher Progression Tolvaptan."
+    mehr: "Mutation in PKD1 (Chromosom 16, häufiger und schwerer) oder PKD2 (Chromosom 4). Folgen sind Hypertonie, Hämaturie, Zysteninfekte und terminale Niereninsuffizienz im mittleren Alter. Extrarenal: Leberzysten, intrakranielle Aneurysmen, Mitralklappenprolaps, Divertikulose. Therapie: strenge Blutdruckeinstellung mit ACE-Hemmer oder Sartan, bei rascher Progression Tolvaptan."
   },
   {
     id: "achalasie", fach: "Radiologie",
@@ -385,7 +385,7 @@ const FAELLE = [
     mehr: "Untergang hemmender Neurone im Plexus myentericus, dadurch fehlende Erschlaffung des unteren Ösophagussphinkters. Goldstandard ist die hochauflösende Manometrie (Chicago-Klassifikation, Typ I bis III). Eine Endoskopie schließt ein Karzinom aus. Therapie: pneumatische Dilatation, laparoskopische Heller-Myotomie mit Fundoplikatio oder perorale endoskopische Myotomie (POEM)."
   },
   {
-    id: "glioblastom", fach: "Radiologie",
+    id: "glioblastom", fach: "Neuroradiologie",
     loesung: "Glioblastom",
     auch: ["Glioblastom", "Glioblastoma multiforme", "GBM"],
     befund: ["MRT T1 mit Kontrastmittel: girlandenförmig anreichernder Ringtumor links temporal (im Bild rechts)", "Zentrale Nekrose", "Umgebungsödem mit Raumforderungswirkung"],
@@ -394,7 +394,7 @@ const FAELLE = [
     mehr: "Häufigster maligner hirneigener Tumor des Erwachsenen, ZNS-WHO-Grad 4, nach WHO 2021 definitionsgemäß IDH-Wildtyp. Histologisch: strichförmige Nekrosen mit Pseudopalisaden und Gefäßproliferation. Behandelt wird mit Resektion, Bestrahlung und Temozolomid (Stupp-Schema). Eine Methylierung des MGMT-Promotors sagt besseres Ansprechen voraus. Das mediane Überleben liegt bei etwa 15 Monaten."
   },
   {
-    id: "bambusstab", fach: "Radiologie",
+    id: "bambusstab", fach: "Rheuma & Bewegungsapparat",
     loesung: "Axiale Spondyloarthritis: Morbus Bechterew (Bambusstab-Wirbelsäule)",
     auch: ["Morbus Bechterew", "Bechterew", "ankylosierende Spondylitis", "Spondylitis ankylosans", "axiale Spondyloarthritis", "Bambusstab", "Bambusstabwirbelsäule"],
     befund: ["Durchgehende Syndesmophyten überbrücken alle Wirbelkörper", "Verknöcherte Bänder als helle Mittellinie", "Iliosakralgelenke nicht mehr abgrenzbar"],
@@ -430,16 +430,16 @@ const FAELLE = [
     mehr: "Ursache der echten Form ist meist eine Spondylolyse, also ein Spalt in der Pars interarticularis, oft bei Sportarten mit Hyperlordosierung (Turnen, Speerwurf). In der Schrägaufnahme trägt das „Hündchen“ dann ein Halsband. Klinisch Kreuzschmerz und Sprungschanzenphänomen. Meist konservative Therapie, bei neurologischen Ausfällen oder hochgradigem Gleiten Spondylodese."
   },
   {
-    id: "blasenmole", fach: "Radiologie",
+    id: "blasenmole", fach: "Sonographie",
     loesung: "Blasenmole",
     auch: ["Blasenmole", "Hydatidiforme Mole", "Traubenmole", "Schneegestöber", "gestationelle Trophoblasterkrankung", "Molenschwangerschaft"],
     befund: ["Transvaginaler Ultraschall: echoreiche Masse im Uterus", "Durchsetzt von vielen kleinen, echofreien Bläschen", "Kein Embryo erkennbar"],
     merke: "Schneegestöber im Ultraschall, sehr hohes hCG, Uterus größer als erwartet: Blasenmole.",
     dd: "Verhaltener Abort mit hydropischer Plazenta, Chorionkarzinom, Partialmole",
-    mehr: "Die komplette Mole ist meist 46,XX mit rein väterlichem Genom, die Partialmole triploid. Symptome sind Blutung, ausgeprägte Hyperemesis und frühe Präeklampsie; hohes hCG kann über den TSH-Rezeptor eine Hyperthyreose auslösen. Therapie: Saugkürettage, danach hCG-Kontrollen bis zur Normalisierung und darüber hinaus bei sicherer Verhütung, weil ein Chorionkarzinom entstehen kann."
+    mehr: "Die komplette Mole ist meist 46,XX mit rein väterlichem Genom, die Partialmole triploid. Symptome sind Blutung, ausgeprägte Hyperemesis und frühe Präeklampsie; hohes hCG kann über den TSH-Rezeptor eine Hyperthyreose auslösen. Therapie: Saugkürettage, danach hCG-Kontrollen bis zur Normalisierung und mindestens 6 Monate weiter bei sicherer Verhütung, weil ein Chorionkarzinom entstehen kann."
   },
   {
-    id: "gallenstein", fach: "Radiologie",
+    id: "gallenstein", fach: "Sonographie",
     loesung: "Cholezystolithiasis (Gallenblasenstein)",
     auch: ["Cholezystolithiasis", "Gallenstein", "Gallenblasenstein", "Gallensteine", "Cholelithiasis"],
     befund: ["Echofreie Gallenblase mit echoreichem Reflex im Lumen", "Dahinter dorsaler Schallschatten", "Wand zart"],
@@ -448,7 +448,7 @@ const FAELLE = [
     mehr: "Die „6 F“ als Risikofaktoren: female, fat, fertile, forty, fair, family. Asymptomatische Steine werden in der Regel nicht operiert, symptomatische laparoskopisch. Bei akuter Cholezystitis (Wandverdickung, Dreischichtung, sonographisches Murphy-Zeichen) operiert man früh, möglichst innerhalb von 24 Stunden nach Aufnahme. Komplikationen: Choledocholithiasis, biliäre Pankreatitis, Gallensteinileus, Mirizzi-Syndrom."
   },
   {
-    id: "hydronephrose", fach: "Radiologie",
+    id: "hydronephrose", fach: "Sonographie",
     loesung: "Harnstauungsniere (Hydronephrose)",
     auch: ["Hydronephrose", "Harnstauungsniere", "Harnstau", "Nierenstau", "Harnstauung", "Nierenbeckenabgangsstenose"],
     befund: ["Ultraschall der Niere: erweitertes, echofreies Nierenbecken", "Mit den erweiterten Kelchen verbunden, der Parenchymsaum ist erhalten"],
@@ -465,14 +465,14 @@ const FAELLE = [
     befund: ["Völlig unregelmäßige RR-Abstände", "Keine P-Wellen, stattdessen feine Flimmerwellen", "Schmale QRS-Komplexe, Frequenz um 98/min"],
     merke: "Unregelmäßig unregelmäßig und keine P-Wellen: Vorhofflimmern.",
     dd: "Vorhofflattern mit wechselnder Überleitung, multifokale atriale Tachykardie, viele supraventrikuläre Extrasystolen",
-    mehr: "Häufigste anhaltende Herzrhythmusstörung. Das Schlaganfallrisiko schätzt man mit dem CHA₂DS₂-VA-Score, bevorzugt werden direkte orale Antikoagulanzien. Danach Frequenzkontrolle (Betablocker) oder Rhythmuskontrolle (Kardioversion, Antiarrhythmika, Pulmonalvenenisolation). Vor Kardioversion bei Dauer über 24 bis 48 Stunden oder unklarer Dauer: Thromben ausschließen oder 3 Wochen antikoagulieren. Immer TSH bestimmen."
+    mehr: "Häufigste anhaltende Herzrhythmusstörung. Das Schlaganfallrisiko schätzt man mit dem CHA₂DS₂-VA-Score, bevorzugt werden direkte orale Antikoagulanzien. Danach Frequenzkontrolle (Betablocker) oder Rhythmuskontrolle (Kardioversion, Antiarrhythmika, Pulmonalvenenisolation). Vor Kardioversion bei Dauer über 24 Stunden oder unklarer Dauer: Thromben ausschließen oder 3 Wochen antikoagulieren. Immer TSH bestimmen."
   },
   {
     id: "wpw", fach: "EKG",
     loesung: "Wolff-Parkinson-White-Syndrom (Präexzitation)",
     auch: ["WPW", "Wolff-Parkinson-White", "WPW-Syndrom", "Präexzitation", "Präexzitationssyndrom", "Delta-Welle"],
     befund: ["Kurze PQ-Zeit", "Träger Anstieg des QRS-Komplexes: Delta-Welle, gut in I, aVL und V4 bis V6", "Verbreiterter QRS, negative Komplexe in III und aVF wie bei altem Infarkt"],
-    merke: "Kurze PQ-Zeit, Delta-Welle, breiter QRS. Bei Vorhofflimmern mit WPW kein Verapamil, Adenosin oder Digitalis.",
+    merke: "Kurze PQ-Zeit, Delta-Welle, breiter QRS. Bei Vorhofflimmern mit WPW kein Verapamil, Adenosin, Digitalis oder Amiodaron i.v.",
     dd: "Hinterwandinfarkt, Schenkelblock, Linkshypertrophie",
     mehr: "Akzessorische Leitungsbahn (Kent-Bündel) mit vorzeitiger Erregung der Kammer. Bei der orthodromen AV-Reentry-Tachykardie ist der QRS schmal und die Delta-Welle verschwindet. Gefährlich ist Vorhofflimmern mit schneller Überleitung über die Bahn, es kann in Kammerflimmern degenerieren; dann Ajmalin oder Kardioversion. Kurativ ist die Katheterablation."
   },
@@ -515,16 +515,16 @@ const FAELLE = [
 
   // ---------------------------------------------------------- Blut und Histologie
   {
-    id: "aml-auerstaebchen", fach: "Blut & Histologie",
+    id: "aml-auerstaebchen", fach: "Hämatologie",
     loesung: "Akute myeloische Leukämie (Auerstäbchen)",
     auch: ["AML", "akute myeloische Leukämie", "Auerstäbchen", "Auer-Stäbchen", "akute Leukämie"],
     befund: ["Große Blasten mit feinem Chromatin und Nukleolen", "Basophiles Zytoplasma, in einzelnen Zellen rötliche Stäbchen", "Kaum reife Granulozyten"],
     merke: "Auerstäbchen beweisen die myeloische Reihe. Ganze Bündel (Faggot-Zellen) sprechen für die Promyelozytenleukämie.",
     dd: "Akute lymphatische Leukämie, myelodysplastische Neoplasie, leukämoide Reaktion",
-    mehr: "Auerstäbchen sind kristallisierte azurophile Granula und Myeloperoxidase-positiv. Klinisch stehen Anämie, Blutungen und Infekte im Vordergrund. In der Regel sind mindestens 20 % Blasten gefordert, bei bestimmten genetischen Veränderungen weniger. Die Promyelozytenleukämie mit t(15;17) ist wegen der Verbrauchskoagulopathie ein Notfall und wird sofort mit ATRA behandelt."
+    mehr: "Auerstäbchen sind kristallisierte azurophile Granula und Myeloperoxidase-positiv. Klinisch stehen Anämie, Blutungen und Infekte im Vordergrund. In der Regel sind mindestens 20 % Blasten gefordert, bei bestimmten genetischen Veränderungen weniger. Die Promyelozytenleukämie mit t(15;17) ist wegen der Verbrauchskoagulopathie ein Notfall und wird schon bei Verdacht mit ATRA behandelt, meist zusammen mit Arsentrioxid."
   },
   {
-    id: "sichelzellen", fach: "Blut & Histologie",
+    id: "sichelzellen", fach: "Hämatologie",
     loesung: "Sichelzellkrankheit",
     auch: ["Sichelzellkrankheit", "Sichelzellanämie", "Sichelzellenanämie", "Sichelzellen", "HbS", "Drepanozytose"],
     befund: ["Zahlreiche sichelförmig verformte, an beiden Enden spitze Erythrozyten", "Daneben Targetzellen und normal geformte Zellen"],
@@ -533,7 +533,7 @@ const FAELLE = [
     mehr: "Desoxygeniertes HbS polymerisiert und verformt die Zellen. Folgen sind Hämolyse, vasookklusive Schmerzkrisen, akutes Thoraxsyndrom, Schlaganfall und Autosplenektomie mit Infektanfälligkeit für bekapselte Keime. Diagnose per Hb-Elektrophorese oder HPLC. Therapie: Hydroxycarbamid (erhöht HbF), Impfungen, Penicillinprophylaxe, Austauschtransfusion; kurativ Stammzelltransplantation oder Gentherapie."
   },
   {
-    id: "malaria-tropica", fach: "Blut & Histologie",
+    id: "malaria-tropica", fach: "Mikrobiologie & Parasiten",
     loesung: "Malaria tropica (Plasmodium falciparum)",
     auch: ["Malaria", "Malaria tropica", "Plasmodium falciparum", "Plasmodien", "Plasmodium"],
     befund: ["Feine, blaue Siegelringformen in den Erythrozyten", "Einzelne Zellen mehrfach befallen", "Teils zwei Chromatinpunkte pro Ring"],
@@ -542,7 +542,7 @@ const FAELLE = [
     mehr: "Dicker Tropfen zum Nachweis (Anreicherung), dünner Ausstrich zur Artbestimmung und Parasitendichte. Für P. falciparum typisch sind Mehrfachbefall, zarte Ringe und bananenförmige Gametozyten. Komplizierte Malaria: Bewusstseinsstörung, Niereninsuffizienz, schwere Anämie, Azidose, Hypoglykämie oder hohe Parasitämie. Kompliziert Artesunat i.v., unkompliziert Artemether/Lumefantrin oder ein anderes ACT."
   },
   {
-    id: "fragmentozyten", fach: "Blut & Histologie",
+    id: "fragmentozyten", fach: "Hämatologie",
     loesung: "Fragmentozyten (Schistozyten) bei thrombotischer Mikroangiopathie",
     auch: ["Fragmentozyten", "Schistozyten", "thrombotische Mikroangiopathie", "TTP", "HUS", "TMA", "thrombotisch-thrombozytopenische Purpura", "hämolytisch-urämisches Syndrom"],
     befund: ["Markierte Zellen: Erythrozytenbruchstücke in Helm- und Dreiecksform", "Thrombozyten fehlen im Blickfeld"],
@@ -551,25 +551,25 @@ const FAELLE = [
     mehr: "Hier lag eine TTP vor: Mangel an ADAMTS13, meist durch Autoantikörper, dadurch ultragroße von-Willebrand-Multimere und Mikrothromben. Therapie sofort mit Plasmaaustausch, Steroiden, Rituximab und Caplacizumab. Das typische HUS entsteht durch Shigatoxin bildende E. coli (EHEC) mit führendem Nierenversagen, das atypische durch Komplementdefekte (Eculizumab)."
   },
   {
-    id: "howell-jolly", fach: "Blut & Histologie",
+    id: "howell-jolly", fach: "Hämatologie",
     loesung: "Howell-Jolly-Körperchen (Asplenie)",
     auch: ["Howell-Jolly-Körperchen", "Howell-Jolly", "Asplenie", "Zustand nach Splenektomie", "Hyposplenismus", "Splenektomie"],
     befund: ["Einzelner, runder, dunkelvioletter Einschluss im Erythrozyten (Pfeil)", "Meist randständig, scharf begrenzt"],
     merke: "Die Milz fehlt oder arbeitet nicht: Impfschutz prüfen und Fieber als Notfall behandeln.",
     dd: "Basophile Tüpfelung, Heinz-Innenkörper, Malariaringe, Pappenheimer-Körperchen",
-    mehr: "Kernreste (DNA), die eine gesunde Milz entfernt. Sie treten nach Splenektomie und bei funktioneller Asplenie auf, etwa bei Sichelzellkrankheit oder Zöliakie. Gefürchtet ist die foudroyante Sepsis (OPSI) durch Pneumokokken. Impfungen gegen Pneumokokken, Meningokokken und Haemophilus influenzae Typ b, dazu jährlich Influenza; Notfallantibiotikum und Notfallausweis mitgeben."
+    mehr: "Kernreste (DNA), die eine gesunde Milz entfernt. Sie treten nach Splenektomie und bei funktioneller Asplenie auf, etwa bei Sichelzellkrankheit oder Zöliakie. Gefürchtet ist die foudroyante Sepsis (OPSI) durch Pneumokokken. Impfungen gegen Pneumokokken, Meningokokken (ACWY und B) und Haemophilus influenzae Typ b, dazu jährlich Influenza; Notfallantibiotikum und Notfallausweis mitgeben."
   },
   {
-    id: "hodgkin", fach: "Blut & Histologie",
+    id: "hodgkin", fach: "Hämatologie",
     loesung: "Hodgkin-Lymphom (Reed-Sternberg-Zelle)",
     auch: ["Hodgkin-Lymphom", "Morbus Hodgkin", "Hodgkin", "Reed-Sternberg-Zelle", "Reed-Sternberg", "Sternberg-Reed-Zelle", "Sternberg-Reed", "Lymphogranulomatose"],
     befund: ["In der Bildmitte eine große, zweikernige Zelle", "Prominente eosinophile Nukleolen: Eulenaugen", "Umgeben von einem dichten entzündlichen Infiltrat"],
     merke: "Eulenaugen, CD30- und CD15-positiv, meist CD20-negativ.",
     dd: "Großzellig-anaplastisches Lymphom, infektiöse Mononukleose, Lymphknotenmetastase",
-    mehr: "Reed-Sternberg-Zellen stammen von B-Zellen des Keimzentrums und machen nur etwa 1 % des Tumorgewebes aus. Zwei Altersgipfel: um 30 und über 60 Jahre. Typisch sind schmerzlose zervikale Lymphknoten, B-Symptomatik und seltener der Alkoholschmerz. Stadien nach Ann Arbor (Lugano), Staging mit PET/CT. Therapie mit Polychemotherapie wie ABVD oder BrECADD und gegebenenfalls Bestrahlung, meist kurativ."
+    mehr: "Reed-Sternberg-Zellen stammen von B-Zellen des Keimzentrums und machen nur etwa 1 % des Tumorgewebes aus. Zwei Altersgipfel: um 30 und über 60 Jahre. Typisch sind schmerzlose zervikale Lymphknoten, B-Symptomatik und seltener der Alkoholschmerz. Stadien nach Ann Arbor (Lugano), Staging mit PET/CT. Therapie: ABVD plus Bestrahlung in frühen, BrECADD in fortgeschrittenen Stadien, meist kurativ."
   },
   {
-    id: "psammomkoerper", fach: "Blut & Histologie",
+    id: "psammomkoerper", fach: "Pathologie & Histologie",
     loesung: "Psammomkörper",
     auch: ["Psammomkörper", "Psammomkörperchen", "Psammom-Körperchen", "papilläres Schilddrüsenkarzinom"],
     befund: ["Konzentrisch geschichtete, zwiebelschalenartige Struktur", "Umgeben von Tumorgewebe (HE-Färbung)"],
@@ -578,7 +578,7 @@ const FAELLE = [
     mehr: "Lamellär geschichtete Verkalkungen, die um nekrotische Einzelzellen entstehen. Im papillären Schilddrüsenkarzinom kommen Milchglaskerne, Kernkerben und Kerneinschlüsse hinzu; dieses metastasiert lymphogen und hat eine sehr gute Prognose."
   },
   {
-    id: "haarzellleukaemie", fach: "Blut & Histologie",
+    id: "haarzellleukaemie", fach: "Hämatologie",
     loesung: "Haarzellleukämie",
     auch: ["Haarzellleukämie", "Haarzell-Leukämie", "Haarzellen", "HCL"],
     befund: ["Mittelgroße lymphatische Zellen mit hellblauem Zytoplasma", "Feine, haarartige Zytoplasmaausläufer rundum"],
@@ -587,7 +587,7 @@ const FAELLE = [
     mehr: "Reifzellige B-Zell-Neoplasie, fast immer mit BRAF-V600E-Mutation. Immunphänotyp: CD11c, CD25, CD103 und CD123 positiv, historisch Tartrat-resistente saure Phosphatase. Durch Retikulinfaservermehrung ist die Aspiration oft leer (Punctio sicca). Therapie der Wahl ist Cladribin, oft mit Rituximab, bei gutem Langzeitverlauf."
   },
   {
-    id: "ziehl-neelsen", fach: "Blut & Histologie",
+    id: "ziehl-neelsen", fach: "Mikrobiologie & Parasiten",
     loesung: "Mycobacterium tuberculosis (Ziehl-Neelsen-Färbung)",
     auch: ["Tuberkulose", "Mycobacterium tuberculosis", "Mykobakterien", "säurefeste Stäbchen", "Ziehl-Neelsen", "TBC", "Ziehl-Neelsen-Färbung"],
     befund: ["Schlanke, leicht gebogene, rote Stäbchen", "Blauer Hintergrund durch die Gegenfärbung mit Methylenblau"],
@@ -596,16 +596,16 @@ const FAELLE = [
     mehr: "Die wachsartige Zellwand mit Mykolsäuren hält das Karbolfuchsin auch nach Salzsäure-Alkohol fest. Für einen positiven Befund braucht es etwa 5.000 bis 10.000 Keime pro Milliliter, die Kultur ist viel empfindlicher, dauert aber Wochen. PCR-Tests liefern in Stunden Art und Rifampicinresistenz. Die Säurefestigkeit von Tuberkelbakterien beschrieb übrigens Paul Ehrlich 1882."
   },
   {
-    id: "kryptokokken", fach: "Blut & Histologie",
+    id: "kryptokokken", fach: "Mikrobiologie & Parasiten",
     loesung: "Kryptokokken (Tuschepräparat)",
     auch: ["Kryptokokken", "Cryptococcus neoformans", "Kryptokokkenmeningitis", "Kryptokokkose", "Cryptococcus", "Kryptokokken-Meningitis"],
     befund: ["Runde Hefezellen mit breitem, hellem Hof", "Dunkler Hintergrund: Tusche dringt nicht in die Kapsel ein"],
     merke: "Heller Hof im Tuschepräparat des Liquors bei AIDS: Kryptokokkenmeningitis.",
     dd: "Candida (Pseudohyphen), Luftblasen, Leukozyten im Tuschepräparat",
-    mehr: "Bekapselte Hefe, die über Taubenkot und Inhalation aufgenommen wird. Eine Meningoenzephalitis entsteht vor allem bei CD4-Zellzahlen unter 100/µl, typisch mit stark erhöhtem Hirndruck und wenig Meningismus. Empfindlicher als Tusche ist der Antigennachweis. Therapie: liposomales Amphotericin B plus Flucytosin, danach Fluconazol; wiederholte Entlastungspunktionen."
+    mehr: "Bekapselte Hefe, die über Taubenkot und Inhalation aufgenommen wird. Eine Meningoenzephalitis entsteht vor allem bei CD4-Zellzahlen unter 100/µl, typisch mit stark erhöhtem Hirndruck und wenig Meningismus. Empfindlicher als Tusche ist der Antigennachweis. Therapie: liposomales Amphotericin B (nach WHO einmalig hoch dosiert) plus Flucytosin und Fluconazol, danach Fluconazol allein; wiederholte Entlastungspunktionen."
   },
   {
-    id: "uratkristalle", fach: "Blut & Histologie",
+    id: "uratkristalle", fach: "Rheuma & Bewegungsapparat",
     loesung: "Uratkristalle (Gicht)",
     auch: ["Gicht", "Uratkristalle", "Arthritis urica", "Harnsäurekristalle", "Natriumuratkristalle", "Mononatriumurat"],
     befund: ["Lange, spitze Kristallnadel", "Doppelbrechend unter polarisiertem Licht", "Gelenkpunktat mit Leukozyten im Hintergrund"],
@@ -614,16 +614,16 @@ const FAELLE = [
     mehr: "Kristalle in Leukozyten beweisen den akuten Anfall, der klassisch das Großzehengrundgelenk trifft (Podagra). Der Harnsäurespiegel kann im Anfall normal sein. Eine septische Arthritis schließt man per Gramfärbung und Kultur aus. Anfall: NSAR, Colchicin oder Prednisolon. Dauertherapie: Allopurinol oder Febuxostat, Ziel unter 6 mg/dl."
   },
   {
-    id: "siegelringzellkarzinom", fach: "Blut & Histologie",
+    id: "siegelringzellkarzinom", fach: "Pathologie & Histologie",
     loesung: "Siegelringzellkarzinom des Magens",
     auch: ["Siegelringzellkarzinom", "Siegelringkarzinom", "Siegelringzellen", "Magenkarzinom", "diffuses Magenkarzinom"],
     befund: ["Oben normale Magendrüsen", "Darunter in der Lamina propria einzeln liegende Zellen mit großer, blasser Schleimvakuole", "Zellkern sichelförmig an den Rand gedrängt"],
     merke: "Ein Kern am Rand, viel Schleim: Siegelring. Absiedlung in beide Ovarien heißt Krukenberg-Tumor.",
     dd: "Xanthom, muziphager Makrophage, Metastase eines lobulären Mammakarzinoms",
-    mehr: "Diffuser Typ nach Laurén mit Verlust von E-Cadherin (CDH1), auch als erbliches diffuses Magenkarzinom. Wächst infiltrierend bis zur Linitis plastica, daher endoskopisch leicht zu übersehen und mit größerem Resektionsabstand operiert. Therapie: perioperative Chemotherapie (FLOT) und Gastrektomie mit D2-Lymphadenektomie."
+    mehr: "Diffuser Typ nach Laurén mit Verlust von E-Cadherin (CDH1), auch als erbliches diffuses Magenkarzinom. Wächst infiltrierend bis zur Linitis plastica, daher endoskopisch leicht zu übersehen und mit größerem Resektionsabstand operiert. Therapie: perioperative Chemotherapie (FLOT), seit 2026 auch mit Durvalumab, und Gastrektomie mit D2-Lymphadenektomie."
   },
   {
-    id: "negri-koerperchen", fach: "Blut & Histologie",
+    id: "negri-koerperchen", fach: "Pathologie & Histologie",
     loesung: "Negri-Körperchen (Tollwut)",
     auch: ["Negri-Körperchen", "Negri", "Tollwut", "Rabies", "Tollwut-Enzephalitis", "Lyssavirus"],
     befund: ["Großes Neuron mit bläschenförmigem Kern", "Im Zytoplasma mehrere rundliche, rötliche Einschlüsse"],
@@ -634,7 +634,7 @@ const FAELLE = [
 
   // ---------------------------------------------------------- Infektiologie
   {
-    id: "giardia", fach: "Infektiologie",
+    id: "giardia", fach: "Mikrobiologie & Parasiten",
     loesung: "Giardia lamblia (Lambliasis)",
     auch: ["Giardia lamblia", "Giardia", "Lamblien", "Lambliasis", "Giardiasis", "Giardia intestinalis", "Giardia duodenalis"],
     befund: ["Birnenförmiger Trophozoit mit zwei Kernen: „Gesicht“", "Mehrere Geißeln", "Dunkler Mediankörper"],
@@ -643,7 +643,7 @@ const FAELLE = [
     mehr: "Fäkal-orale Übertragung über Zysten im Trinkwasser. Die Trophozoiten haften am Dünndarmepithel und verursachen Malabsorption ohne Invasion, also keine blutigen Stühle. Diagnose: Stuhlantigen, PCR oder Mikroskopie mehrerer Proben. Gehäuft bei IgA-Mangel. Therapie: Metronidazol oder Tinidazol."
   },
   {
-    id: "trypanosomen", fach: "Infektiologie",
+    id: "trypanosomen", fach: "Mikrobiologie & Parasiten",
     loesung: "Trypanosomen (Schlafkrankheit)",
     auch: ["Trypanosomen", "Trypanosoma", "Trypanosoma brucei", "Schlafkrankheit", "afrikanische Trypanosomiasis", "Trypanosomiasis"],
     befund: ["Geschlängelte, violette Einzeller zwischen den Erythrozyten", "Undulierende Membran und freie Geißel", "Liegen extrazellulär"],
@@ -652,7 +652,7 @@ const FAELLE = [
     mehr: "T. b. gambiense in West- und Zentralafrika verläuft chronisch und macht die meisten Fälle aus, T. b. rhodesiense in Ostafrika akut. Phasen: Trypanosomenschanker, hämolymphatische Phase mit Winterbottom-Zeichen (nuchale Lymphknoten), dann ZNS-Befall mit gestörtem Schlaf-wach-Rhythmus. Durch Antigenvariation entgeht der Erreger der Immunabwehr. Therapie je nach Stadium, unter anderem mit Fexinidazol."
   },
   {
-    id: "spulwurm", fach: "Infektiologie",
+    id: "spulwurm", fach: "Mikrobiologie & Parasiten",
     loesung: "Spulwurm (Ascaris lumbricoides)",
     auch: ["Spulwurm", "Ascaris lumbricoides", "Ascaris", "Askariasis", "Ascariasis", "Askaris", "Spulwürmer"],
     befund: ["Glatte, runde, weißlich-gelbe Würmer", "Bleistiftdick, mehrere Dezimeter lang, an beiden Enden zugespitzt"],
@@ -661,7 +661,7 @@ const FAELLE = [
     mehr: "Orale Aufnahme der Eier, die Larven wandern über Leber und Lunge (Löffler-Infiltrat mit Eosinophilie), werden hochgehustet und verschluckt. Meist asymptomatisch, bei hoher Wurmlast Ileus, Cholangitis oder Pankreatitis. Eier im Stuhl haben eine höckrige Hülle. Therapie: Albendazol oder Mebendazol."
   },
   {
-    id: "schweinebandwurm", fach: "Infektiologie",
+    id: "schweinebandwurm", fach: "Mikrobiologie & Parasiten",
     loesung: "Schweinebandwurm (Taenia solium), Skolex",
     auch: ["Taenia solium", "Schweinebandwurm", "Bandwurm", "Taenia", "Bandwurmkopf", "Skolex"],
     befund: ["Bandwurmkopf (Skolex) mit vier runden Saugnäpfen", "In der Mitte ein Hakenkranz"],
@@ -670,7 +670,7 @@ const FAELLE = [
     mehr: "Verzehr von finnenhaltigem Schweinefleisch führt zum Darmbefall. Gefährlicher ist die Aufnahme der Eier: Dann entsteht eine Zystizerkose, im Gehirn eine häufige Ursache von Epilepsie in Endemiegebieten. Darmbefall: Praziquantel oder Niclosamid. Neurozystizerkose: Albendazol, oft mit Praziquantel, unter Steroidschutz."
   },
   {
-    id: "madenwurm", fach: "Infektiologie",
+    id: "madenwurm", fach: "Mikrobiologie & Parasiten",
     loesung: "Madenwurmeier (Enterobius vermicularis)",
     auch: ["Enterobius vermicularis", "Madenwurm", "Madenwürmer", "Oxyuriasis", "Oxyuren", "Enterobiasis", "Madenwurmeier", "Enterobius"],
     befund: ["Ovale Eier mit doppelt konturierter, dünner Schale", "Eine Seite abgeflacht, dadurch D-förmig", "Larve im Inneren erkennbar"],
@@ -679,7 +679,7 @@ const FAELLE = [
     mehr: "Häufigste Wurminfektion in Mitteleuropa. Die Weibchen legen nachts perianal Eier ab, durch Kratzen kommt es zur Autoinfektion. Stuhlproben sind meist negativ. Therapie: Mebendazol, Pyrantel oder Albendazol, Wiederholung nach 2 Wochen; Kontaktpersonen im Haushalt mitbehandeln, Nägel kurz schneiden."
   },
   {
-    id: "schistosoma", fach: "Infektiologie",
+    id: "schistosoma", fach: "Mikrobiologie & Parasiten",
     loesung: "Schistosoma mansoni (Bilharziose), Ei mit Seitenstachel",
     auch: ["Schistosoma mansoni", "Bilharziose", "Schistosomiasis", "Schistosoma", "Pärchenegel", "Schistosomen"],
     befund: ["Großes, ovales Ei", "Kräftiger Stachel an der Seite"],
@@ -708,7 +708,7 @@ const FAELLE = [
 
   // ---------------------------------------------------------- Klinische Zeichen
   {
-    id: "schwanenhals", fach: "Klinische Zeichen",
+    id: "schwanenhals", fach: "Rheuma & Bewegungsapparat",
     loesung: "Schwanenhalsdeformität (rheumatoide Arthritis)",
     auch: ["Schwanenhalsdeformität", "Schwanenhals", "rheumatoide Arthritis", "RA", "Rheuma"],
     befund: ["Überstreckung im Fingermittelgelenk (PIP)", "Beugung im Fingerendgelenk (DIP)", "Schwellung über den Grundgelenken"],
@@ -717,7 +717,7 @@ const FAELLE = [
     mehr: "Spätfolge der rheumatoiden Arthritis durch Dysbalance der Strecksehnen. Diese befällt MCP und PIP symmetrisch und spart die DIP aus. Labor: Rheumafaktor und ACPA (spezifischer). Früh Methotrexat, zur Überbrückung Steroide, bei unzureichendem Ansprechen Biologika oder JAK-Inhibitoren. Vor Narkosen an atlantoaxiale Instabilität denken."
   },
   {
-    id: "dupuytren", fach: "Klinische Zeichen",
+    id: "dupuytren", fach: "Rheuma & Bewegungsapparat",
     loesung: "Morbus Dupuytren",
     auch: ["Morbus Dupuytren", "Dupuytren", "Dupuytren-Kontraktur", "Dupuytrensche Kontraktur"],
     befund: ["Knoten und Hauteinziehung in der Hohlhand", "Lage am Strahl des Ringfingers"],
@@ -735,7 +735,7 @@ const FAELLE = [
     mehr: "Ursachen: Bronchialkarzinom, Lungenfibrose, Bronchiektasen, Mukoviszidose, zyanotische Herzfehler, infektiöse Endokarditis, Leberzirrhose und chronisch-entzündliche Darmerkrankungen. Bei COPD allein untypisch, dann an ein Karzinom denken. Mit Periostreaktion und Gelenkschmerz spricht man von hypertropher Osteoarthropathie (Pierre Marie-Bamberger)."
   },
   {
-    id: "raynaud", fach: "Klinische Zeichen",
+    id: "raynaud", fach: "Gefäße & Lymphe",
     loesung: "Raynaud-Phänomen",
     auch: ["Raynaud", "Raynaud-Phänomen", "Raynaud-Syndrom", "Morbus Raynaud", "Leichenfinger"],
     befund: ["Scharf begrenzte, wachsweiße Abblassung zweier Finger", "Benachbarte Finger normal bis gerötet"],
@@ -744,7 +744,7 @@ const FAELLE = [
     mehr: "Vasospasmus durch Kälte oder Stress. Primär: jung, weiblich, symmetrisch, ohne Nekrosen, Kapillarmikroskopie normal. Sekundär: vor allem systemische Sklerose, SLE, Vibrationstrauma, Betablocker; Warnzeichen sind Beginn nach dem 40. Lebensjahr, Asymmetrie und Ulzera. Diagnostik mit ANA und Kapillarmikroskopie. Therapie: Kälteschutz, Nikotinverzicht, Nifedipin oder Amlodipin."
   },
   {
-    id: "scapula-alata", fach: "Klinische Zeichen",
+    id: "scapula-alata", fach: "Rheuma & Bewegungsapparat",
     loesung: "Scapula alata",
     auch: ["Scapula alata", "Flügelschulter", "Skapula alata", "FSHD", "fazioskapulohumerale Muskeldystrophie", "facioscapulohumerale Muskeldystrophie"],
     befund: ["Abstehende Schulterblätter, die Kanten zeichnen sich deutlich ab", "Verschmächtigte Schulter- und Rückenmuskulatur"],
@@ -755,7 +755,7 @@ const FAELLE = [
 
   // ---------------------------------------------------------- Genetik und Chemie
   {
-    id: "klinefelter", fach: "Genetik & Chemie",
+    id: "klinefelter", fach: "Genetik & Fehlbildungen",
     loesung: "Klinefelter-Syndrom (47,XXY)",
     auch: ["Klinefelter-Syndrom", "Klinefelter", "47,XXY", "47 XXY", "XXY"],
     befund: ["Karyogramm mit 47 Chromosomen", "Zwei X-Chromosomen und ein Y-Chromosom"],
@@ -764,7 +764,7 @@ const FAELLE = [
     mehr: "Häufigste Fehlverteilung der Geschlechtschromosomen beim Mann (etwa 1 bis 2 von 1.000), oft erst bei der Kinderwunschabklärung entdeckt. Labor: hypergonadotroper Hypogonadismus mit niedrigem Testosteron und hohem FSH und LH. Erhöhtes Risiko für Mammakarzinom, mediastinale Keimzelltumoren, Osteoporose und metabolisches Syndrom. Therapie: Testosteron, bei Kinderwunsch Spermienextraktion aus dem Hoden."
   },
   {
-    id: "trisomie-21", fach: "Genetik & Chemie",
+    id: "trisomie-21", fach: "Genetik & Fehlbildungen",
     loesung: "Trisomie 21 (Down-Syndrom)",
     auch: ["Trisomie 21", "Down-Syndrom", "Down", "Morbus Down"],
     befund: ["Karyogramm mit drei Chromosomen 21 (markiert)", "Geschlechtschromosomen XY"],
@@ -773,7 +773,7 @@ const FAELLE = [
     mehr: "Zu etwa 95 % freie Trisomie durch meiotische Non-Disjunction, meist mütterlich und altersabhängig, seltener Robertson-Translokation oder Mosaik. Pränatal: verbreiterte Nackentransparenz, Ersttrimester-Screening, nichtinvasiver Pränataltest als Screening, Sicherung durch Chorionzottenbiopsie oder Amniozentese. Häufige Begleiter: Hypothyreose, Zöliakie, atlantoaxiale Instabilität."
   },
   {
-    id: "turner", fach: "Genetik & Chemie",
+    id: "turner", fach: "Genetik & Fehlbildungen",
     loesung: "Ullrich-Turner-Syndrom (45,X)",
     auch: ["Turner-Syndrom", "Ullrich-Turner-Syndrom", "Turner", "Ullrich-Turner", "45,X", "45,X0", "45 X0", "Monosomie X"],
     befund: ["Karyogramm mit nur 45 Chromosomen", "Ein einzelnes X, kein Y"],
@@ -782,7 +782,7 @@ const FAELLE = [
     mehr: "Einzige lebensfähige Monosomie, die meisten Embryonen gehen früh verloren. Beim Neugeborenen fallen Lymphödeme an Hand- und Fußrücken auf, später Kleinwuchs und primäre Amenorrhö. Assoziiert sind bikuspide Aortenklappe, Aortendissektion, Hufeisenniere und Hashimoto-Thyreoiditis. Therapie: Wachstumshormon, später Östrogen und Gestagen."
   },
   {
-    id: "acetylsalicylsaeure", fach: "Genetik & Chemie",
+    id: "acetylsalicylsaeure", fach: "Pharma & Biochemie",
     loesung: "Acetylsalicylsäure (ASS)",
     auch: ["Acetylsalicylsäure", "ASS", "Aspirin", "Acetylsalicylat"],
     befund: ["Benzolring mit Carboxylgruppe (COOH)", "Daneben in ortho-Stellung eine Acetylgruppe als Ester (blau)"],
@@ -791,7 +791,7 @@ const FAELLE = [
     mehr: "Irreversible Hemmung von COX-1 und COX-2. Thrombozyten haben keinen Kern und bilden das Enzym nicht nach, die Wirkung hält also ihre Lebensdauer (7 bis 10 Tage). Nebenwirkungen: Ulkus, Blutung, Analgetika-Asthma. Bei Kindern mit Virusinfekt wegen Reye-Syndrom kontraindiziert. Vergiftung: erst respiratorische Alkalose, dann metabolische Azidose; Therapie mit Natriumbikarbonat und Dialyse."
   },
   {
-    id: "serotonin", fach: "Genetik & Chemie",
+    id: "serotonin", fach: "Pharma & Biochemie",
     loesung: "Serotonin (5-Hydroxytryptamin)",
     auch: ["Serotonin", "5-Hydroxytryptamin", "5-HT"],
     befund: ["Indolring (Benzol plus Pyrrol mit NH)", "Hydroxygruppe an Position 5", "Ethylaminseitenkette"],
@@ -800,7 +800,7 @@ const FAELLE = [
     mehr: "Synthese aus Tryptophan über 5-Hydroxytryptophan (Tryptophanhydroxylase, braucht BH4), Abbau durch MAO-A zu 5-Hydroxyindolessigsäure. Etwa 90 % sitzen in enterochromaffinen Zellen des Darms. Klinik: Karzinoid-Syndrom mit Flush, Diarrhö und Rechtsherzklappenfehlern; Serotonin-Syndrom mit Klonus, Hyperthermie und Agitation, Antidot Cyproheptadin."
   },
   {
-    id: "paracetamol", fach: "Genetik & Chemie",
+    id: "paracetamol", fach: "Pharma & Biochemie",
     loesung: "Paracetamol (Acetaminophen)",
     auch: ["Paracetamol", "Acetaminophen", "N-Acetyl-p-aminophenol"],
     befund: ["Benzolring mit Hydroxygruppe", "Gegenüber (para) eine Acetamidgruppe"],
@@ -838,7 +838,7 @@ const FAELLE = [
     mehr: "Amatoxine hemmen die RNA-Polymerase II. Verlauf in drei Phasen: Gastroenteritis nach 6 bis 24 Stunden, trügerische Besserung, dann Leber- und Nierenversagen ab Tag 2 bis 4. Nachweis von Amanitin im Urin. Therapie: Aktivkohle wiederholt, Silibinin i.v., N-Acetylcystein, frühzeitig Kontakt zum Transplantationszentrum. Pilzreste asservieren."
   },
   {
-    id: "zecke", fach: "Gift & Natur",
+    id: "zecke", fach: "Mikrobiologie & Parasiten",
     loesung: "Gemeiner Holzbock (Ixodes ricinus)",
     auch: ["Zecke", "Holzbock", "Ixodes ricinus", "gemeiner Holzbock", "Ixodes"],
     befund: ["Rotbrauner Hinterleib mit dunklem Rückenschild, der nur den vorderen Teil bedeckt: Weibchen", "Acht dunkle Beine: Spinnentier"],
