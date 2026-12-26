@@ -6,7 +6,8 @@
 //    klinik/anforderungen.js   Liste aller Anforderungen mit Punkten
 //    klinik/beispiel.js        ein Übungsfall
 //    klinik/pptx.js            macht aus einer PPT einen Fall
-//    pruefung.js               prüft die Diagnose
+//    klinik/loesung.js         findet die Hauptdiagnose in der Lösung
+//    pruefung.js               vergleicht Wörter und verzeiht Tippfehler
 
 const PUNKTE_DIAGNOSE = 250;
 const PUNKTE_FEHLER = -125;
@@ -215,7 +216,7 @@ $("diagnose-form").addEventListener("submit", e => {
   const text = $("diagnose-text").value.trim();
   if (!text) return;
   const nummer = Number($("diagnose-team").value);
-  if (istRichtig(text, fall)) {
+  if (istHauptdiagnose(text, fall)) {
     teams[nummer].punkte += PUNKTE_DIAGNOSE;
     beende((teams.length > 1 ? teams[nummer].name + " hat es: " : "Richtig: ") + text, "richtig");
     return;

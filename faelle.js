@@ -569,10 +569,10 @@ const FAELLE = [
     mehr: "Reed-Sternberg-Zellen stammen von B-Zellen des Keimzentrums und machen nur etwa 1 % des Tumorgewebes aus. Zwei Altersgipfel: um 30 und über 60 Jahre. Typisch sind schmerzlose zervikale Lymphknoten, B-Symptomatik und seltener der Alkoholschmerz. Stadien nach Ann Arbor (Lugano), Staging mit PET/CT. Therapie: ABVD plus Bestrahlung in frühen, BrECADD in fortgeschrittenen Stadien, meist kurativ."
   },
   {
-    id: "psammomkoerper", fach: "Pathologie & Histologie",
+    id: "psammomkoerper", fach: "Pathologie & Histologie", bild: "bilder/psammomkoerper-neu.jpg",
     loesung: "Psammomkörper",
     auch: ["Psammomkörper", "Psammomkörperchen", "Psammom-Körperchen", "papilläres Schilddrüsenkarzinom"],
-    befund: ["Konzentrisch geschichtete, zwiebelschalenartige Struktur", "Umgeben von Tumorgewebe (HE-Färbung)"],
+    befund: ["Konzentrisch lamellierte, basophile Verkalkung", "Umgebendes kollagenes Stroma eines papillären Schilddrüsenkarzinoms (HE-Färbung)"],
     merke: "PSaMMoma: Papilläres Schilddrüsenkarzinom, Seröses Ovarialkarzinom, Meningeom, Mesotheliom.",
     dd: "Hornperle beim Plattenepithelkarzinom, Corpora amylacea, dystrophe Verkalkung",
     mehr: "Lamellär geschichtete Verkalkungen, die um nekrotische Einzelzellen entstehen. Im papillären Schilddrüsenkarzinom kommen Milchglaskerne, Kernkerben und Kerneinschlüsse hinzu; dieses metastasiert lymphogen und hat eine sehr gute Prognose."

@@ -8,7 +8,7 @@ Doppelklick auf `index.html` öffnet die Startseite im Browser. Es muss nichts i
 | Blickdiagnosen | `blick.html`, `app.js` | `faelle.js`, `faelle/` |
 | Differentialdiagnosen | `diff.html`, `diff.js` | `diff/serien.js` |
 | MC-Fragen | `mc.html`, `mc.js` | `mc/fragen.js` |
-| Klinische Fälle | `klinik.html`, `klinik.js`, `klinik/pptx.js` | `klinik/anforderungen.js`, `klinik/beispiel.js` |
+| Klinische Fälle | `klinik.html`, `klinik.js`, `klinik/pptx.js`, `klinik/loesung.js` | `klinik/anforderungen.js`, `klinik/beispiel.js` |
 
 `helfer.js` und `modi.css` teilen sich die Startseite und die drei neuen Modi.
 
@@ -24,7 +24,7 @@ Fall-PPTs öffnet man in „Klinische Fälle“ vom eigenen Rechner. Sie gehöre
 | `leitlinien.js` | Punkte aus Leitlinien zu einzelnen Fällen, mit Quelle und Stand |
 | `krankheiten.js` | Karten mit Kriterien, Therapie und Quelle, eine pro Krankheit. Leere Quellenliste heißt: Lehrbuchwissen, noch nicht abgeglichen |
 | `karte.js` | Zeigt diese Karten in Blickdiagnosen und Differentialdiagnosen an |
-| `marken.js` | Marken und Erklärungen zu Bildern: Koordinaten in Prozent, normal oder krankhaft, Orientierung |
+| `marken.js` | Radiologische und histologische Bildbefunde: Koordinaten in Prozent, Technik, Gewebezuordnung, Diagnosekriterien, Vergleichsbilder |
 | `erklaerung.js`, `erklaerung.css` | Der Knopf „Bild erklären“ in der Auflösung: Marken über dem Bild, Liste, Normalbefund, Selbersuchen |
 | `quellen.js` | Autor und Lizenz zu jedem Bild |
 | `pruefung.js` | Vergleicht die Antwort mit der Lösung, verzeiht Tippfehler |

@@ -149,19 +149,7 @@ async function leseFallPpt(datei) {
     befunde,
     loesung: loesung[0],
     zusatz: loesung.slice(1),
-    auch: loesung.map(t => t.replace(/\([^)]*\)/g, " ")),
-    teilweise: loesung.flatMap(kurzformen),
+    ...pruefAntworten(loesung),
     hintergrund: befunde.get("hintergrundinfos") ?? [],
   };
-}
-
-// Lösungen in den PPTs sind oft ganze Sätze. Für die automatische Prüfung
-// zerlegen wir sie: "Subakute Alveolitis (EAA) mit Exazerbation" ergibt
-// "Subakute Alveolitis" und "EAA". Ein solcher Treffer zählt nur als
-// „passt teilweise“, denn ein Teil der Lösung kann fehlen.
-function kurzformen(text) {
-  const inKlammern = Array.from(text.matchAll(/\(([^)]+)\)/g), m => m[1]);
-  const stuecke = text.replace(/\([^)]*\)/g, " ")
-    .split(/\s(?:mit|bei|durch|und|infolge|im Rahmen|with|due to|caused by|and|in)\s|[,;/.]/i);
-  return [...stuecke, ...inKlammern].map(t => t.trim()).filter(t => t.length > 2);
 }

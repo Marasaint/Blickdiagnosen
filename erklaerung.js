@@ -103,7 +103,7 @@ function baueMarkenListe(marken, svg) {
     knopf.append(baueElement("span", "nummer", i + 1), text);
     return knopf;
   });
-  for (const [titel, krank] of [["Krankhaft", true], ["Normal, zur Orientierung", false]]) {
+  for (const [titel, krank] of [["Pathologische Befunde", true], ["Anatomische Orientierung und Normalstrukturen", false]]) {
     const passende = knoepfe.filter((_, i) => Boolean(marken[i].krank) === krank);
     if (passende.length) kasten.append(baueElement("h4", "", titel), ...passende);
   }
@@ -128,17 +128,35 @@ function zeigeErklaerung(id, bild, svg, ziel) {
   knoepfe.append(schalter, baueKnopf("Selbst suchen", "knopf", () => starteSuche(id, bild, svg, ziel)));
 
   const schritte = document.createElement("details");
-  const liste = document.createElement("ol");
-  liste.append(...BILDARTEN[eintrag.art].schritte.map(text => baueElement("li", "", text)));
-  schritte.append(baueElement("summary", "", "So gehst du vor: " + BILDARTEN[eintrag.art].name), liste);
+  schritte.append(baueElement("summary", "", "Systematik: " + BILDARTEN[eintrag.art].name), baueListe("ol", BILDARTEN[eintrag.art].schritte));
 
-  ziel.append(
-    baueElement("h3", "", "Wo bin ich?"), baueElement("p", "", eintrag.ort), schritte,
-    baueElement("h3", "", "Im Bild"), knoepfe, baueMarkenListe(eintrag.marken, svg),
-  );
+  const histologisch = Boolean(eintrag.gewebe);
+  ziel.append(baueElement("h3", "", histologisch ? "Präparat und Färbung" : "Technik und Schnittebene"), baueElement("p", "", eintrag.ort), schritte);
+  // Histologie: erst beweisen, welches Gewebe es ist, dann beurteilen
+  if (histologisch) ziel.append(baueElement("h3", "", "Gewebezuordnung"), baueListe("ol", eintrag.gewebe));
+
+  ziel.append(baueElement("h3", "", "Befund im Bild"), knoepfe, baueMarkenListe(eintrag.marken, svg));
+
+  if (eintrag.atypien) ziel.append(baueElement("h3", "", "Architektur und Zytologie"), baueListe("ul", eintrag.atypien));
+  if (eintrag.kriterien) ziel.append(baueElement("h3", "", eintrag.marken.some(m => m.krank) ? "Diagnosekriterien" : "Differenzialdiagnostische Abgrenzung"), baueListe("ul", eintrag.kriterien));
+  if (eintrag.schluss) ziel.append(baueElement("h3", "", "Schlussfolgerung"), baueElement("p", "", eintrag.schluss));
+  ziel.append(baueElement("p", "leise", "Bildbefund nach Lehrbuchwissen, Marken nach Augenmaß gesetzt."));
+
   if (!eintrag.marken.some(m => m.krank)) return;   // ist selbst ein Normalbefund
-  ziel.append(baueElement("h3", "", "So wäre es normal"), baueElement("p", "", eintrag.normal));
-  if (eintrag.normalbild) ziel.append(baueNormalbild(eintrag.normalbild));
+  ziel.append(baueElement("h3", "", "Normalbefund"), baueElement("p", "", eintrag.normal));
+  for (const id of eintrag.normalbild ?? []) ziel.append(baueNormalbild(id));
+  if (!eintrag.normalbild && eintrag.art !== "makro") {
+    ziel.append(baueElement("p", "leise", histologisch
+      ? "Kein freies Normalbild mit gleicher Färbung vorhanden."
+      : "Kein freies Normalbild mit gleicher Modalität, Schnittebene und Kontrastmittelgabe vorhanden."));
+  }
+}
+
+// Macht aus einem Array von Texten eine Liste. art ist "ol" (nummeriert) oder "ul" (Punkte).
+function baueListe(art, texte) {
+  const liste = document.createElement(art);
+  liste.append(...texte.map(text => baueElement("li", "", text)));
+  return liste;
 }
 
 function schliesseErklaerung(bild, svg, ziel) {
@@ -153,7 +171,8 @@ function schliesseErklaerung(bild, svg, ziel) {
 // Gesundes Vergleichsbild zum Aufklappen, mit eigenen Marken
 function baueNormalbild(id) {
   const kasten = document.createElement("details");
-  kasten.append(baueElement("summary", "", "Normalbefund zum Vergleich ansehen"));
+  const titel = MARKEN[id]?.ort.split(". ")[0] ?? "";
+  kasten.append(baueElement("summary", "", "Vergleichsbild: " + titel));
   // Erst beim Aufklappen laden, vorher hätte das Bild keine Größe
   kasten.addEventListener("toggle", () => {
     if (!kasten.open || kasten.children.length > 1) return;
@@ -208,7 +227,7 @@ function starteSuche(id, bild, svg, ziel) {
     }
     loescheMarken(svg);
     stand.textContent = `Stelle ${nummer + 1} von ${aufgaben.length}`;
-    auftrag.textContent = "Tippe im Bild auf: " + aufgaben[nummer].name;
+    auftrag.textContent = "Markiere im Bild: " + aufgaben[nummer].name;
     urteil.textContent = "";
     naechste.hidden = true;
     zeigen.hidden = false;
