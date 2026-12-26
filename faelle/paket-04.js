@@ -272,7 +272,7 @@ FAELLE.push(
     befund: ["Rundliche, stachelige Milbe im Lichtmikroskop", "Kurze Beine, vorn mit Haftstielen"],
     merke: "Juckreiz nachts, Gänge zwischen den Fingern, Familie juckt auch.",
     dd: "Demodexmilbe, Hausstaubmilbe, Vogelmilbe, Filzlaus",
-    mehr: "Das Weibchen gräbt Gänge in die Hornschicht und legt Eier. Der Juckreiz ist eine Immunreaktion und beginnt bei Erstbefall erst nach drei bis sechs Wochen, beim zweiten Mal nach Tagen. Mit dem Dermatoskop erkennt man ein kleines dunkles Dreieck am Ende des Gangs, wie einen Drachenflieger. Bei Gesunden leben nur etwa zehn Milben auf dem Körper, bei der Borkenkrätze Millionen. Alle engen Kontaktpersonen behandelt man gleichzeitig. Kleidung und Bettwäsche werden bei 60 °C gewaschen oder drei Tage bei Zimmertemperatur weggepackt. Juckreiz kann danach noch Wochen anhalten."
+    mehr: "Das Weibchen gräbt Gänge in die Hornschicht und legt Eier. Der Juckreiz ist eine Immunreaktion und beginnt bei Erstbefall erst nach drei bis sechs Wochen, beim zweiten Mal nach Tagen. Mit dem Dermatoskop erkennt man ein kleines dunkles Dreieck am Ende des Gangs, wie einen Drachenflieger. Bei Gesunden leben nur etwa zehn Milben auf dem Körper, bei der Borkenkrätze Millionen. Alle engen Kontaktpersonen behandelt man gleichzeitig. Kleidung und Bettwäsche werden bei mindestens 50 °C gewaschen oder drei Tage bei Zimmertemperatur weggepackt. Juckreiz kann danach noch Wochen anhalten."
   },
   {
     id: "tunga-penetrans", fach: "Mikrobiologie & Parasiten", loesung: "Tungiasis (Sandfloh)",

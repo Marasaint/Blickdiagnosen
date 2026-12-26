@@ -92,4 +92,10 @@ const QUELLEN = {
   "gallenstein": {"autor": "Nevit Dilmen", "lizenz": "CC BY-SA 3.0", "datei": "Ultrasound image of gallbladder stone Gallstone 091937515.jpg"},
   "hydronephrose": {"autor": "K. L. Hansen, M. B. Nielsen, C. Ewertsen", "lizenz": "CC BY 4.0", "datei": "Ultrasonography of hydronephrosis due to ureteropelvic junction obstruction.jpg"},
   "spondylolisthesis": {"autor": "Hellerhoff", "lizenz": "CC BY-SA 4.0", "datei": "Spondylolisthesis vera 57M - CR seitlich - 001.jpg"},
+  "normal-thorax": {"autor": "Mikael Häggström", "lizenz": "CC0", "datei": "Normal posteroanterior (PA) chest radiograph (X-ray).jpg"},
+  "normal-ct-kopf": {"autor": "Mikael Häggström, M.D.", "lizenz": "CC0", "datei": "CT of a normal brain, axial 17.png"},
+  "normal-mrt-kopf": {"autor": "Novaksean", "lizenz": "CC BY-SA 4.0", "datei": "Normal axial T2-weighted MR image of the brain.jpg"},
+  "normal-becken": {"autor": "Department of Radiology, UC San Diego Health", "lizenz": "Public Domain", "datei": "X-ray of the pelvis of an 18 year old male - case 3 - anteroposterior.jpg"},
+  "normal-ct-bauch": {"autor": "Mikael Häggström, M.D.", "lizenz": "CC0", "datei": "CT of a normal abdomen and pelvis, axial plane 94.png"},
+  "normal-glomerulus": {"autor": "Ed Uthman", "lizenz": "CC BY-SA 2.0", "datei": "Renal corpuscle.jpg"},
 };

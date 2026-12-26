@@ -1,0 +1,149 @@
+/* ============================================================
+   modi.css  –  Startseite, Differentialdiagnosen, MC, Fälle
+   Farben und Knöpfe kommen aus style.css.
+   ============================================================ */
+
+/* ---------- Startseite ---------- */
+.auswahl { max-width: 1120px; margin: 0 auto; padding: 48px 20px 40px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px 32px; }
+.auswahl header, .auswahl footer { grid-column: 1 / -1; }
+.auswahl header p { font-size: 18px; margin: 0; }
+.modus { color: inherit; text-decoration: none; display: block; }
+.modus h2 { margin: 16px 0 4px; }
+.modus:hover h2 { text-decoration: underline; text-decoration-color: var(--eosin); text-decoration-thickness: 3px; text-underline-offset: 6px; }
+.modus p { margin: 0 0 4px; max-width: 46ch; }
+.schau { position: relative; height: 230px; border-radius: 12px; overflow: hidden; background: #000; }
+.schau img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.mini-buzzer {
+  position: absolute; right: 24px; bottom: 28px; width: 92px; height: 92px; border-radius: 50%;
+  display: grid; place-items: center; background: var(--eosin); color: #fff; font-weight: 800; box-shadow: 0 7px 0 #97103a;
+}
+.modus:active .mini-buzzer { transform: translateY(5px); box-shadow: 0 2px 0 #97103a; }
+.schau-diff { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3px; }
+.schau-mc { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px; background: #14247c; padding: 3px; }
+.schau-mc span { display: grid; place-items: center; background: #2740c4; color: #fff; font-size: 28px; font-weight: 800; }
+.schau-mc .weg { background: #14247c; }
+.schau-mc .joker { background: var(--eosin); font-size: 20px; }
+.schau-klinik { background: var(--flaeche); padding: 14px 24px; display: flex; flex-direction: column; justify-content: space-evenly; font-size: 19px; }
+.schau-klinik span { display: flex; justify-content: space-between; border-bottom: 1px solid var(--linie); padding-bottom: 6px; }
+
+/* ---------- gemeinsame Teile der neuen Modi ---------- */
+.leiste a { color: #fff; }
+a.knopf { color: inherit; text-decoration: none; }
+a.knopf.haupt { color: #fff; }
+#teams { margin-left: auto; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px 8px; font-variant-numeric: tabular-nums; }
+.team { padding: 4px 12px; border-radius: 16px; font-weight: 400; }
+.team.dran { background: #fff; color: #14163a; font-weight: 600; }
+.vorspann { max-width: 860px; margin: 0 auto; padding: 32px 20px 56px; }
+.vorspann > p { max-width: 62ch; }
+.felder { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 16px; margin: 24px 0; }
+.felder label { font-weight: 600; }
+.felder select { margin-top: 4px; font-weight: 400; }
+.uhr-reihe { display: flex; align-items: center; gap: 12px; }
+.uhr-reihe .uhr { flex: 1; }
+#uhr-zahl { font-variant-numeric: tabular-nums; min-width: 4ch; text-align: right; }
+textarea { width: 100%; min-height: 88px; padding: 10px 12px; font: inherit; color: inherit; border: 1px solid var(--linie); border-radius: 8px; background: var(--grund); resize: vertical; }
+.rangliste { list-style: none; padding: 0; margin: 16px 0; max-width: 480px; }
+.rangliste li { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--linie); font-size: 20px; font-variant-numeric: tabular-nums; }
+.richtig { color: var(--richtig); }
+.falsch { color: var(--falsch); }
+
+/* ---------- Differentialdiagnosen ---------- */
+.serienliste { list-style: none; padding: 0; margin: 8px 0 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.serienliste button { width: 100%; justify-content: space-between; }
+.serienliste small { color: var(--leise); font-weight: 400; }
+.zeigen { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(300px, 1fr); min-height: calc(100dvh - 60px); }
+.zeigen .buehne { height: auto; min-height: 320px; }
+.zeigen .pult { padding: 28px; }
+.zeigen .pult textarea { min-height: 150px; }
+.zeigen .pult label { font-weight: 800; font-size: 20px; }
+/* Gruppe am Beamer: großes Bild, große Fragen */
+.papier .zeigen { grid-template-columns: minmax(0, 1fr) 280px; }
+.papier .bogen label.frage { font-size: 26px; margin: 28px 0; }
+.papier .haken { font-size: 18px; }
+.bogen { max-width: 980px; margin: 0 auto; padding: 24px 20px 56px; }
+.dreier { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 12px 0 20px; }
+.dreier figure { margin: 0; }
+.dreier .platz { height: 190px; background: #000; color: #a9acc9; display: grid; place-items: safe center; overflow: auto; border-radius: 6px; }
+.dreier img { width: 100%; height: 190px; object-fit: contain; display: block; cursor: zoom-in; }
+.dreier figcaption { font-size: 14px; margin-top: 4px; overflow-wrap: break-word; hyphens: auto; }
+.bogen label.frage { display: block; font-weight: 800; margin: 20px 0 6px; }
+.bogen label.frage small { font-weight: 400; color: var(--leise); }
+.abschnitt { border-top: 1px solid var(--linie); padding: 16px 0; }
+.abschnitt h3 { margin: 0 0 8px; font-size: 20px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; }
+.abschnitt h3 span { color: var(--leise); font-weight: 400; font-size: 16px; white-space: nowrap; }
+.eigenes { white-space: pre-wrap; padding: 8px 12px; border-left: 3px solid var(--linie); color: var(--leise); margin: 0 0 10px; }
+.haken { list-style: none; margin: 0; padding: 0; }
+.haken label { display: flex; gap: 12px; align-items: flex-start; padding: 8px 0; cursor: pointer; min-height: 44px; }
+.haken input { width: 20px; height: 20px; margin: 2px 0 0; flex: none; accent-color: var(--blau); }
+
+.tabelle { background: #fff; color: #14163a; border-collapse: collapse; font-size: clamp(12px, 1.8vw, 18px); }
+.tabelle td { padding: 6px 10px; border-bottom: 1px solid #d9dcf0; }
+.dreier .tabelle { font-size: 11px; }
+.dreier .tabelle td { padding: 3px 5px; }
+.haken.nur-lesen li { padding: 6px 0; border-bottom: 1px solid var(--linie); }
+
+/* ---------- MC-Brett ---------- */
+.brett { display: grid; gap: 4px; padding: 12px; background: #14247c; min-height: calc(100dvh - 60px); grid-auto-rows: minmax(64px, 1fr); grid-template-rows: auto; }
+.brett .kopf { color: #fff; font-weight: 800; text-align: center; align-self: center; padding: 8px 4px; }
+.brett button { border: 0; background: #2740c4; color: #fff; font-size: clamp(20px, 3.4vw, 40px); font-weight: 800; border-radius: 4px; }
+.brett button:hover:not(:disabled) { background: #3f58e0; }
+.brett button:disabled { background: #1a2d96; color: #8d9ce6; font-size: 15px; font-weight: 400; cursor: default; }
+.mc-frage { max-width: 980px; margin: 0 auto; padding: 32px 20px; }
+.mc-frage h2 { font-size: clamp(22px, 3vw, 34px); line-height: 1.25; }
+.joker-marke { display: inline-block; background: var(--eosin); color: #fff; font-weight: 800; padding: 4px 14px; border-radius: 16px; }
+.wahl { display: grid; gap: 8px; margin: 24px 0; }
+.wahl button { display: grid; grid-template-columns: 40px 1fr; align-items: center; text-align: left; padding: 14px 16px; border: 1px solid var(--linie); border-radius: 8px; background: var(--grund); font-size: 20px; }
+.wahl button b { color: var(--leise); }
+.wahl button:hover:not(:disabled) { border-color: var(--blau); background: var(--flaeche); }
+.wahl button:disabled { cursor: default; }
+.wahl .war-richtig { border: 2px solid var(--richtig); }
+.wahl .war-falsch { border: 2px solid var(--falsch); }
+
+/* ---------- Klinische Fälle ---------- */
+.klinik { display: grid; grid-template-columns: minmax(0, 1fr) 400px; height: calc(100dvh - 60px); }
+.akte { overflow: auto; padding: 24px 28px 48px; }
+.verlauf { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 20px; }
+.verlauf button { border: 1px solid var(--linie); background: var(--grund); border-radius: 16px; padding: 6px 12px; font-size: 14px; }
+.verlauf button[aria-current="true"] { background: var(--blau); border-color: var(--blau); color: #fff; }
+.befund { font-size: clamp(18px, 1.7vw, 24px); line-height: 1.5; max-width: 74ch; }
+.befund p { margin: 0 0 10px; white-space: pre-wrap; }
+.befund .ebene-1 { padding-left: 24px; }
+.befund .ebene-2 { padding-left: 48px; }
+.befund img { display: block; max-width: 100%; max-height: 70vh; margin: 12px 0; cursor: zoom-in; background: #000; }
+.anfordern { border-left: 1px solid var(--linie); display: flex; flex-direction: column; min-height: 0; }
+.suche { padding: 12px 16px; }
+.reiter { display: grid; grid-template-columns: repeat(3, 1fr); }
+.reiter button { border: 0; border-bottom: 3px solid transparent; background: var(--flaeche); min-height: 48px; font-weight: 600; }
+.reiter button[aria-selected="true"] { border-bottom-color: var(--eosin); background: var(--grund); }
+.katalog { overflow: auto; flex: 1; padding: 4px 16px 24px; }
+.katalog h3 { position: sticky; top: 0; background: var(--grund); padding: 12px 0 6px; margin: 0; }
+.katalog button { width: 100%; display: flex; justify-content: space-between; gap: 12px; text-align: left; border: 0; background: none; padding: 9px 8px; border-radius: 6px; }
+.katalog button:hover { background: var(--flaeche); }
+.katalog button span:last-child { font-variant-numeric: tabular-nums; color: var(--leise); }
+.katalog button.schon { color: var(--leise); }
+.handlung { padding: 12px 16px; border-top: 1px solid var(--linie); display: grid; gap: 8px; }
+.handlung .paar { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.knopf.eosin { background: var(--eosin); border-color: var(--eosin); color: #fff; }
+dialog { border: 0; border-radius: 12px; padding: 24px; width: min(540px, calc(100vw - 32px)); background: var(--grund); color: var(--text); box-shadow: 0 20px 60px rgb(0 0 0 / .4); }
+dialog::backdrop { background: rgb(10 12 40 / .6); }
+dialog h2 { font-size: 24px; margin-bottom: 8px; }
+dialog label { display: block; font-weight: 600; margin: 12px 0 4px; }
+dialog.lupe { width: 100vw; height: 100dvh; max-width: none; max-height: none; border-radius: 0; background: #000; padding: 0; }
+dialog.lupe img { width: 100%; height: 100%; object-fit: contain; cursor: zoom-out; }
+
+/* ---------- Handy ---------- */
+@media (max-width: 800px) {
+  .auswahl { grid-template-columns: minmax(0, 1fr); padding-top: 28px; gap: 32px; }
+  .schau { height: 190px; }
+  .zeigen, .papier .zeigen, .klinik { grid-template-columns: minmax(0, 1fr); height: auto; min-height: 0; }
+  .zeigen .buehne { height: 46vh; }
+  .akte { padding: 20px; overflow: visible; }
+  .anfordern { border-left: 0; border-top: 1px solid var(--linie); }
+  .katalog { max-height: 60vh; }
+  .dreier .platz, .dreier img { height: 110px; }
+  .dreier .tabelle { font-size: 8px; }
+  .dreier .tabelle td { padding: 2px 3px; }
+  .brett { padding: 6px; gap: 3px; min-height: 0; }
+  .brett .kopf { font-size: 13px; }
+  .leiste { flex-wrap: wrap; gap: 8px 12px; padding: 8px 12px; }
+}

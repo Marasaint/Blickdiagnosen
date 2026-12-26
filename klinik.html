@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <title>Klinische Fälle – PEC-Trainer</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;800&display=swap">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="modi.css">
+</head>
+<body>
+
+  <!-- 1. Fall wählen -->
+  <section data-ansicht="start">
+    <div class="vorspann">
+      <p><a href="index.html">Zur Startseite</a></p>
+      <h1>Klinische Fälle</h1>
+      <p>Die Teams fordern reihum Diagnostik an. Jede Anforderung kostet Punkte. Wer die Diagnose nennt, gewinnt 250 Punkte oder verliert 125.</p>
+
+      <div class="felder">
+        <label>Teams
+          <select id="klinik-teams">
+            <option value="1">allein</option>
+            <option value="2">2</option><option value="3">3</option><option value="4">4</option>
+            <option value="5">5</option><option value="6">6</option>
+          </select>
+        </label>
+      </div>
+
+      <h2>Fall-PPT öffnen</h2>
+      <p>Nimm eine PPT, die auf der Fall-Vorlage beruht. Sie bleibt in diesem Browser und wird nirgends hochgeladen.</p>
+      <label class="knopf haupt dateiknopf">PPT wählen
+        <input type="file" id="ppt" accept=".pptx">
+      </label>
+      <p id="meldung" role="alert"></p>
+
+      <h2>Oder den Übungsfall spielen</h2>
+      <button type="button" id="beispiel" class="knopf">Landwirt, 54 Jahre</button>
+    </div>
+  </section>
+
+  <!-- 2. Fall bearbeiten -->
+  <section data-ansicht="fall" hidden>
+    <header class="leiste">
+      <a href="klinik.html" id="verlassen">Fall verlassen</a>
+      <span id="teams"></span>
+    </header>
+    <div class="klinik">
+      <main class="akte">
+        <nav class="verlauf" id="verlauf" aria-label="Bisherige Befunde"></nav>
+        <h2 id="befund-titel"></h2>
+        <p class="leise" id="befund-info"></p>
+        <div class="befund" id="befund-text"></div>
+      </main>
+      <aside class="anfordern">
+        <div class="suche"><input type="text" id="suche" placeholder="Suchen, z. B. Röntgen" aria-label="Diagnostik suchen" autocomplete="off"></div>
+        <div class="reiter" id="reiter" role="tablist"></div>
+        <div class="katalog" id="katalog"></div>
+        <div class="handlung">
+          <button type="button" id="diagnose" class="knopf eosin">Diagnose nennen</button>
+          <div class="paar">
+            <button type="button" id="passen" class="knopf">Team setzt aus</button>
+            <button type="button" id="rueckgaengig" class="knopf">Zurücknehmen</button>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- 3. Auflösung -->
+  <section data-ansicht="ende" hidden>
+    <div class="vorspann">
+      <p id="ende-urteil"></p>
+      <h1 id="ende-loesung"></h1>
+      <div id="ende-zusatz"></div>
+      <div id="ende-werten" class="knopf-reihe"></div>
+      <div id="ende-rang"></div>
+      <h2>Hintergrund</h2>
+      <div class="befund" id="ende-hintergrund"></div>
+      <h2>Befunde nachlesen</h2>
+      <h3>Angefordert</h3>
+      <nav class="verlauf" id="ende-gesehen"></nav>
+      <h3>Nicht angefordert</h3>
+      <nav class="verlauf" id="ende-offen"></nav>
+      <h3 id="nachlese-titel"></h3>
+      <div class="befund" id="nachlese"></div>
+      <div class="knopf-reihe"><a class="knopf haupt" href="klinik.html">Neuer Fall</a><a class="knopf" href="index.html">Zur Startseite</a></div>
+    </div>
+  </section>
+
+  <!-- Fenster: freie Eingabe -->
+  <dialog id="frage-fenster">
+    <form method="dialog" id="frage-form">
+      <h2 id="frage-titel"></h2>
+      <p class="leise">Was genau möchtet ihr wissen? Mehrere Tests mit Komma trennen, jeder kostet einzeln.</p>
+      <input type="text" id="frage-text" autocomplete="off" spellcheck="false">
+      <p id="frage-hinweis" role="alert"></p>
+      <div id="frage-wahl" hidden>
+        <label for="frage-punkte">Punkte (entscheidet die Moderation)</label>
+        <select id="frage-punkte"></select>
+      </div>
+      <div class="knopf-reihe">
+        <button class="knopf haupt">Anfordern</button>
+        <button type="button" class="knopf" data-schliessen>Abbrechen</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Fenster: Diagnose -->
+  <dialog id="diagnose-fenster">
+    <form method="dialog" id="diagnose-form">
+      <h2>Diagnose nennen</h2>
+      <p>Richtig bringt 250 Punkte, falsch kostet 125.</p>
+      <div id="diagnose-wer"><label for="diagnose-team">Team</label><select id="diagnose-team"></select></div>
+      <label for="diagnose-text">Diagnose</label>
+      <input type="text" id="diagnose-text" autocomplete="off" spellcheck="false">
+      <div class="knopf-reihe">
+        <button class="knopf haupt">Prüfen</button>
+        <button type="button" class="knopf" data-schliessen>Abbrechen</button>
+        <button type="button" class="knopf" id="aufgeben">Auflösen ohne Diagnose</button>
+      </div>
+    </form>
+    <div id="diagnose-unklar" hidden>
+      <h2 id="unklar-titel"></h2>
+      <p id="unklar-text"></p>
+      <div class="knopf-reihe">
+        <button type="button" class="knopf haupt" id="unklar-falsch">Falsch, weiterspielen</button>
+        <button type="button" class="knopf" id="unklar-aufdecken">Lösung aufdecken und selbst werten</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="lupe" class="lupe"><img id="lupe-bild" alt="Vergrößertes Bild"></dialog>
+
+  <script src="helfer.js"></script>
+  <script src="pruefung.js"></script>
+  <script src="klinik/anforderungen.js"></script>
+  <script src="klinik/beispiel.js"></script>
+  <script src="klinik/pptx.js"></script>
+  <script src="klinik.js"></script>
+</body>
+</html>

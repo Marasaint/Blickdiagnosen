@@ -11,6 +11,15 @@
 //  Neue Punkte ergänzen: "id-des-falls": { quelle: "stiko", punkte: ["..."] }
 
 const LEITLINIEN_QUELLEN = {
+  cvst: { name: "S2k-Leitlinie Zerebrale Venen- und Sinusthrombose (030-098)", stand: "2023", link: "https://pmc.ncbi.nlm.nih.gov/articles/PMC11027218" },
+  tako: { name: "StatPearls Takotsubo-Kardiomyopathie", stand: "abgerufen Dezember 2026", link: "https://www.ncbi.nlm.nih.gov/books/NBK430798/" },
+  hirnmet: { name: "ASCO-SNO-ASTRO-Leitlinie Hirnmetastasen", stand: "2021", link: "https://pubmed.ncbi.nlm.nih.gov/34932393/" },
+  noro: { name: "RKI-Ratgeber Noroviren", stand: "abgerufen Dezember 2026", link: "https://www.rki.de/DE/Aktuelles/Publikationen/RKI-Ratgeber/Ratgeber/Ratgeber_Noroviren.html" },
+  rota: { name: "RKI-Ratgeber Rotaviren", stand: "abgerufen Dezember 2026", link: "https://www.rki.de/DE/Aktuelles/Publikationen/RKI-Ratgeber/Ratgeber/Ratgeber_Rotaviren.html" },
+  duke: { name: "Duke-ISCVID-Kriterien zur infektiösen Endokarditis", stand: "2023", link: "https://pmc.ncbi.nlm.nih.gov/articles/PMC10681650" },
+  icbd: { name: "Internationale Kriterien für Morbus Behçet (ICBD), dazu Übersicht", stand: "2014 und 2021", link: "https://pmc.ncbi.nlm.nih.gov/articles/PMC7886701" },
+  eularssc: { name: "EULAR-Empfehlungen zur systemischen Sklerose", stand: "Update 2023", link: "https://discovery.ucl.ac.uk/id/eprint/10198752/1/Denton_ard-2024-226430.full.pdf" },
+  mcdonald: { name: "McDonald-Kriterien, Fassung 2024", stand: "Oktober 2025", link: "https://pubmed.ncbi.nlm.nih.gov/40975101" },
   stiko:     { name: "STIKO-Empfehlungen, Epidemiologisches Bulletin 4/2026", stand: "Januar 2026", link: "https://www.rki.de/DE/Aktuelles/Publikationen/Epidemiologisches-Bulletin/2026/04_26.html" },
   fsme:      { name: "RKI, FSME-Risikogebiete", stand: "Januar 2026", link: "https://edoc.rki.de/handle/176904/13432" },
   sti:       { name: "STI-Leitfaden der Deutschen STI-Gesellschaft, 5. Auflage", stand: "August 2026", link: "https://dstig.de/wp-content/uploads/2026/08/DSTIG-Leitfaden_Aufl05_2026_08.pdf" },

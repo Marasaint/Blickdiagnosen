@@ -1347,7 +1347,7 @@ FAELLE.push(
     befund: ["Koronares CT: knotig verdickte Pleura um die linke Lunge", "Die linke Brustkorbhälfte ist geschrumpft"],
     merke: "Pleura wie Zuckerguss, Brustkorb schrumpft, Asbest vor 40 Jahren: Mesotheliom.",
     dd: "Pleurakarzinose, Pleuraempyem mit Schwarte, Pleuraplaques, Lungenkarzinom",
-    mehr: "Der Tumor des Mesothels hängt fast immer mit Asbest zusammen, die Latenz beträgt 20 bis 50 Jahre. Rauchen spielt keine Rolle. Zuerst treten Luftnot und einseitiger Erguss auf, später Schmerz. Zytologie reicht oft nicht, sicherer ist die Thorakoskopie mit Biopsie. Der epitheloide Typ hat eine bessere Prognose als der sarkomatoide. Standard ist Nivolumab plus Ipilimumab oder Chemotherapie mit Platin und Pemetrexed, der Erguss wird mit Talkum verklebt. Es ist als Berufskrankheit meldepflichtig."
+    mehr: "Der Tumor des Mesothels hängt fast immer mit Asbest zusammen, die Latenz beträgt meist 30 bis 50 Jahre. Rauchen spielt keine Rolle. Zuerst treten Luftnot und einseitiger Erguss auf, später Schmerz. Zytologie reicht oft nicht, sicherer ist die Thorakoskopie mit Biopsie. Der epitheloide Typ hat eine bessere Prognose als der sarkomatoide. Standard ist Nivolumab plus Ipilimumab oder Chemotherapie mit Platin und Pemetrexed, der Erguss wird mit Talkum verklebt. Es ist als Berufskrankheit meldepflichtig."
   },
   {
     id: "pneumoperitoneum", fach: "Radiologie", loesung: "Pneumoperitoneum (freie Luft)",

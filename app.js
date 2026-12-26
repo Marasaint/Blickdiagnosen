@@ -34,6 +34,8 @@ let rueckblick = false;  // true, wenn man am Ende einen Fall noch einmal ansieh
 let blitzUhr = null;     // Timer: Bild nach x Millisekunden ausblenden
 let antwortUhr = null;   // Timer: Antwortzeit
 let bildVersteckt = false;
+let bildStand = "da";    // "laedt", "da" oder "fehlt"
+let vorrat = [];         // schon geladene nächste Bilder
 
 let sichtbarSeit = null; // Stoppuhr: Zeitpunkt, zu dem das Bild erschienen ist
 let buzzerZeit = null;   // Millisekunden vom Erscheinen bis zum Buzzern
@@ -93,9 +95,13 @@ function gewaehlteFaecher() {
 }
 
 function starteRunde(faelle) {
-  const auswahl = faelle ?? [...FAELLE, ...EIGENE].filter(f => gewaehlteFaecher().includes(f.fach));
+  const nurErklaerte = $("nur-erklaerte").checked;
+  const auswahl = faelle ?? [...FAELLE, ...EIGENE].filter(f =>
+    gewaehlteFaecher().includes(f.fach) && (!nurErklaerte || MARKEN[f.id]));
   if (auswahl.length === 0) {
-    $("bilanz").textContent = "Wähle mindestens ein Fach aus.";
+    $("bilanz").textContent = nurErklaerte
+      ? "In diesen Fächern gibt es noch keine erklärten Bilder. Wähle zum Beispiel Radiologie dazu."
+      : "Wähle mindestens ein Fach aus.";
     return;
   }
   const anzahl = Number($("anzahl").value);
@@ -117,8 +123,12 @@ function zeigeBild() {
   gesperrt = [];
   versuche = [];
   fuelleBuehne(fall());
-  // Nächstes Bild schon laden, dann erscheint es ohne Wartezeit.
-  if (runde[index + 1] && !runde[index + 1].labor) new Image().src = bildAdresse(runde[index + 1]);
+  // Die nächsten drei Bilder schon laden, dann erscheinen sie ohne Wartezeit.
+  vorrat = runde.slice(index + 1, index + 4).filter(f => !f.labor).map(f => {
+    const bild = new Image();
+    bild.src = bildAdresse(f);
+    return bild;
+  });
   gibFrei();
 }
 
@@ -142,18 +152,21 @@ function gibFrei() {
     }
   };
   const f = fall();
-  if (f.labor || $("bild").complete) los();
+  if (bildStand === "da") los();
   else $("bild").addEventListener("load", () => { if (fall() === f && phase === "bild") los(); }, { once: true });
 }
 
 function fuelleBuehne(f) {
+  schalteErklaerung(false);      // Marken des vorigen Bildes weg
   $("bild").hidden = Boolean(f.labor);
   $("labor").hidden = !f.labor;
   if (f.labor) {
+    bildStand = "da";
     const kopf = "<tr><th>Parameter</th><th>Wert</th><th>Referenz</th><th></th></tr>";
     $("labor").innerHTML = kopf + f.labor.map(zeile =>
       "<tr>" + zeile.map(zelle => "<td>" + zelle.replaceAll("<", "&lt;") + "</td>").join("") + "</tr>").join("");
   } else {
+    bildStand = "laedt";           // wird bei „load“ oder „error“ umgestellt, siehe Ereignisse
     $("bild").src = bildAdresse(f);
   }
 }
@@ -247,6 +260,14 @@ function fuelleLoesung(f, v) {
   $("merke").textContent = f.merke;
   $("merke").hidden = !f.merke;
 
+  // Marken auf dem Bild, wenn marken.js das Bild kennt
+  // Anfangs zu: erst selbst schauen, dann „Bild erklären“ drücken.
+  schalteErklaerung(false);
+  $("erklaer-knopf").hidden = !MARKEN[f.id];
+
+  // Kriterien und Therapie, wenn krankheiten.js eine Karte dazu hat
+  zeigeKarte($("karte"), karteZuFall(f.id));
+
   // Weiterführende Informationen, anfangs zugeklappt
   $("mehr").hidden = true;
   $("mehr-knopf").setAttribute("aria-expanded", "false");
@@ -290,6 +311,15 @@ function fuelleLoesung(f, v) {
   } else {
     $("quelle").textContent = f.labor ? "Selbst erstellte Laborkonstellation" : f.befundHinweis || "";
   }
+}
+
+// „Bild erklären“ auf- und zuklappen
+function schalteErklaerung(offen) {
+  if (offen) zeigeErklaerung(fall().id, $("bild"), $("overlay"), $("erklaerung"));
+  else schliesseErklaerung($("bild"), $("overlay"), $("erklaerung"));
+  $("spielfeld").classList.toggle("erklaert", offen);
+  $("erklaer-knopf").setAttribute("aria-expanded", String(offen));
+  $("erklaer-knopf").textContent = offen ? "Erklärung schließen" : "Bild erklären";
 }
 
 function merkeStatistik() {
@@ -449,8 +479,12 @@ function zeichne() {
   $("pult-loesung").hidden = phase !== "loesung";
   $("spielfeld").classList.toggle("loesung", phase === "loesung");
 
-  $("vorhang").hidden = !bildVersteckt;
-  $("vorhang").textContent = phase === "antwort" ? "Bild verdeckt" : "Zeit vorbei. Buzzern?";
+  // Solange ein Bild noch lädt, zeigt der Browser das alte. Deshalb verdecken wir es.
+  $("vorhang").hidden = !bildVersteckt && bildStand === "da";
+  $("vorhang").classList.toggle("laedt", !bildVersteckt && bildStand === "laedt");
+  $("vorhang").textContent = phase === "antwort" ? "Bild verdeckt"
+    : bildVersteckt ? "Zeit vorbei. Buzzern?"
+    : bildStand === "laedt" ? "Bild lädt …" : "Dieses Bild lässt sich nicht laden.";
   $("zurueck").hidden = !darfZurueck();
   $("fortschritt").textContent = "Bild " + (index + 1) + " von " + runde.length;
   $("punkte").textContent = teamModus()
@@ -521,6 +555,7 @@ $("pult-antwort").addEventListener("submit", ereignis => {
 $("weiter").addEventListener("click", weiter);
 $("zurueck").addEventListener("click", zurueck);
 $("umwerten").addEventListener("click", werteUm);
+$("erklaer-knopf").addEventListener("click", () => schalteErklaerung($("erklaerung").hidden));
 $("mehr-knopf").addEventListener("click", () => {
   $("mehr").hidden = !$("mehr").hidden;
   $("mehr-knopf").setAttribute("aria-expanded", String(!$("mehr").hidden));
@@ -553,7 +588,13 @@ document.addEventListener("keydown", ereignis => {
   }
 });
 
+$("bild").addEventListener("load", () => { bildStand = "da"; zeichne(); });
+$("bild").addEventListener("error", () => { bildStand = "fehlt"; zeichne(); });
+
 // Einstellungen merken
+$("nur-erklaerte").checked = lade("pec-nur-erklaerte", false);
+$("nur-erklaerte").addEventListener("change", () => speichere("pec-nur-erklaerte", $("nur-erklaerte").checked));
+$("nur-erklaerte-text").textContent = "Nur Bilder mit Erklärung " + FAELLE.filter(f => MARKEN[f.id]).length;
 for (const id of ["modus", "anzahl", "sichtbar", "antwortzeit"]) {
   const wert = lade("pec-" + id, null);
   if (wert !== null) $(id).value = wert;

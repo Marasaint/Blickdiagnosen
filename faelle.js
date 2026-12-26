@@ -888,7 +888,7 @@ const FAELLE = [
     befund: ["Hypotone Hyponatriämie, der Urin ist trotzdem konzentriert", "Hohes Urinnatrium: kein Volumenmangel", "Schilddrüse und Nebenniere als Ursache ausgeschlossen"],
     merke: "Klinisch euvoläm, Blut verdünnt, Urin konzentriert. Bei Rauchern an das kleinzellige Bronchialkarzinom denken.",
     dd: "Thiazide, zerebrales Salzverlustsyndrom, Hypothyreose, Nebenniereninsuffizienz, Polydipsie",
-    mehr: "Ursachen: paraneoplastisch (kleinzelliges Bronchialkarzinom), ZNS- und Lungenerkrankungen, Medikamente wie SSRI, Carbamazepin und Cyclophosphamid. Therapie: Trinkmengenbeschränkung, Harnstoff oder Tolvaptan. Bei schweren Symptomen wie Krampfanfall 3 % NaCl als Bolus. Natrium nicht schneller als etwa 8 bis 10 mmol/l in 24 Stunden anheben, sonst droht die osmotische Demyelinisierung."
+    mehr: "Ursachen: paraneoplastisch (kleinzelliges Bronchialkarzinom), ZNS- und Lungenerkrankungen, Medikamente wie SSRI, Carbamazepin und Cyclophosphamid. Therapie: Trinkmengenbeschränkung, Harnstoff oder Tolvaptan. Bei schweren Symptomen wie Krampfanfall 3 % NaCl als Bolus. Natrium höchstens um etwa 8 mmol/l in 24 Stunden anheben, sonst droht die osmotische Demyelinisierung."
   },
   {
     id: "labor-eisenmangel", fach: "Labor",

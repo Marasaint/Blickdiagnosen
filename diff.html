@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <title>Differentialdiagnosen – PEC-Trainer</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;800&display=swap">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="modi.css">
+</head>
+<body>
+
+  <!-- 1. Einstellungen und Auswahl der Serie -->
+  <section data-ansicht="start">
+    <div class="vorspann">
+      <p><a href="index.html">Zur Startseite</a></p>
+      <h1>Differentialdiagnosen</h1>
+      <p>Drei Bilder gehören zu einer Krankheit. Beschreibe jedes Bild, dann nenne Diagnose, Differentialdiagnosen, Tests und Therapie.</p>
+
+      <div class="felder">
+        <label>Wer spielt?
+          <select id="diff-teams">
+            <option value="1">allein, ich tippe</option>
+            <option value="2">2 Teams auf Papier</option><option value="3">3 Teams auf Papier</option>
+            <option value="4">4 Teams auf Papier</option><option value="5">5 Teams auf Papier</option>
+            <option value="6">6 Teams auf Papier</option>
+          </select>
+        </label>
+        <label>Zeit pro Bild
+          <select id="diff-bildzeit">
+            <option value="30">30 Sekunden</option><option value="60">60 Sekunden</option><option value="0">ohne Uhr</option>
+          </select>
+        </label>
+        <label>Zeit für den Bogen
+          <select id="diff-bogenzeit">
+            <option value="120">2 Minuten</option><option value="300">5 Minuten</option><option value="0">ohne Uhr</option>
+          </select>
+        </label>
+        <label>Bilder beim Bogen
+          <select id="diff-bilder">
+            <option value="weg">verschwinden</option><option value="da">bleiben sichtbar</option>
+          </select>
+        </label>
+      </div>
+
+      <button type="button" id="zufall" class="knopf haupt">Zufällige Serie starten</button>
+      <h2 style="margin-top: 40px">Serie wählen</h2>
+      <ol class="serienliste" id="serienliste"></ol>
+    </div>
+  </section>
+
+  <!-- Kopfzeile während einer Serie -->
+  <header class="leiste" data-kopf hidden>
+    <a href="diff.html">Serie verlassen</a>
+    <span id="schritt"></span>
+    <span id="teams"></span>
+  </header>
+
+  <!-- 2. Ein Bild nach dem anderen -->
+  <section data-ansicht="bild" hidden>
+    <div class="zeigen">
+      <div class="buehne" id="buehne"></div>
+      <div class="pult">
+        <div id="bild-tippen">
+          <label for="bild-text">Was siehst du?</label>
+          <textarea id="bild-text"></textarea>
+        </div>
+        <p id="bild-papier">Schreibt den Befund auf euren Bogen.</p>
+        <div class="knopf-reihe"><button type="button" id="bild-weiter" class="knopf haupt">Nächstes Bild</button></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. Der Bogen -->
+  <section data-ansicht="bogen" hidden>
+    <div class="bogen">
+      <h2>Der Bogen</h2>
+      <div class="dreier" id="bogen-bilder"></div>
+      <form id="bogen-form">
+        <label class="frage" for="b-diagnose">Welche Diagnose verbindet alle drei Bilder?</label>
+        <input type="text" id="b-diagnose" autocomplete="off" spellcheck="false">
+        <label class="frage" for="b-dd">Differentialdiagnosen <small>auch solche, die nur zu zwei Bildern passen</small></label>
+        <textarea id="b-dd"></textarea>
+        <label class="frage" for="b-tests">Welche Tests führst du durch?</label>
+        <textarea id="b-tests"></textarea>
+        <label class="frage" for="b-therapie">Wie behandelst du?</label>
+        <textarea id="b-therapie"></textarea>
+        <div class="knopf-reihe"><button class="knopf haupt">Auflösen</button></div>
+      </form>
+    </div>
+  </section>
+
+  <!-- 4. Auflösung -->
+  <section data-ansicht="loesung" hidden>
+    <div class="bogen">
+      <p id="l-urteil"></p>
+      <h1 id="l-diagnose"></h1>
+      <p id="l-merke"></p>
+      <div class="dreier" id="l-bilder"></div>
+      <p class="leise" id="l-hinweis"></p>
+      <div id="l-abschnitte"></div>
+      <div class="abschnitt">
+        <h3>Wenn du nur einen Teil der Bilder siehst</h3>
+        <ul id="l-paare"></ul>
+      </div>
+      <div class="abschnitt karte" id="l-karte"></div>
+      <div class="abschnitt" id="l-plaetze">
+        <h3>Plätze vergeben</h3>
+        <p>Vergleicht eure Bögen mit der Lösung. Platz 1 bekommt 150 Punkte, jeder weitere 25 weniger.</p>
+        <div class="felder" id="platz-felder"></div>
+        <button type="button" id="platz-fertig" class="knopf">Punkte gutschreiben</button>
+      </div>
+      <div id="l-rang"></div>
+      <div class="knopf-reihe">
+        <button type="button" id="l-weiter" class="knopf haupt">Nächste Serie</button>
+        <button type="button" id="l-liste" class="knopf">Zur Auswahl</button>
+      </div>
+      <p class="leise" id="l-quellen"></p>
+    </div>
+  </section>
+
+  <!-- Die Uhr wird mit JavaScript in die Ansicht gehängt, die sie braucht -->
+  <div class="uhr-reihe" id="uhr" hidden><div class="uhr"><div id="uhr-balken"></div></div><span id="uhr-zahl"></span></div>
+
+  <dialog id="lupe" class="lupe"><img id="lupe-bild" alt="Vergrößertes Bild"></dialog>
+
+  <script src="helfer.js"></script>
+  <script src="faelle.js"></script>
+  <script src="quellen.js"></script>
+  <script src="faelle/paket-01.js"></script>
+  <script src="faelle/paket-02.js"></script>
+  <script src="faelle/paket-03.js"></script>
+  <script src="faelle/paket-04.js"></script>
+  <script src="faelle/paket-05.js"></script>
+  <script src="faelle/paket-06.js"></script>
+  <script src="faelle/paket-07.js"></script>
+  <script src="leitlinien.js"></script>
+  <script src="krankheiten.js"></script>
+  <script src="karte.js"></script>
+  <script src="pruefung.js"></script>
+  <script src="diff/serien.js"></script>
+  <script src="diff.js"></script>
+</body>
+</html>

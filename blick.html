@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <title>Blickdiagnosen – PEC-Trainer</title>
+  <meta name="claude:search" content="Trainer für medizinische Blickdiagnosen im Stil des Paul-Ehrlich-Contests, auf Deutsch. Man sieht ein Bild oder eine Laborkonstellation, buzzert, das Bild verschwindet, man tippt die Diagnose ein und bekommt Auflösung, Bildbefund und Hintergrundwissen. Solo oder zwei Teams, mit rotem Buzzer. Quiz, Lernspiel, spot diagnosis quiz.">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;800&display=swap">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="erklaerung.css">
+</head>
+<body>
+
+  <!-- Die App hat drei Ansichten (<section>). app.js zeigt immer genau eine davon. -->
+
+  <!-- 1. START: Runde einstellen -->
+  <section id="ansicht-start">
+    <div class="mosaik" id="mosaik" aria-hidden="true"></div>
+    <div class="start-inhalt">
+      <p><a href="index.html">Zur Startseite</a></p>
+      <div class="start-kopf">
+        <div>
+          <h1>Blickdiagnosen</h1>
+          <p>Bild ansehen, buzzern, Diagnose nennen. Sobald du buzzerst, ist das Bild weg.</p>
+          <p id="bilanz" class="leise"></p>
+        </div>
+        <button id="start-knopf" class="buzzer">Start</button>
+      </div>
+
+      <form id="einstellungen">
+        <label>Modus
+          <select id="modus">
+            <option value="solo">Solo</option>
+            <option value="teams">Zwei Teams</option>
+          </select>
+        </label>
+        <label>Bilder pro Runde
+          <select id="anzahl">
+            <option value="12">12 (Contest)</option>
+            <option value="24">24</option>
+            <option value="999">Alle</option>
+          </select>
+        </label>
+        <label>Bild sichtbar
+          <select id="sichtbar">
+            <option value="0">bis zum Buzzern</option>
+            <option value="5000">5 Sekunden</option>
+            <option value="1000">1 Sekunde</option>
+            <option value="200">0,2 Sekunden (Blitz)</option>
+          </select>
+        </label>
+        <label>Zeit zum Antworten
+          <select id="antwortzeit">
+            <option value="15">15 Sekunden</option>
+            <option value="10">10 Sekunden</option>
+            <option value="30">30 Sekunden</option>
+            <option value="0">ohne Limit</option>
+          </select>
+        </label>
+        <fieldset>
+          <legend>Bilder lesen üben</legend>
+          <div class="chips">
+            <label><input type="checkbox" id="nur-erklaerte"><span id="nur-erklaerte-text"></span></label>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Fächer</legend>
+          <div id="faecher" class="chips"></div>
+        </fieldset>
+        <fieldset>
+          <legend>Eigene Bilder</legend>
+          <p class="leise">Dateien wählen, der Dateiname ist die Lösung. Sie bleiben in deinem Browser und werden nicht hochgeladen.</p>
+          <label class="knopf dateiknopf">Bilder wählen
+            <input type="file" id="dateien" accept="image/*" multiple>
+          </label>
+          <button type="button" id="nextcloud-knopf" class="knopf" hidden>PEC-Ordner aus der Cloud laden</button>
+          <span id="eigene-info" class="leise" role="status"></span>
+        </fieldset>
+      </form>
+    </div>
+  </section>
+
+  <!-- 2. SPIEL: Bild, Buzzer, Eingabe, Auflösung -->
+  <section id="ansicht-spiel" hidden>
+    <header class="leiste">
+      <button id="zurueck" class="knopf">Zurück</button>
+      <span id="fortschritt"></span>
+      <span id="punkte"></span>
+      <button id="abbrechen" class="knopf klein">Beenden</button>
+    </header>
+
+    <div class="spielfeld" id="spielfeld">
+      <div class="buehne" id="buehne">
+        <img id="bild" alt="Blickdiagnose">
+        <svg id="overlay" class="overlay" aria-hidden="true"></svg>
+        <table id="labor"></table>
+        <p id="vorhang"></p>
+      </div>
+
+      <div class="pult" id="pult">
+        <!-- Phase „bild“ -->
+        <div id="pult-buzzer">
+          <div class="buzzer-reihe">
+            <button id="buzzer-1" class="buzzer">Buzzer</button>
+            <button id="buzzer-2" class="buzzer zwei" hidden>Team 2</button>
+          </div>
+          <p id="buzzer-hinweis" class="leise"></p>
+          <button id="aufgeben" class="knopf">Auflösen ohne Antwort</button>
+        </div>
+
+        <!-- Phase „antwort“ -->
+        <form id="pult-antwort" autocomplete="off">
+          <label for="eingabe" id="eingabe-titel">Deine Diagnose</label>
+          <input id="eingabe" type="text" enterkeyhint="done" spellcheck="false" autocapitalize="off">
+          <div class="uhr" id="uhr"><div id="uhr-balken"></div></div>
+          <button class="knopf haupt">Antworten</button>
+        </form>
+
+        <!-- Phase „loesung“ -->
+        <div id="pult-loesung">
+          <p id="urteil" role="status"></p>
+          <p id="reaktion" class="leise"></p>
+          <h2 id="loesung"></h2>
+          <h3>Was man sieht</h3>
+          <ul id="befund"></ul>
+          <p id="merke"></p>
+          <div class="knopf-reihe">
+            <button id="weiter" class="knopf haupt">Weiter</button>
+            <button id="erklaer-knopf" class="knopf" aria-expanded="false" aria-controls="erklaerung">Bild erklären</button>
+            <button id="mehr-knopf" class="knopf" aria-expanded="false" aria-controls="mehr">Weiterführende Informationen</button>
+            <button id="umwerten" class="knopf"></button>
+          </div>
+          <div id="erklaerung" class="erklaerung" hidden></div>
+          <div id="karte" class="karte" hidden></div>
+          <div id="mehr" hidden>
+            <p id="mehr-text"></p>
+            <div id="leitlinie" hidden>
+              <h3>Leitlinie und aktuelle Quellen</h3>
+              <ul id="leitlinie-punkte"></ul>
+              <p class="leise">Quelle: <a id="leitlinie-link" target="_blank" rel="noopener"></a><span id="leitlinie-stand"></span></p>
+            </div>
+            <h3>Differenzialdiagnosen</h3>
+            <p id="dd"></p>
+            <h3>Nachlesen</h3>
+            <p id="links"></p>
+          </div>
+          <p id="quelle" class="leise"></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. ENDE: Auswertung -->
+  <section id="ansicht-ende" hidden>
+    <div class="ende-inhalt">
+      <h1 id="ende-titel"></h1>
+      <p id="ende-text"></p>
+      <p id="ende-zeit"></p>
+      <div class="knopf-reihe">
+        <button id="neue-runde" class="knopf haupt">Neue Runde</button>
+        <button id="fehler-runde" class="knopf">Fehler wiederholen</button>
+        <button id="zur-startseite" class="knopf">Einstellungen</button>
+      </div>
+      <ol id="ergebnisliste"></ol>
+    </div>
+  </section>
+
+  <!-- Die Reihenfolge zählt: app.js benutzt, was die Dateien davor anlegen. -->
+  <script src="faelle.js"></script>
+  <script src="quellen.js"></script>
+  <script src="faelle/paket-01.js"></script>
+  <script src="faelle/paket-02.js"></script>
+  <script src="faelle/paket-03.js"></script>
+  <script src="faelle/paket-04.js"></script>
+  <script src="faelle/paket-05.js"></script>
+  <script src="faelle/paket-06.js"></script>
+  <script src="faelle/paket-07.js"></script>
+  <script src="leitlinien.js"></script>
+  <script src="krankheiten.js"></script>
+  <script src="karte.js"></script>
+  <script src="marken.js"></script>
+  <script src="erklaerung.js"></script>
+  <script src="pruefung.js"></script>
+  <script src="eigene.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

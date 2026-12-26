@@ -311,7 +311,7 @@ FAELLE.push(
     befund: ["Gelichtetes Haar am Scheitel mit seitlichem Haarkranz", "Kopfhaut reizlos, keine Narben"],
     merke: "Dihydrotestosteron lässt die Follikel schrumpfen. Finasterid hemmt die 5-alpha-Reduktase Typ II.",
     dd: "Alopecia areata (scharf begrenzt), Telogenes Effluvium, Tinea capitis, Lichen planopilaris",
-    mehr: "Bei Männern beginnt es an Geheimratsecken und Tonsur (Stadien nach Hamilton-Norwood), bei Frauen lichtet sich der Mittelscheitel (Ludwig). Minoxidil auf die Kopfhaut verlängert die Wachstumsphase, am Anfang fallen vorübergehend mehr Haare aus. Finasterid 1 mm kann Libidostörung und Depression verursachen und halbiert den PSA-Wert. Bei Frauen Ferritin, TSH und Androgene prüfen. Nach dem Absetzen geht der Gewinn verloren."
+    mehr: "Bei Männern beginnt es an Geheimratsecken und Tonsur (Stadien nach Hamilton-Norwood), bei Frauen lichtet sich der Mittelscheitel (Ludwig). Minoxidil auf die Kopfhaut verlängert die Wachstumsphase, am Anfang fallen vorübergehend mehr Haare aus. Finasterid 1 mg kann Libidostörung und Depression verursachen und halbiert den PSA-Wert. Bei Frauen Ferritin, TSH und Androgene prüfen. Nach dem Absetzen geht der Gewinn verloren."
   },
   {
     id: "tinea-manuum", fach: "Dermatologie", loesung: "Tinea manuum",

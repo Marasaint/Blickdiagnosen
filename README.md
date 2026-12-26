@@ -1,14 +1,31 @@
-# Blickdiagnosen-Trainer
+# PEC-Trainer
 
-Doppelklick auf `index.html` öffnet den Trainer im Browser. Es muss nichts installiert werden.
+Doppelklick auf `index.html` öffnet die Startseite im Browser. Es muss nichts installiert werden.
+
+| Modus | Dateien | Inhalt ändern in |
+|---|---|---|
+| Startseite | `index.html` | `index.html` |
+| Blickdiagnosen | `blick.html`, `app.js` | `faelle.js`, `faelle/` |
+| Differentialdiagnosen | `diff.html`, `diff.js` | `diff/serien.js` |
+| MC-Fragen | `mc.html`, `mc.js` | `mc/fragen.js` |
+| Klinische Fälle | `klinik.html`, `klinik.js`, `klinik/pptx.js` | `klinik/anforderungen.js`, `klinik/beispiel.js` |
+
+`helfer.js` und `modi.css` teilen sich die Startseite und die drei neuen Modi.
+
+Fall-PPTs öffnet man in „Klinische Fälle“ vom eigenen Rechner. Sie gehören nicht in dieses öffentliche Repo, deshalb überspringt Git sie (siehe `.gitignore`).
+
+## Blickdiagnosen im Einzelnen
 
 | Datei | Aufgabe |
 |---|---|
-| `index.html` | Aufbau der Seite: Überschriften, Knöpfe, Felder |
 | `style.css` | Aussehen: Farben, Abstände, Anordnung |
 | `faelle.js` | Die ersten 97 Fälle mit Befund, Merksatz und Hintergrund |
 | `faelle/` | Weitere Fälle in Paketen, `paket-01.js` enthält 127, `paket-02.js` 171, `paket-03.js` 120, `paket-04.js` 102, `paket-05.js` 121, `paket-06.js` 120, `paket-07.js` 142 |
 | `leitlinien.js` | Punkte aus Leitlinien zu einzelnen Fällen, mit Quelle und Stand |
+| `krankheiten.js` | Karten mit Kriterien, Therapie und Quelle, eine pro Krankheit. Leere Quellenliste heißt: Lehrbuchwissen, noch nicht abgeglichen |
+| `karte.js` | Zeigt diese Karten in Blickdiagnosen und Differentialdiagnosen an |
+| `marken.js` | Marken und Erklärungen zu Bildern: Koordinaten in Prozent, normal oder krankhaft, Orientierung |
+| `erklaerung.js`, `erklaerung.css` | Der Knopf „Bild erklären“ in der Auflösung: Marken über dem Bild, Liste, Normalbefund, Selbersuchen |
 | `quellen.js` | Autor und Lizenz zu jedem Bild |
 | `pruefung.js` | Vergleicht die Antwort mit der Lösung, verzeiht Tippfehler |
 | `eigene.js` | Eigene Bilder vom Rechner oder aus dem PEC-Cloud-Ordner |

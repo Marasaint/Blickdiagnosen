@@ -100,6 +100,7 @@ legend { font-weight: 600; padding: 0; margin-bottom: 8px; }
   display: flex; align-items: center; gap: 16px; padding: 8px 20px;
   background: #2740c4; color: #fff; font-weight: 600;
 }
+.leiste .knopf:not(.klein) { color: var(--text); }   /* sonst weiß auf weiß */
 #punkte { margin-left: auto; font-variant-numeric: tabular-nums; }
 
 .spielfeld { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: 1fr auto; }
@@ -109,6 +110,10 @@ legend { font-weight: 600; padding: 0; margin-bottom: 8px; }
 }
 .buehne img { position: absolute; inset: 12px; width: calc(100% - 24px); height: calc(100% - 24px); object-fit: contain; }
 #vorhang { position: absolute; inset: 0; margin: 0; display: grid; place-items: center; background: #000; color: #a9acc9; font-size: 18px; }
+
+/* „Bild lädt …“ erst nach kurzer Zeit zeigen, sonst flackert der Text bei jedem Bild */
+#vorhang.laedt { animation: spaet .4s; }
+@keyframes spaet { from, 80% { color: transparent; } }
 
 #labor { background: #fff; color: #14163a; border-collapse: collapse; font-size: clamp(14px, 2vw, 18px); }
 #labor th, #labor td { padding: 8px 14px; text-align: left; border-bottom: 1px solid #d9dcf0; font-variant-numeric: tabular-nums; }
@@ -131,6 +136,10 @@ legend { font-weight: 600; padding: 0; margin-bottom: 8px; }
 #urteil.richtig { color: var(--richtig); }
 #urteil.falsch  { color: var(--falsch); }
 #reaktion { margin-bottom: 8px; }
+/* Karte mit Kriterien und Therapie */
+.karte ul { margin: 0 0 12px; padding-left: 20px; }
+.karte li { margin-bottom: 4px; }
+
 #befund, #leitlinie-punkte { margin: 0 0 16px; padding-left: 20px; }
 #leitlinie-punkte { margin-bottom: 4px; }
 #merke { padding: 12px 16px; background: var(--flaeche); border-radius: 8px; }

@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <title>MC-Fragen – PEC-Trainer</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;800&display=swap">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="modi.css">
+</head>
+<body>
+
+  <!-- 1. Einstellungen -->
+  <section data-ansicht="start">
+    <div class="vorspann">
+      <p><a href="index.html">Zur Startseite</a></p>
+      <h1>MC-Fragen</h1>
+      <p>Wählt reihum ein Feld. Richtig bringt die Punkte, falsch kostet die Hälfte. In jedem Studienjahr steckt ein Joker: Dort zählt richtig doppelt und falsch kostet nichts.</p>
+      <p class="leise">Die Fragen sind Beispiele und stammen nicht aus dem Contest. Die Wirkung des Jokers ist eine eigene Regel und steht oben in mc.js.</p>
+      <div class="felder">
+        <label>Teams
+          <select id="mc-teams">
+            <option value="1">allein</option><option value="2">2</option><option value="3">3</option>
+            <option value="4">4</option><option value="5">5</option><option value="6">6</option>
+          </select>
+        </label>
+        <label>Zeit pro Frage
+          <select id="mc-zeit">
+            <option value="0">ohne Uhr</option><option value="30">30 Sekunden</option><option value="60">60 Sekunden</option>
+          </select>
+        </label>
+      </div>
+      <button type="button" id="los" class="knopf haupt">Brett aufdecken</button>
+    </div>
+  </section>
+
+  <header class="leiste" data-kopf hidden>
+    <a href="mc.html">Spiel verlassen</a>
+    <span id="teams"></span>
+  </header>
+
+  <!-- 2. Das Brett. Die Felder baut mc.js. -->
+  <section data-ansicht="brett" hidden><div class="brett" id="brett"></div></section>
+
+  <!-- 3. Eine Frage -->
+  <section data-ansicht="frage" hidden>
+    <main class="mc-frage">
+      <p><span id="f-feld" class="leise"></span> <span id="f-joker" class="joker-marke" hidden>Joker</span></p>
+      <div class="uhr-reihe" id="uhr" hidden><div class="uhr"><div id="uhr-balken"></div></div><span id="uhr-zahl"></span></div>
+      <h2 id="f-frage"></h2>
+      <div class="wahl" id="f-wahl"></div>
+      <div id="f-loesung" aria-live="polite">
+        <p id="f-urteil"></p>
+        <p id="f-warum"></p>
+        <p id="f-quelle" class="leise"></p>
+        <button type="button" id="f-weiter" class="knopf haupt">Zum Brett</button>
+      </div>
+      <button type="button" id="f-passen" class="knopf">Keine Antwort</button>
+    </main>
+  </section>
+
+  <!-- 4. Ende -->
+  <section data-ansicht="ende" hidden>
+    <div class="vorspann">
+      <h1>Das Brett ist leer</h1>
+      <div id="rang"></div>
+      <div class="knopf-reihe"><button type="button" id="nochmal" class="knopf haupt">Neues Brett</button><a class="knopf" href="index.html">Zur Startseite</a></div>
+    </div>
+  </section>
+
+  <script src="helfer.js"></script>
+  <script src="mc/fragen.js"></script>
+  <script src="mc.js"></script>
+</body>
+</html>
