@@ -81,6 +81,26 @@ const LEITLINIEN_QUELLEN = {
   phpt: { name: "S2k-Leitlinie Operative Therapie des Hyperparathyreoidismus (088-009)", stand: "Dezember 2020, verlängert", link: "https://register.awmf.org/assets/guidelines/088-009l_S2k_Operative-Therapie-des-primaeren-und-renalen-Hyperparathyreoidismus_2025-01-verlaengert.pdf" },
   steroid: { name: "Leitlinie Nebenniereninsuffizienz durch Glukokortikoide (ESE und Endocrine Society)", stand: "Mai 2024", link: "https://www.endocrine.org/clinical-practice-guidelines/glucocorticoid-induced-adrenal-insufficiency" },
   natrium: { name: "Behandlungsstandard Hyponatriämie der Europäischen Nierengesellschaft", stand: "September 2024", link: "https://www.themednet.org/publications/hyponatraemia-treatment-standard-2024" },
+  baa: { name: "Gemeinsamer Bundesausschuss, Ultraschall-Screening auf Bauchaortenaneurysmen, mit Versicherteninformation", stand: "abgerufen Dezember 2026", link: "https://www.g-ba.de/themen/methodenbewertung/ambulant/frueherkennung-krankheiten/erwachsene/aneurysmen-bauchaorta/" },
+  vte: { name: "S2k-Leitlinie Venenthrombose und Lungenembolie (065-002)", stand: "Februar 2023", link: "https://register.awmf.org/assets/guidelines/065-002l_S2k_Venenthrombose-Lungenembolie_2023-09.pdf" },
+  icb: { name: "S2k-Leitlinie Spontane intrazerebrale Blutungen (030-002), abgelaufen", stand: "2021", link: "https://register.awmf.org/de/leitlinien/detail/030-002" },
+  ms: { name: "S2k-Leitlinie Multiple Sklerose, NMOSD und MOGAD (030-050)", stand: "April 2026", link: "https://register.awmf.org/assets/guidelines/030-050l_S2k_Diagnose-Therapie-Multiple-Sklerose-Neuromyelitis-optica-Spektrum-Erkrankung-NMOSD-MOG-IgG-assoziierte-Erkrankung-MOGAD_2026-04.pdf" },
+  zoeliakie: { name: "S2k-Leitlinie Zöliakie (021-021)", stand: "Dezember 2021, gültig bis Oktober 2026", link: "https://register.awmf.org/de/leitlinien/detail/021-021" },
+  eoe: { name: "S2k-Leitlinie Refluxkrankheit und eosinophile Ösophagitis (021-013)", stand: "März 2023", link: "https://register.awmf.org/assets/guidelines/021-013l_S2k_Gastrooesophageale-Refluxkrankheit-eosinophile_Oesophagitis_2023-09.pdf" },
+  pankreatitis: { name: "S3-Leitlinien Pankreatitis (021-003) und Klinische Ernährung bei Pankreaserkrankungen (073-025)", stand: "2022 und 2024", link: "https://register.awmf.org/assets/guidelines/021-003l_S3_Pankreatitis_2022-04_01.pdf" },
+  hirnabszess: { name: "S1-Leitlinie Hirnabszess (030-108)", stand: "2021", link: "https://register.awmf.org/assets/guidelines/030-108l_S1_Hirnabszess_2021-04.pdf" },
+  enzephalitis: { name: "S1-Leitlinie Virale Meningoenzephalitis (030-100)", stand: "Fassung Februar 2025", link: "https://register.awmf.org/assets/guidelines/030-100l_S1_Virale_Meningoenzephalitis_2025-02.pdf" },
+  myelom: { name: "S3-Leitlinie MGUS und Multiples Myelom (018-035OL)", stand: "Februar 2022", link: "https://register.awmf.org/assets/guidelines/018-035OLk_S3_Diagnostik-Therapie-Nachsorge-monoklonaler-Gammopathie-unklarer-Signifikanz-MGUS-Multiplem-Myelom_2022-02.pdf" },
+  hoden: { name: "S3-Leitlinie Keimzelltumoren des Hodens (043-049OL), Neufassung in Arbeit", stand: "2018 bis 2020", link: "https://register.awmf.org/assets/guidelines/043-049OLl_S3_KF_Hodentumoren_2018-11.pdf" },
+  krk: { name: "S3-Leitlinie Kolorektales Karzinom, Version 3.01 (021-007OL)", stand: "Februar 2026", link: "https://register.awmf.org/assets/guidelines/021-007OLl_S3_Kolorektales-Karzinom_2026-03_1.pdf" },
+  cu: { name: "S3-Leitlinie Colitis ulcerosa, Versionen 6.2 und 7.0 (021-009)", stand: "2025", link: "https://register.awmf.org/assets/guidelines/021-009l_S3_Colitis-ulcerosa_2025-11.pdf" },
+  rza: { name: "S2k-Leitlinie Großgefäßvaskulitiden (060-007), abgelaufen", stand: "2020", link: "https://register.awmf.org/assets/guidelines/060-007k_S2k_Management_Gro%C3%9Fgef%C3%A4%C3%9Fvaskulitiden_2025-07-abgelaufen.pdf" },
+  reanimation: { name: "Resuscitation Council UK, Besondere Umstände bei Reanimation (auf Grundlage der ERC-Leitlinien)", stand: "Oktober 2025", link: "https://www.resus.org.uk/professional-library/2025-resuscitation-guidelines/special-circumstances-guidelines" },
+  perikarditis: { name: "ESC-Leitlinie Myokarditis und Perikarditis, Einordnung durch die italienische Kardiologie-Gesellschaft", stand: "2025", link: "https://air.uniud.it/retrieve/e3e73e1c-7c66-4b9e-9666-4b82cf90a5c8/1-s2.0-S1050173826000083-main.pdf" },
+  cap: { name: "S3-Leitlinien Ambulant erworbene Pneumonie (020-020) und Husten (053-013)", stand: "April 2021 und November 2025", link: "https://register.awmf.org/assets/guidelines/020-020l_S3_Behandlung-von-erwachsenen-Patienten-mit-ambulant-erworbener-Pneumonie__2021-05.pdf" },
+  polytrauma: { name: "S3-Leitlinie Polytrauma und Schwerverletzten-Behandlung (187-023)", stand: "Juni 2023, Neufassung in Arbeit", link: "https://register.awmf.org/assets/guidelines/187-023k_S3_Polytrauma-Schwerverletzten-Behandlung_2023-06.pdf" },
+  dvo: { name: "S3-Leitlinie Osteoporose des DVO (183-001)", stand: "2023, verlängert", link: "https://register.awmf.org/assets/guidelines/183-001l_S3_Prophylaxe-Diagnostik-Therapie-der-Osteoporose_2023-11-verlaengert.pdf" },
+  hip: { name: "S3-Leitlinie Pertrochantäre Oberschenkelfraktur (187-009), Konsultationsfassung", stand: "Juli 2025", link: "https://register.awmf.org/assets/guidelines/187-009l_S3_KF_EvidenT-HiP-Therapie-hueftgelenknaher-pertrochantaerer-Oberschenkelfrakturen_2025-07.pdf" },
 };
 
 const LEITLINIEN = {
@@ -414,4 +434,137 @@ const LEITLINIEN = {
   "labor-siadh": { quelle: "natrium", punkte: [
     "Fast die Hälfte spricht auf Trinkmengenbeschränkung nicht an. Danach gelten Harnstoff und Tolvaptan als am wirksamsten.",
     "Schwere Symptome: Bolus von 100 bis 150 ml NaCl 3 %, bei Bedarf wiederholen, Natrium engmaschig kontrollieren."] },
+
+  // ------------------------------------------------ Paket 2
+  "bauchaortenaneurysma": { quelle: "baa", punkte: [
+    "Gesetzlich versicherte Männer ab 65 Jahren haben einmal Anspruch auf ein Ultraschall-Screening.",
+    "Ab 5,5 cm Durchmesser wird meist operiert. Das betrifft etwa 2 von 1000 untersuchten Männern."] },
+  "tvt-sono": { quelle: "vte", punkte: [
+    "Isolierte Thrombose am Unterschenkel: 3 Monate Antikoagulation.",
+    "D-Dimer mit einem hochsensitiven, quantitativen Test bestimmen. Der Grenzwert darf an die klinische Wahrscheinlichkeit angepasst werden: 1000 µg/l bei 0 Punkten im dreistufigen Wells-Score, 500 µg/l bei 1 bis 2 Punkten."] },
+  "cholezystitis-sono": { quelle: "galle", punkte: [
+    "Laparoskopische Operation innerhalb von 24 Stunden nach Aufnahme."] },
+  "hodenmikrolithiasis": { quelle: "hoden", punkte: [
+    "Ohne weitere Risikofaktoren keine Hodenbiopsie."] },
+  "seminom": { quelle: "hoden", punkte: [
+    "Vor der Entfernung des Hodens AFP, Beta-hCG und LDH bestimmen und danach bis zur Normalisierung verfolgen.",
+    "Sehr hohes Beta-hCG spricht für ein metastasiertes Chorionkarzinom."] },
+  "medullaeres-sd-karzinom": { quelle: "schilddruese", punkte: [
+    "Knoten im Ultraschall mit einem TIRADS-System einstufen.",
+    "Feinnadelpunktion gezielt bei verdächtigen Knoten ab 1 cm."] },
+  "papillaeres-sd-karzinom": { quelle: "schilddruese", punkte: [
+    "Feinnadelpunktion gezielt bei verdächtigen Knoten ab 1 cm.",
+    "Ein kalter Knoten allein ist kein Grund zu operieren."] },
+  "intrazerebrale-blutung": { quelle: "icb", punkte: [
+    "Systolischen Blutdruck möglichst innerhalb von 2 Stunden auf höchstens 140 mmHg senken, aber nicht unter 110 mmHg und um nicht mehr als 90 mmHg.",
+    "Keine Plättchenkonzentrate. Tranexamsäure kann erwogen werden.",
+    "Die S1-Leitlinie zum Hirndruck (2024) nennt als Ziel 130 bis 150 mmHg."] },
+  "multiple-sklerose": { quelle: "ms", punkte: [
+    "Für die Diagnose gelten jetzt die McDonald-Kriterien von 2024.",
+    "Schub: Methylprednisolon 500 bis 1000 mg am Tag über 3 bis 5 Tage, möglichst früh beginnen."] },
+  "hirnabszess": { quelle: "hirnabszess", punkte: [
+    "Außerhalb des Krankenhauses erworben: Ceftriaxon 2-mal 2 g oder Cefotaxim 4-mal 3 g, dazu Metronidazol 3-mal 0,5 g. Bei MRSA-Verdacht plus Vancomycin.",
+    "Nach Operation oder Trauma, wie in diesem Fall: Meropenem plus Vancomycin.",
+    "Dauer 4 bis 8 Wochen."] },
+  "herpesenzephalitis": { quelle: "enzephalitis", punkte: [
+    "Schon bei Verdacht sofort Aciclovir i.v., auch wenn die Lumbalpunktion wegen Hirndruck warten muss.",
+    "Früh ins MRT. Das CT reicht für die frühe Diagnose nicht aus."] },
+  "pontine-myelinolyse": { quelle: "natrium", punkte: [
+    "Schwere Hyponatriämie: Bolus von 100 bis 150 ml NaCl 3 %, danach das Natrium engmaschig kontrollieren."] },
+  "vorhofflattern": { quelle: "svt", punkte: [
+    "Auch ohne Vorhofflimmern sollte eine Antikoagulation erwogen werden. Ab welchem Risiko, ist nicht geklärt.",
+    "Mit gleichzeitigem Vorhofflimmern gilt dasselbe wie dort."] },
+  "avnrt": { quelle: "svt", punkte: [
+    "Bei Beschwerden wird die Katheterablation den meisten als erste Wahl angeboten. Das Risiko für einen AV-Block ist sehr klein."] },
+  "kammertachykardie": { quelle: "va", punkte: [
+    "Instabiler Kreislauf: sofort synchronisiert kardiovertieren.",
+    "Stabiler Kreislauf: Procainamid oder Amiodaron i.v. möglich. Vorher ein 12-Kanal-EKG schreiben."] },
+  "long-qt": { quelle: "va", punkte: [
+    "Angeborene Form: nichtselektive Betablocker, bevorzugt Nadolol oder Propranolol. Bei LQT3 kommt Mexiletin infrage."] },
+  "hinterwandinfarkt": { quelle: "acs", punkte: [
+    "Duale Plättchenhemmung in der Regel 12 Monate.",
+    "Bei weiteren Engstellen: vollständige Revaskularisation im selben Eingriff oder innerhalb von 45 Tagen."] },
+  "hyperkaliaemie-ekg": { quelle: "reanimation", punkte: [
+    "Schwer mit EKG-Veränderungen: 10 ml Kalziumchlorid 10 % über 5 Minuten, ersatzweise 30 ml Kalziumglukonat 10 % über 10 Minuten.",
+    "Ab 6,0 mmol/l: 10 Einheiten Insulin plus 25 g Glukose i.v., dazu Salbutamol 10 bis 20 mg vernebelt.",
+    "Glukose unter 7 mmol/l (126 mg/dl): danach Glukose 10 % mit 50 ml pro Stunde über 5 Stunden."] },
+  "osborn-welle": { quelle: "reanimation", punkte: [
+    "Lebenszeichen bis zu 1 Minute lang prüfen.",
+    "Kerntemperatur mit einem Thermometer messen, das niedrige Werte anzeigt. Sonst hilft das Schweizer Stadiensystem.",
+    "Im Kreislaufstillstand direkt in ein Zentrum mit extrakorporaler Erwärmung."] },
+  "perikarditis-ekg": { quelle: "perikarditis", punkte: [
+    "NSAR und Colchicin sind beide Klasse-I-Empfehlungen.",
+    "Neuer Oberbegriff für Myokarditis, Perikarditis und Mischformen: inflammatory myopericardial syndrome (IMPS)."] },
+  "multiples-myelom": { quelle: "myelom", punkte: [
+    "Bei Diagnose ein Ganzkörper-CT, um die Knochenschäden zu erfassen."] },
+  "m-gradient": { quelle: "myelom", punkte: [
+    "Bei monoklonaler Gammopathie nicht nur an das Myelom denken, sondern auch andere lymphatische Erkrankungen ausschließen."] },
+  "eisenmangel-ausstrich": { quelle: "eisen", punkte: [
+    "Beginn mit 50 bis 100 mg Eisen(II) am Tag.",
+    "Ferritin fällt schon, bevor eine Anämie entsteht. Serumeisen allein ist ungeeignet."] },
+  "riesenzellarteriitis": { quelle: "rza", punkte: [
+    "Ohne Sehstörung: 40 bis 60 mg Prednisolon am Tag.",
+    "Mit Sehstörung: sofort 500 bis 1000 mg Methylprednisolon i.v. über 3 bis 5 Tage."] },
+  "zoeliakie": { quelle: "zoeliakie", punkte: [
+    "Zuerst Transglutaminase-IgA im Blut, erst danach die Magenspiegelung mit Biopsien aus dem Duodenum.",
+    "Bei Erwachsenen gehören die Biopsien immer dazu. Bei Kindern kann man unter bestimmten Bedingungen darauf verzichten."] },
+  "eosinophile-oesophagitis": { quelle: "eoe", punkte: [
+    "Mindestens 6 Biopsien aus verschiedenen Höhen.",
+    "Auch nach steckengebliebenem Essen ohne klare Ursache biopsieren.",
+    "Budesonid als Schmelztablette war in den Studien deutlich besser als Placebo."] },
+  "colitis-ulcerosa": { quelle: "cu", punkte: [
+    "Zwischen dem 6. und 8. Krankheitsjahr eine Kontrollkoloskopie mit mindestens zwei Biopsien aus jedem Abschnitt, egal wie aktiv die Krankheit ist."] },
+  "kolonpolyp": { quelle: "krk", punkte: [
+    "Nach 1 oder 2 Adenomen mit niedrigem Risiko reicht die nächste Koloskopie nach 7 bis 10 Jahren."] },
+  "ulcus-duodeni": { quelle: "blutung", punkte: [
+    "Blutung mit Risikofaktoren: Endoskopie innerhalb von 24 Stunden. Stabil und ohne Risikofaktoren: innerhalb von 24 bis 72 Stunden."] },
+  "oesophagusvarizen": { quelle: "blutung", punkte: [
+    "Bei Verdacht auf Varizenblutung Vasokonstriktor (Terlipressin, Somatostatin oder Octreotid) und Antibiotikum schon vor der Endoskopie.",
+    "Früher TIPS bei Child B ab 8 Punkten mit aktiver Blutung oder Child C bis 13 Punkte."] },
+  "linitis-plastica": { quelle: "magen", punkte: [
+    "Seit März 2026 ist perioperativ Durvalumab zusätzlich zu FLOT zugelassen, danach als Erhaltung."] },
+  "lungenszintigraphie-embolie": { quelle: "le", punkte: [
+    "In Europa gelten weiter die vier Risikoklassen der ESC von 2019. Die US-Leitlinie von 2026 nennt fünf Kategorien von A bis E."] },
+  "pankreatitis-ct": { quelle: "pankreatitis", punkte: [
+    "Zwei von drei Kriterien genügen: typische Beschwerden, Lipase über dem Dreifachen der Norm, passende Bildgebung.",
+    "Leichter Verlauf: früh essen lassen, unabhängig von der Lipase.",
+    "Reicht das nicht aus, innerhalb von 24 bis 72 Stunden enteral ernähren."] },
+
+  // ------------------------------------------------ Paket 3 und 4
+  "lobaerpneumonie": { quelle: "cap", punkte: [
+    "Leichte Form ohne Begleitkrankheit: Amoxicillin dreimal täglich 750 bis 1000 mg, höchstens 5 Tage. Nach 2 bis 3 Tagen neu beurteilen.",
+    "Im Krankenhaus bei gutem Ansprechen 5 bis 7 Tage.",
+    "In der Hausarztpraxis schätzt CRB-65 das Risiko eher zu hoch ein, also zusätzlich individuell entscheiden."] },
+  "spannungspneumothorax": { quelle: "polytrauma", punkte: [
+    "Schon bei klinischem Verdacht sofort entlasten.",
+    "Mit einmaliger Nadeldekompression oder gleich mit einer Minithorakotomie."] },
+  "wirbelkoerperfraktur": { quelle: "dvo", punkte: [
+    "Nach einer osteoporotischen Wirbelkörper- oder Hüftfraktur die Medikamente ohne Verzögerung beginnen.",
+    "Entscheidend ist das Frakturrisiko in den nächsten 3 Jahren: ab 5 % Therapie empfohlen, ab 10 % knochenaufbauend mit Romosozumab oder Teriparatid."] },
+  "hueftfraktur": { quelle: "dvo", punkte: [
+    "Nach dem Bruch die Osteoporosetherapie ohne Verzögerung beginnen.",
+    "Ab 65 Jahren mindestens 1 g Eiweiß pro Kilogramm am Tag."] },
+  "pertrochantaere-fraktur": { quelle: "hip", punkte: [
+    "Operation innerhalb von 24 Stunden: In 18 Beobachtungsstudien war die Sterblichkeit nach einem Jahr um 21 % niedriger."] },
+  "akute-otitis-media": { quelle: "hno", punkte: [
+    "Erste Wahl bei unkompliziertem Verlauf ist Amoxicillin.",
+    "Cephalosporine nur, wenn Amoxicillin nicht geht. Sie waren in einer großen Registerstudie unterlegen."] },
+  "pneumokokken-liquor": { quelle: "meningitis", punkte: [
+    "Antibiotikum möglichst innerhalb von 1 Stunde: Ceftriaxon zweimal 2 g plus Ampicillin sechsmal 2 g am Tag.",
+    "Dexamethason 10 mg viermal täglich, kurz vor oder mit dem Antibiotikum. Bei Pneumokokken 4 Tage fortsetzen."] },
+  "gichttophus": { quelle: "gicht", punkte: [
+    "Tophi sind ein Grund für eine Dauertherapie.",
+    "Zielwert der Harnsäure in der Leitlinie: unter 6 mg/dl (360 µmol/l)."] },
+  "rheumatoide-arthritis": { quelle: "ra", punkte: [
+    "Kein Biologikum als allererste Therapie vor Methotrexat.",
+    "Reicht die erste Basistherapie nicht, ist ein Biologikum der Standard. JAK-Inhibitoren nur nach Abwägung der Risiken."] },
+  "janeway-laesionen": { quelle: "ie", punkte: [
+    "Neben der Echokardiographie zählen jetzt auch Herz-CT und PET/CT als Hauptkriterium."] },
+  "osler-knoetchen": { quelle: "ie", punkte: [
+    "Antibiotikaprophylaxe vor Zahneingriffen nur bei hohem Risiko, dazu gehören auch Katheterklappen.",
+    "Nach stabiler Anfangsphase ist der Wechsel auf orale oder ambulante Therapie möglich."] },
+  "zungenkarzinom": { quelle: "mund", punkte: [
+    "Jede unklare Schleimhautveränderung, die länger als 2 Wochen besteht, unverzüglich fachärztlich abklären lassen."] },
+  "borrelien-dunkelfeld": { quelle: "lyme", punkte: [
+    "Beim typischen Erythema migrans sofort behandeln, ohne Labor. Serologie nur bei atypischem Befund."] },
 };

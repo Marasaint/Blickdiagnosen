@@ -7,7 +7,7 @@ Doppelklick auf `index.html` öffnet den Trainer im Browser. Es muss nichts inst
 | `index.html` | Aufbau der Seite: Überschriften, Knöpfe, Felder |
 | `style.css` | Aussehen: Farben, Abstände, Anordnung |
 | `faelle.js` | Die ersten 97 Fälle mit Befund, Merksatz und Hintergrund |
-| `faelle/` | Weitere Fälle in Paketen, `paket-01.js` enthält 127 |
+| `faelle/` | Weitere Fälle in Paketen, `paket-01.js` enthält 127, `paket-02.js` 171, `paket-03.js` 120, `paket-04.js` 102, `paket-05.js` 121, `paket-06.js` 120, `paket-07.js` 142 |
 | `leitlinien.js` | Punkte aus Leitlinien zu einzelnen Fällen, mit Quelle und Stand |
 | `quellen.js` | Autor und Lizenz zu jedem Bild |
 | `pruefung.js` | Vergleicht die Antwort mit der Lösung, verzeiht Tippfehler |
