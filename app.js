@@ -307,10 +307,35 @@ function werteUm() {
 function weiter() {
   if (phase !== "loesung") return;
   if (rueckblick) { zeigeEnde(); return; }
-  index += 1;
-  if (index < runde.length) zeigeBild();
+    index += 1;
+  if (index < verlauf.length) zeigeGeloesten();   // neu: war schon dran
+  else if (index < runde.length) zeigeBild();
   else zeigeEnde();
 }
+
+// Zurück geht nur, wenn es ein voriges Bild gibt und gerade niemand antwortet
+function darfZurueck() {
+  if (index === 0 || rueckblick) return false;
+  return phase === "loesung" || (phase === "bild" && versuche.length === 0);
+}
+
+function zurueck() {
+  if (!darfZurueck()) return;
+  index -= 1;
+  zeigeGeloesten();
+}
+
+// Zeigt die Auflösung eines Bildes, das schon dran war
+function zeigeGeloesten() {
+  clearTimeout(blitzUhr);
+  phase = "loesung";
+  bildVersteckt = false;
+  versuche = verlauf[index].versuche;
+  fuelleBuehne(fall());
+  fuelleLoesung(fall(), versuche);
+  zeichne();
+}
+
 
 
 // ------------------------------------------------------------ Phase „ende“
@@ -411,7 +436,7 @@ function zeichne() {
 
   $("vorhang").hidden = !bildVersteckt;
   $("vorhang").textContent = phase === "antwort" ? "Bild verdeckt" : "Zeit vorbei. Buzzern?";
-
+  $("zurueck").hidden = !darfZurueck();
   $("fortschritt").textContent = "Bild " + (index + 1) + " von " + runde.length;
   $("punkte").textContent = teamModus()
     ? "Team 1: " + punkte[0] + " · Team 2: " + punkte[1]
@@ -476,6 +501,7 @@ $("pult-antwort").addEventListener("submit", ereignis => {
   antworten();
 });
 $("weiter").addEventListener("click", weiter);
+$("zurueck").addEventListener("click", zurueck);
 $("umwerten").addEventListener("click", werteUm);
 $("mehr-knopf").addEventListener("click", () => {
   $("mehr").hidden = !$("mehr").hidden;
@@ -494,6 +520,7 @@ $("zur-startseite").addEventListener("click", zurStartseite);
 document.addEventListener("keydown", ereignis => {
   if (ereignis.repeat || ereignis.metaKey || ereignis.ctrlKey || ereignis.altKey) return;
   const taste = ereignis.key.toLowerCase();
+    if (taste === "arrowleft") zurueck();
 
   if (phase === "bild") {
     if (teamModus()) {
