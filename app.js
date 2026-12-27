@@ -319,7 +319,7 @@ function schalteErklaerung(offen) {
   else schliesseErklaerung($("bild"), $("overlay"), $("erklaerung"));
   $("spielfeld").classList.toggle("erklaert", offen);
   $("erklaer-knopf").setAttribute("aria-expanded", String(offen));
-  $("erklaer-knopf").textContent = offen ? "Erklärung schließen" : "Bild erklären";
+  $("erklaer-knopf").textContent = offen ? "Erklärung schließen" : fall().labor ? "Werte erklären" : "Bild erklären";
 }
 
 function merkeStatistik() {

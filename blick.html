@@ -10,6 +10,12 @@
   <link rel="stylesheet" href="erklaerung.css">
 </head>
 <body>
+  <!-- Farbverläufe für Marken ohne scharfe Grenze, benutzt von erklaerung.css -->
+  <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+    <radialGradient id="weich-krank"><stop offset=".55" stop-color="#ff3d7f" stop-opacity=".42"/><stop offset="1" stop-color="#ff3d7f" stop-opacity="0"/></radialGradient>
+    <radialGradient id="weich-normal"><stop offset=".55" stop-color="#4cc9ff" stop-opacity=".42"/><stop offset="1" stop-color="#4cc9ff" stop-opacity="0"/></radialGradient>
+  </svg>
+
 
   <!-- Die App hat drei Ansichten (<section>). app.js zeigt immer genau eine davon. -->
 
@@ -183,6 +189,7 @@
   <script src="krankheiten.js"></script>
   <script src="karte.js"></script>
   <script src="marken.js"></script>
+  <script src="flaechen.js"></script>
   <script src="erklaerung.js"></script>
   <script src="pruefung.js"></script>
   <script src="eigene.js"></script>

@@ -3,7 +3,8 @@
 // ============================================================
 //
 //  Gehört zum Knopf „Bild erklären“ in der Auflösung der Blickdiagnosen.
-//  Die Daten stehen in marken.js.
+//  Die Texte und Positionen stehen in marken.js, die genauen Umrisse in
+//  flaechen.js. Fehlt ein Umriss, zeigt die Seite eine weiche Ellipse.
 //
 //  Der Trick mit dem Overlay: Über dem <img> liegt ein <svg> in gleicher
 //  Größe. Seine viewBox ist so groß wie das Originalbild. Beide werden
@@ -29,8 +30,31 @@ function baueKnopf(text, klasse, aufgabe) {
 // Ändert sich die Größe eines Overlays (Fenster, Handy gedreht), wird es neu gezeichnet
 const groessenWaechter = new ResizeObserver(liste => liste.forEach(({ target }) => target.neuZeichnen?.()));
 
+// Der Umriss zu einer Marke. Er steht in flaechen.js an der gleichen Stelle wie die Marke in marken.js.
+// Kein Umriss: diffuser Befund ohne scharfe Grenze, dann ist das Ergebnis leer.
+function umrissVon(id, marke) {
+  return FLAECHEN[id]?.[MARKEN[id].marken.indexOf(marke)] || "";
+}
+
+// Baut die farbige Fläche einer Marke: den Umriss oder ersatzweise eine Ellipse mit weichem Rand
+function baueFlaeche(umriss, marke, breite, hoehe) {
+  const form = document.createElementNS(SVG, umriss ? "path" : "ellipse");
+  if (umriss) {
+    form.setAttribute("class", "flaeche");
+    form.setAttribute("d", umriss);
+    // Umrisse sind in Tausendsteln des Bildes gespeichert, scale() rechnet sie in Bildpunkte um
+    form.setAttribute("transform", `scale(${breite / 1000} ${hoehe / 1000})`);
+  } else {
+    form.setAttribute("class", "flaeche weich");
+    form.setAttribute("fill", marke.krank ? "url(#weich-krank)" : "url(#weich-normal)");
+    form.setAttribute("cx", marke.x / 100 * breite); form.setAttribute("cy", marke.y / 100 * hoehe);
+    form.setAttribute("rx", marke.rx / 100 * breite); form.setAttribute("ry", marke.ry / 100 * hoehe);
+  }
+  return form;
+}
+
 // Zeichnet die Marken, sobald das Bild geladen ist und seine Größe kennt
-function zeichneMarken(bild, svg, marken) {
+function zeichneMarken(id, bild, svg, marken) {
   svg.replaceChildren();
   svg.hervorgehoben = null;
   const zeichne = () => {
@@ -41,31 +65,34 @@ function zeichneMarken(bild, svg, marken) {
     const massstab = Math.min(rahmen.width / breite, rahmen.height / hoehe) || 1;
     const radius = 12 / massstab;
 
-    svg.replaceChildren(...marken.map((marke, i) => {
-      const gruppe = document.createElementNS(SVG, "g");
-      gruppe.setAttribute("class", marke.krank ? "marke krank" : "marke");
-      const [x, y] = [marke.x / 100 * breite, marke.y / 100 * hoehe];
-      const [rx, ry] = [marke.rx / 100 * breite, marke.ry / 100 * hoehe];
-      // Zwei Ellipsen: erst eine dunkle als Schatten, dann die farbige
-      for (const klasse of ["schatten", "linie"]) {
-        const ellipse = document.createElementNS(SVG, "ellipse");
-        ellipse.setAttribute("class", klasse);
-        ellipse.setAttribute("cx", x); ellipse.setAttribute("cy", y);
-        ellipse.setAttribute("rx", rx); ellipse.setAttribute("ry", ry);
-        gruppe.append(ellipse);
-      }
-      // Nummer am oberen Rand der Ellipse, aber nie außerhalb des Bildes
-      const nx = Math.min(Math.max(x, radius), breite - radius);
-      const ny = Math.max(y - ry, radius);
+    // Zwei Ebenen: unten die Flächen, darüber die Nummern. So verdeckt keine Fläche eine Zahl.
+    const flaechen = document.createElementNS(SVG, "g"), nummern = document.createElementNS(SVG, "g");
+    marken.forEach((marke, i) => {
+      const klasse = marke.krank ? "marke krank" : "marke";
+      const umriss = umrissVon(id, marke);
+      const flaeche = document.createElementNS(SVG, "g");
+      flaeche.setAttribute("class", klasse);
+      flaeche.append(baueFlaeche(umriss, marke, breite, hoehe));
+      flaechen.append(flaeche);
+      // Nummer am obersten Punkt der Fläche. Ein Umriss „M120 45q…“ beginnt genau dort.
+      const [oben, links] = umriss
+        ? [umriss.split(/[M q]/)[2] / 1000, umriss.split(/[M q]/)[1] / 1000]
+        : [(marke.y - marke.ry) / 100, marke.x / 100];
+      // Der Kreis bleibt dabei immer ganz im Bild
+      const nx = Math.min(Math.max(links * breite, radius), breite - radius);
+      const ny = Math.min(Math.max(oben * hoehe, radius), hoehe - radius);
       const kreis = document.createElementNS(SVG, "circle");
       kreis.setAttribute("cx", nx); kreis.setAttribute("cy", ny); kreis.setAttribute("r", radius);
       const zahl = document.createElementNS(SVG, "text");
       zahl.setAttribute("x", nx); zahl.setAttribute("y", ny);
       zahl.setAttribute("font-size", radius * 1.35);
       zahl.textContent = i + 1;
-      gruppe.append(kreis, zahl);
-      return gruppe;
-    }));
+      const nummer = document.createElementNS(SVG, "g");
+      nummer.setAttribute("class", klasse);
+      nummer.append(kreis, zahl);
+      nummern.append(nummer);
+    });
+    svg.replaceChildren(flaechen, nummern);
     hebeHervor(svg, svg.hervorgehoben);
   };
   svg.neuZeichnen = () => { if (bild.naturalWidth > 0) zeichne(); };
@@ -82,13 +109,13 @@ function loescheMarken(svg) {
 // Hebt eine Marke hervor und blendet die anderen ab. null zeigt wieder alle.
 function hebeHervor(svg, nummer) {
   svg.hervorgehoben = nummer;
-  [...svg.children].forEach((gruppe, i) => {
-    gruppe.classList.toggle("blass", nummer !== null && i !== nummer);
-  });
+  for (const ebene of svg.children) {
+    [...ebene.children].forEach((teil, i) => teil.classList.toggle("blass", nummer !== null && i !== nummer));
+  }
 }
 
 // Liste mit einem Knopf pro Marke. Klick hebt die Stelle im Bild hervor.
-function baueMarkenListe(marken, svg) {
+function baueMarkenListe(marken, svg, orientierung = "Anatomische Orientierung und Normalstrukturen") {
   const kasten = baueElement("div", "markenliste");
   let gewaehlt = null;
   const knoepfe = marken.map((marke, i) => {
@@ -103,7 +130,7 @@ function baueMarkenListe(marken, svg) {
     knopf.append(baueElement("span", "nummer", i + 1), text);
     return knopf;
   });
-  for (const [titel, krank] of [["Pathologische Befunde", true], ["Anatomische Orientierung und Normalstrukturen", false]]) {
+  for (const [titel, krank] of [["Pathologische Befunde", true], [orientierung, false]]) {
     const passende = knoepfe.filter((_, i) => Boolean(marken[i].krank) === krank);
     if (passende.length) kasten.append(baueElement("h4", "", titel), ...passende);
   }
@@ -115,9 +142,10 @@ function zeigeErklaerung(id, bild, svg, ziel) {
   const eintrag = MARKEN[id];
   schliesseErklaerung(bild, svg, ziel);
   if (!eintrag) return;
+  const art = BILDARTEN[eintrag.art];   // Überschriften und Systematik, je nach Bildart
   ziel.hidden = false;
 
-  zeichneMarken(bild, svg, eintrag.marken);
+  zeichneMarken(id, bild, svg, eintrag.marken);
   const schalter = baueKnopf("Marken ausblenden", "knopf", () => {
     const aus = svg.style.display !== "none";
     svg.style.display = aus ? "none" : "";
@@ -128,28 +156,36 @@ function zeigeErklaerung(id, bild, svg, ziel) {
   knoepfe.append(schalter, baueKnopf("Selbst suchen", "knopf", () => starteSuche(id, bild, svg, ziel)));
 
   const schritte = document.createElement("details");
-  schritte.append(baueElement("summary", "", "Systematik: " + BILDARTEN[eintrag.art].name), baueListe("ol", BILDARTEN[eintrag.art].schritte));
+  schritte.append(baueElement("summary", "", "Systematik: " + art.name), baueListe("ol", art.schritte));
 
   const histologisch = Boolean(eintrag.gewebe);
-  ziel.append(baueElement("h3", "", histologisch ? "Präparat und Färbung" : "Technik und Schnittebene"), baueElement("p", "", eintrag.ort), schritte);
-  // Histologie: erst beweisen, welches Gewebe es ist, dann beurteilen
-  if (histologisch) ziel.append(baueElement("h3", "", "Gewebezuordnung"), baueListe("ol", eintrag.gewebe));
+  const hatBefund = eintrag.marken.some(m => m.krank) || eintrag.art === "laborwerte";
+  const ausstrich = eintrag.art === "ausstrich";
+  const technik = art.technik ? art.technik : ausstrich ? "Material und Färbung" : histologisch ? "Präparat und Färbung" : eintrag.art === "ekg" ? "Ableitungen und Technik" : "Technik und Schnittebene";
+  ziel.append(baueElement("h3", "", technik), baueElement("p", "", eintrag.ort), schritte);
+  // Erst beweisen, welches Gewebe oder welche Zelle es ist, dann beurteilen
+  if (histologisch) ziel.append(baueElement("h3", "", art.gewebe ?? (ausstrich ? "Zellzuordnung" : "Gewebezuordnung")), baueListe("ol", eintrag.gewebe));
 
-  ziel.append(baueElement("h3", "", "Befund im Bild"), knoepfe, baueMarkenListe(eintrag.marken, svg));
+  // Laborkonstellationen haben kein Bild und damit keine Marken
+  if (eintrag.marken.length) ziel.append(baueElement("h3", "", "Befund im Bild"), knoepfe, baueMarkenListe(eintrag.marken, svg, art.orientierung));
 
-  if (eintrag.atypien) ziel.append(baueElement("h3", "", "Architektur und Zytologie"), baueListe("ul", eintrag.atypien));
-  if (eintrag.kriterien) ziel.append(baueElement("h3", "", eintrag.marken.some(m => m.krank) ? "Diagnosekriterien" : "Differenzialdiagnostische Abgrenzung"), baueListe("ul", eintrag.kriterien));
+  if (eintrag.atypien) ziel.append(baueElement("h3", "", ausstrich ? "Zytomorphologie" : "Architektur und Zytologie"), baueListe("ul", eintrag.atypien));
+  if (eintrag.kriterien) ziel.append(baueElement("h3", "", art.kriterien ?? (hatBefund ? "Diagnosekriterien" : "Differenzialdiagnostische Abgrenzung")), baueListe("ul", eintrag.kriterien));
   if (eintrag.schluss) ziel.append(baueElement("h3", "", "Schlussfolgerung"), baueElement("p", "", eintrag.schluss));
-  ziel.append(baueElement("p", "leise", "Bildbefund nach Lehrbuchwissen, Marken nach Augenmaß gesetzt."));
+  ziel.append(baueElement("p", "leise", eintrag.marken.length
+    ? "Bildbefund nach Lehrbuchwissen, Marken nach Augenmaß gesetzt, Umrisse automatisch berechnet."
+    : "Interpretation nach Lehrbuchwissen."));
 
-  if (!eintrag.marken.some(m => m.krank)) return;   // ist selbst ein Normalbefund
-  ziel.append(baueElement("h3", "", "Normalbefund"), baueElement("p", "", eintrag.normal));
-  for (const id of eintrag.normalbild ?? []) ziel.append(baueNormalbild(id));
-  if (!eintrag.normalbild && eintrag.art !== "makro") {
-    ziel.append(baueElement("p", "leise", histologisch
-      ? "Kein freies Normalbild mit gleicher Färbung vorhanden."
-      : "Kein freies Normalbild mit gleicher Modalität, Schnittebene und Kontrastmittelgabe vorhanden."));
-  }
+  // Implantate im Röntgenbild sind nicht krank, brauchen aber den Vergleich ohne Implantat
+  const vergleich = eintrag.normalbild ?? eintrag.naeherung ?? [];
+  if (!hatBefund && !vergleich.length) return;       // ist selbst ein Normalbefund
+  if (art.ohneNormal && !vergleich.length) return;   // Pflanze, Gerät, Erreger: hier gibt es keinen
+  ziel.append(baueElement("h3", "", "Normalbefund"));
+  const normal = eintrag.normal ?? art.normal;
+  if (normal) ziel.append(baueElement("p", "", normal));
+  // Kein genau passendes Normalbild: das ähnlichste zeigen und sagen, worin es abweicht
+  if (eintrag.naeherung) ziel.append(baueElement("p", "leise", "Vergleichsbild nur grob passend. " + eintrag.hinweis));
+  for (const bildId of vergleich) ziel.append(baueNormalbild(bildId, Boolean(eintrag.naeherung)));
 }
 
 // Macht aus einem Array von Texten eine Liste. art ist "ol" (nummeriert) oder "ul" (Punkte).
@@ -169,10 +205,10 @@ function schliesseErklaerung(bild, svg, ziel) {
 }
 
 // Gesundes Vergleichsbild zum Aufklappen, mit eigenen Marken
-function baueNormalbild(id) {
+function baueNormalbild(id, naeherung) {
   const kasten = document.createElement("details");
   const titel = MARKEN[id]?.ort.split(". ")[0] ?? "";
-  kasten.append(baueElement("summary", "", "Vergleichsbild: " + titel));
+  kasten.append(baueElement("summary", "", (naeherung ? "Ungefähres Vergleichsbild: " : "Vergleichsbild: ") + titel));
   // Erst beim Aufklappen laden, vorher hätte das Bild keine Größe
   kasten.addEventListener("toggle", () => {
     if (!kasten.open || kasten.children.length > 1) return;
@@ -187,7 +223,7 @@ function baueNormalbild(id) {
     bild.src = "bilder/" + id + ".jpg";
     rahmen.append(bild, svg);
     kasten.append(rahmen, baueMarkenListe(MARKEN[id].marken, svg), baueElement("p", "leise", bildnachweis(id)));
-    zeichneMarken(bild, svg, MARKEN[id].marken);
+    zeichneMarken(id, bild, svg, MARKEN[id].marken);
   });
   return kasten;
 }
@@ -232,7 +268,7 @@ function starteSuche(id, bild, svg, ziel) {
     naechste.hidden = true;
     zeigen.hidden = false;
     buehne.onclick = ereignis => {
-      const gefunden = liegtDrin(klickInProzent(ereignis, bild), aufgaben[nummer]);
+      const gefunden = liegtDrin(klickInProzent(ereignis, bild), aufgaben[nummer], umrissVon(id, aufgaben[nummer]));
       loese(gefunden, gefunden ? "Richtig." : "Nicht ganz, es ist hier.");
     };
   }
@@ -240,7 +276,7 @@ function starteSuche(id, bild, svg, ziel) {
   function loese(gefunden, text) {
     buehne.onclick = null;
     if (gefunden) treffer += 1;
-    zeichneMarken(bild, svg, [aufgaben[nummer]]);
+    zeichneMarken(id, bild, svg, [aufgaben[nummer]]);
     urteil.className = gefunden ? "richtig" : "falsch";
     urteil.textContent = text + " " + aufgaben[nummer].text;
     naechste.hidden = false;
@@ -263,8 +299,16 @@ function klickInProzent(ereignis, bild) {
   };
 }
 
-// Liegt der Punkt in der Ellipse? Kleine Ellipsen bekommen etwas Spielraum.
-function liegtDrin(punkt, marke) {
+// Trifft der Klick die Marke? Mit Umriss zählt die Fläche selbst und ein Streifen drumherum,
+// ohne Umriss die Ellipse. Path2D versteht dieselbe Schreibweise wie <path d="…">.
+const messstift = document.createElement("canvas").getContext("2d");
+messstift.lineWidth = 50;   // Spielraum: 25 Tausendstel des Bildes auf jeder Seite
+
+function liegtDrin(punkt, marke, umriss) {
+  if (umriss) {
+    const pfad = new Path2D(umriss);
+    return messstift.isPointInPath(pfad, punkt.x * 10, punkt.y * 10) || messstift.isPointInStroke(pfad, punkt.x * 10, punkt.y * 10);
+  }
   const rx = Math.max(marke.rx * 1.15, 4), ry = Math.max(marke.ry * 1.15, 4);
   return ((punkt.x - marke.x) / rx) ** 2 + ((punkt.y - marke.y) / ry) ** 2 <= 1;
 }

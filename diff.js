@@ -124,7 +124,8 @@ function zerlege(eintrag) {
 // Kurze Kürzel wie „ct“ müssen als ganzes Wort vorkommen, sonst steckt es auch in „Lactat“.
 function kommtVor(wort, text) {
   const klein = text.toLowerCase();
-  if (wort.length > 4) return klein.includes(wort);
+  // Lange Wörter: enthalten oder mit Tippfehler, „Echokardiografie“ und „Echokardiographie“
+  if (wort.length > 4) return klein.includes(wort) || (wort.length >= 6 && findetStamm(wort, text));
   return (" " + klein.replace(/[^a-z0-9äöüßç]+/g, " ") + " ").includes(" " + wort.replace(/[^a-z0-9äöüßç]+/g, " ") + " ");
 }
 
@@ -183,13 +184,17 @@ function loeseAuf() {
   $("l-merke").textContent = serie.merke;
   dreier($("l-bilder"), f => f.loesung);
   $("l-hinweis").textContent = allein()
-    ? "Hake ab, was du sinngemäß hattest. Erkannte Stichwörter sind schon angehakt. Bei Differentialdiagnosen und Therapie reichen drei Haken für alle Punkte, bei den Tests vier."
+    ? "Bei den Befunden zählt der Name des Phänomens oder eine kurze fachliche Beschreibung. Erkanntes ist schon angehakt, den Rest hakst du selbst ab. Bei Differentialdiagnosen und Therapie reichen drei Haken für alle Punkte, bei den Tests vier."
     : "";
 
   const pruefe = (liste, id) => liste.map(zerlege).map(({ text, worte }) => ({ text, an: worte.some(w => kommtVor(w, $(id).value)) }));
   $("l-abschnitte").replaceChildren(
     abschnitt("befunde", "Befunde", texte.map((t, i) => "Bild " + (i + 1) + ": " + (t || "nichts notiert")).join("\n"),
-      serie.bilder.map((id, i) => ({ text: "Bild " + (i + 1) + ": " + fallZu(id).befund.join(". ") + ".", an: false }))),
+      serie.bilder.map((id, i) => {
+        const erkannt = pruefeBefund(id, texte[i]);
+        const text = "Bild " + (i + 1) + ": " + (BEFUNDE[id]?.name[0] ?? fallZu(id).loesung) + ". " + fallZu(id).befund.join(". ") + ".";
+        return { text: text + (allein() && erkannt ? " (" + erkannt + ")" : ""), an: erkannt !== "" };
+      })),
     abschnitt("dd", "Differentialdiagnosen", $("b-dd").value.trim(), pruefe(serie.dd, "b-dd")),
     abschnitt("tests", "Tests", $("b-tests").value.trim(), pruefe(serie.tests, "b-tests")),
     abschnitt("therapie", "Therapie", $("b-therapie").value.trim(), pruefe(serie.therapie, "b-therapie")),

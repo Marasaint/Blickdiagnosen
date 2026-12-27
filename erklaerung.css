@@ -4,15 +4,18 @@
    ============================================================ */
 .overlay { position: absolute; pointer-events: none; }
 .buehne .overlay { inset: 12px; width: calc(100% - 24px); height: calc(100% - 24px); }
-.marke ellipse { fill: none; vector-effect: non-scaling-stroke; }
-.marke .schatten { stroke: rgb(0 0 0 / .65); stroke-width: 5px; }
-.marke .linie { stroke: #4cc9ff; stroke-width: 2.5px; }
-.marke.krank .linie { stroke: #ff5c8a; stroke-dasharray: 9 5; }
-.marke circle { fill: #4cc9ff; }
-.marke.krank circle { fill: #ff5c8a; }
+.marke { --farbe: #4cc9ff; }
+.marke.krank { --farbe: #ff3d7f; }
+/* Halbdurchsichtige Fläche über der Struktur, dazu ein feiner Rand */
+.flaeche:not(.weich) {
+  fill: var(--farbe); fill-opacity: .32;
+  stroke: var(--farbe); stroke-width: 1.5px; stroke-linejoin: round; vector-effect: non-scaling-stroke;
+}
+/* .weich: diffuser Befund ohne scharfe Grenze. Die Farbe kommt aus den Verläufen in blick.html. */
+.marke circle { fill: var(--farbe); stroke: #0b0d20; stroke-width: 1.5px; vector-effect: non-scaling-stroke; }
 .marke text { fill: #0b0d20; font-weight: 800; text-anchor: middle; dominant-baseline: central; }
 .marke { transition: opacity .15s; }
-.marke.blass { opacity: .12; }
+.marke.blass { opacity: 0; }
 
 .erklaerung h4 { margin: 16px 0 4px; font-size: 15px; }
 .markenknopf {
@@ -24,7 +27,7 @@
 .markenknopf[aria-pressed="true"] { background: var(--flaeche); }
 .markenknopf b { display: block; }
 .nummer { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: #4cc9ff; color: #0b0d20; font-weight: 800; font-size: 15px; }
-.krank .nummer { background: #ff5c8a; }
+.krank .nummer { background: #ff3d7f; }
 .erklaerung details { margin: 8px 0 16px; }
 .erklaerung summary { padding: 10px 0; font-weight: 600; cursor: pointer; }
 .erklaerung ol, .erklaerung ul { margin: 0 0 12px; padding-left: 22px; }

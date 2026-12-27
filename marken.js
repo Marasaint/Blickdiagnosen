@@ -1,5 +1,5 @@
 // ============================================================
-//  marken.js  –  radiologische und histologische Bildbefunde
+//  marken.js  –  Bildbefunde mit Marken
 // ============================================================
 //
 //  Jede Marke ist eine Ellipse auf dem Bild:
@@ -8,11 +8,13 @@
 //     krank   true = pathologischer Befund, sonst Normalstruktur
 //
 //  ort        Modalität, Ebene, Schnitthöhe oder Präparat und Färbung
-//  normal     zu erwartender Normalbefund
+//  normal     zu erwartender Normalbefund. Fehlt er, gilt der aus BILDARTEN.
 //  normalbild Liste mit ids von Vergleichsbildern. Nur Bilder mit gleicher
 //             Modalität, Ebene und Kontrastmittelgabe.
+//  naeherung  ersatzweise ids von Bildern, die nur grob passen.
+//  hinweis    gehört zu naeherung: worin sich das Bild unterscheidet.
 //
-//  Nur bei Histologie:
+//  Nur bei Histologie und Ausstrich:
 //  gewebe     Schritte, die das Gewebe beweisen
 //  atypien    Architektur und Zytologie
 //  kriterien  Diagnosekriterien, bei Normalgewebe die Abgrenzung
@@ -104,13 +106,176 @@ const BILDARTEN = {
     "Zytologie beurteilen: Kern-Plasma-Relation, Pleomorphie, Hyperchromasie, Nukleolen, Mitosen, Nekrosen.",
     "Diagnosekriterien abgleichen, Differenzialdiagnosen durch Sonderfärbung oder Immunhistochemie abgrenzen.",
   ] },
+  sono: { name: "Sonographie", schritte: [
+    "Schallkopf, Schnittebene, Modus: B-Bild, M-Mode, Farbdoppler. Orientierung am Bildrand prüfen.",
+    "Organ identifizieren und in zwei Ebenen vollständig durchmustern.",
+    "Echogenität: echofrei (Flüssigkeit), echoarm, isoechogen, echoreich (Fett, Gas, Kalk).",
+    "Artefakte nutzen: dorsaler Schallschatten bei Kalk und Gas, dorsale Schallverstärkung hinter Flüssigkeit.",
+    "Läsion: Größe, Form, Randbegrenzung, Binnenstruktur, Vaskularisation.",
+    "Dynamik: Lageverschieblichkeit, Komprimierbarkeit, Druckschmerz unter dem Schallkopf.",
+  ] },
+  ekg: { name: "EKG", schritte: [
+    "Technik: Papiergeschwindigkeit (25 oder 50 mm/s), Eichung 10 mm/mV, Ableitungen.",
+    "Frequenz und Rhythmus: RR-Abstände regelmäßig? P-Welle vor jedem QRS, QRS nach jeder P-Welle?",
+    "Lagetyp aus I, II und aVL.",
+    "Zeiten: PQ 120 bis 200 ms, QRS unter 120 ms, QTc bis 450 ms (Mann) oder 460 ms (Frau).",
+    "QRS-Morphologie: R-Progression, Q-Zacken, Schenkelblock, Voltage.",
+    "ST-Strecke und T-Welle: Hebung oder Senkung, Territorium, reziproke Veränderungen.",
+    "Mit Vor-EKG und Klinik vergleichen.",
+  ] },
+  ausstrich: { name: "Zytologischer Ausstrich", schritte: [
+    "Material und Färbung: Blut oder Knochenmark; Romanowsky, Eisen, Supravital.",
+    "Übersicht: Zelldichte, Verteilung, Aggregate am Rand und in der Fahne.",
+    "Erythrozyten: Größe, Form, Hämoglobingehalt, Einschlüsse, kernhaltige Vorstufen.",
+    "Leukozyten: Reihe und Reifestufe, Kern-Plasma-Relation, Chromatin, Nukleolen, Granula.",
+    "Thrombozyten: Zahl, Größe, Aggregate.",
+    "Ergänzen: Blutbild, Durchflusszytometrie, Zytogenetik, Molekulargenetik.",
+  ] },
   makro: { name: "Makropathologie", schritte: [
     "Organ anhand von Form, Kapsel und Schnittfläche bestimmen.",
     "Läsion: Größe, Zahl, Begrenzung, Kapsel, Beziehung zum Organrand.",
     "Schnittfläche: Farbe, Konsistenz, Nekrose, Einblutung, Zysten, Verkalkung.",
     "Restparenchym beurteilen.",
   ] },
+  // Ab hier Bildarten ohne Schnittebene. Zusätzliche Angaben:
+  //    technik     andere Überschrift über der ersten Zeile
+  //    orientierung andere Überschrift über den blauen Marken
+  //    kriterien   andere Überschrift über den Kriterien
+  //    normal      Normalbefund, falls beim Bild selbst keiner steht
+  //    ohneNormal  kein Abschnitt „Normalbefund“, weil es keinen gibt
+  haut: { name: "Dermatologischer Befund", technik: "Lokalisation und Aufnahme",
+    normal: "Haut mit gleichmäßigem Kolorit, erhaltener Hautfelderung, regelrechten Adnexen, ohne Effloreszenzen.", schritte: [
+    "Lokalisation und Verteilungsmuster: symmetrisch, segmental, lichtexponiert, intertriginös, akral, palmoplantar.",
+    "Primäreffloreszenz: Macula, Papel, Plaque, Nodus, Vesikel, Bulla, Pustel, Urtica.",
+    "Sekundäreffloreszenz: Squama, Crusta, Erosion, Exkoriation, Rhagade, Ulkus, Cicatrix, Atrophie.",
+    "Anordnung: einzeln, gruppiert, herpetiform, linear, anulär, retikulär, konfluierend.",
+    "Begrenzung, Kolorit, Oberfläche. Diaskopie: wegdrückbar oder nicht.",
+    "Palpation: Konsistenz, Infiltration, Temperatur, Druckschmerz. Schleimhäute, Nägel und Haare mituntersuchen.",
+    "Ergänzen: Dermatoskopie, Wood-Licht, KOH-Präparat, Abstrich, Biopsie mit Immunfluoreszenz.",
+  ] },
+  auge: { name: "Vorderer Augenabschnitt", technik: "Aufnahme und Technik",
+    normal: "Lider regelrecht, Bindehaut blass, Hornhaut klar und glatt, Vorderkammer tief und optisch leer, Iris reizlos, Pupille rund und isokor, Linse klar.", schritte: [
+    "Von außen nach innen: Lider, Wimpern, Tränenwege, Bindehaut, Sklera.",
+    "Injektion: konjunktival (peripher, hellrot), ziliar (limbusnah, livide) oder gemischt.",
+    "Hornhaut: Transparenz, Epithel mit Fluoreszein, Präzipitate, Sensibilität.",
+    "Vorderkammer: Tiefe, Zellen und Tyndall, Hypopyon, Hyphäma.",
+    "Iris und Pupille: Form, Farbe, Synechien, Lichtreaktion direkt, konsensuell, Wechselbelichtung.",
+    "Linse: Transparenz und Lage. Dazu Visus, Augeninnendruck, Motilität und Gesichtsfeld.",
+  ] },
+  fundus: { name: "Fundus", technik: "Aufnahme und Technik",
+    normal: "Papille vital und randscharf, Exkavation bis 0,5, AV-Quotient etwa 2:3, Makula mit Foveolarreflex, Netzhaut allseits anliegend.", schritte: [
+    "Papille: Rand, Prominenz, Farbe, Exkavation. Sie liegt nasal der Makula, das bestimmt die Seite.",
+    "Gefäße: Kaliber, AV-Quotient, Kreuzungszeichen, Tortuositas, Neovaskularisation.",
+    "Makula: Foveolarreflex, Ödem, Drusen, harte Exsudate, Blutung.",
+    "Periphere Netzhaut in vier Quadranten: Blutungen, Cotton-Wool-Herde, Pigment, Foramen, Ablatio.",
+    "Ergänzen: OCT, Fluoreszenzangiographie, Sonographie bei fehlendem Einblick.",
+  ] },
+  oct: { name: "Optische Kohärenztomographie", technik: "Aufnahme und Technik",
+    normal: "Regelrechte Foveagrube, durchgehende Schichten, ellipsoide Zone und Pigmentepithel kontinuierlich, keine intra- oder subretinale Flüssigkeit.", schritte: [
+    "Glaskörpergrenzfläche: Traktion, epiretinale Membran.",
+    "Foveakontur und zentrale Netzhautdicke.",
+    "Innere und äußere Netzhautschichten: Kontinuität, intraretinale Zysten.",
+    "Subretinaler Raum: Flüssigkeit, hyperreflektives Material.",
+    "Pigmentepithel und Choroidea: Drusen, Abhebung, Atrophie.",
+  ] },
+  mund: { name: "Mundhöhle, Rachen, Nase und Ohr", technik: "Lokalisation und Aufnahme",
+    normal: "Mundschleimhaut rosig, feucht, ohne Beläge, Tonsillen reizlos, Gingiva blassrosa und fest anliegend. Trommelfell perlgrau mit Lichtreflex, Nasenschleimhaut feucht und glatt.", schritte: [
+    "Ort: Lippe, Wangenschleimhaut, Zunge, Mundboden, Gaumen, Tonsillen, Gingiva, Zähne, Trommelfell, Nase.",
+    "Farbe und Belag: abwischbar oder festhaftend.",
+    "Ulzeration: Tiefe, Rand, Induration, Dauer. Über drei Wochen persistierend: Biopsie.",
+    "Symmetrie: Tonsillen, Gaumenbogen, Uvula, Zungenmotorik.",
+    "Bimanuelle Palpation von Mundboden und Speicheldrüsen, zervikale Lymphknoten.",
+  ] },
+  klinik: { name: "Klinischer Befund", technik: "Region und Aufnahme",
+    normal: "Seitengleiche Kontur, regelrechte Achsen und Trophik, freie Beweglichkeit, unauffälliges Hautkolorit.", schritte: [
+    "Inspektion im Seitenvergleich: Kontur, Achse, Schwellung, Atrophie, Hautkolorit.",
+    "Palpation: Konsistenz, Verschieblichkeit, Fluktuation, Temperatur, Druckschmerz.",
+    "Funktion: aktive und passive Beweglichkeit, Kraft, Provokationstests.",
+    "Durchblutung, Motorik und Sensibilität distal.",
+    "Allgemeinbefund und passende Organsysteme gezielt mituntersuchen.",
+  ] },
+  endo: { name: "Endoskopie und Breischluck", technik: "Verfahren und Höhe",
+    normal: "Mukosa glatt, rosig und glänzend, Gefäßzeichnung erhalten, Lumen frei entfaltbar, keine Ulzeration oder Raumforderung.", schritte: [
+    "Verfahren und Höhe: Abstand von der Zahnreihe oder vom Anus, anatomische Landmarken.",
+    "Lumen: Weite, Entfaltbarkeit, Peristaltik, Stenose.",
+    "Mukosa: Farbe, Gefäßzeichnung, Granulierung, Vulnerabilität, Beläge.",
+    "Läsion: Größe, Form nach Paris, Oberfläche nach Kudo oder NICE, Ulkus nach Forrest.",
+    "Verteilung: kontinuierlich oder segmental. Biopsien und Intervention.",
+  ] },
+  nuklear: { name: "Nuklearmedizin", technik: "Tracer und Aufnahme",
+    normal: "Anreicherung nur in den physiologischen Organen des Tracers, symmetrisch, ohne fokale Mehr- oder Minderbelegung.", schritte: [
+    "Tracer, Aktivität, Zeitpunkt der Aufnahme, planar oder SPECT/CT, PET/CT.",
+    "Physiologische Verteilung benennen: Organe der Aufnahme und der Ausscheidung.",
+    "Mehr- oder Minderbelegung: fokal, multifokal, segmental, diffus.",
+    "Symmetrie und Lagekonstanz in Folgeaufnahmen.",
+    "Morphologisches Korrelat in CT oder MRT suchen.",
+  ] },
+  mikro: { name: "Erregerdiagnostik", technik: "Material und Verfahren", orientierung: "Hintergrund und Vergleich", ohneNormal: true, schritte: [
+    "Material und Verfahren: Nativpräparat, Gram, Ziehl-Neelsen, Tusche, Kultur, Elektronenmikroskopie.",
+    "Größe: Virus 20 bis 300 nm, Bakterium 0,5 bis 5 µm, Hefe 4 bis 15 µm, Protozoon 5 bis 50 µm, Wurmei 25 bis 180 µm.",
+    "Form und Lagerung: Kokken in Haufen, Ketten oder Paaren, Stäbchen, Spirochäten, Hyphen.",
+    "Färbeverhalten: grampositiv, gramnegativ, säurefest.",
+    "Artmerkmal: Kapsel, Spore, Geißel, Kinetoplast, Deckel, Stachel, Sprossung.",
+    "Sichern: Kultur, Antigen, PCR, Serologie. Morphologie allein bestimmt selten die Art.",
+  ] },
+  parasit: { name: "Parasitologie", technik: "Präparat", orientierung: "Weitere Strukturen", kriterien: "Bestimmungsmerkmale und Klinik", ohneNormal: true, schritte: [
+    "Klasse: Nematoden (rund), Zestoden (gegliedert), Trematoden (blattförmig), Arthropoden.",
+    "Größe und Stadium: Ei, Larve, Nymphe, adultes Tier.",
+    "Vorderende: Saugnäpfe, Haken, Mundöffnung.",
+    "Segmentierung, Beinpaare, Genitalorgane.",
+    "Infektionsweg und Wirtswechsel, daraus Prophylaxe und Therapie ableiten.",
+  ] },
+  labor: { name: "Labordiagnostik", technik: "Material und Verfahren", orientierung: "Vergleich und Normalstrukturen", ohneNormal: true, schritte: [
+    "Material, Entnahme und Lagerung prüfen: Präanalytik ist die häufigste Fehlerquelle.",
+    "Makroskopie: Farbe, Trübung, Schichtung.",
+    "Mikroskopie: Form, Winkel und Lichtbrechung von Kristallen, Zellen, Zylinder.",
+    "Polarisation mit Kompensator: Stärke und Vorzeichen der Doppelbrechung.",
+    "Quantitative Bestätigung und klinischer Zusammenhang.",
+  ] },
+  laborwerte: { name: "Laborkonstellation", technik: "Material", gewebe: "Interpretation Schritt für Schritt", ohneNormal: true, schritte: [
+    "Leitbefund bestimmen: der am stärksten abweichende Wert.",
+    "Regelkreis betrachten: Passt das Steuerhormon zum Zielwert?",
+    "Quotienten und Lücken berechnen: Anionenlücke, Osmolalität, Clearance.",
+    "Kompensation oder Zweitstörung prüfen.",
+    "Störfaktoren ausschließen: Hämolyse, Medikamente, Entnahmezeit.",
+  ] },
+  karyo: { name: "Karyogramm", technik: "Material und Verfahren", orientierung: "Orientierung im Karyogramm",
+    normal: "46 Chromosomen, 22 Autosomenpaare und zwei Gonosomen, regelrechtes Bandenmuster.", schritte: [
+    "Chromosomenzahl.",
+    "Paare 1 bis 22 nach Größe und Zentromerlage durchgehen.",
+    "Gonosomen bestimmen.",
+    "Bandenmuster im Paarvergleich: Deletion, Duplikation, Inversion, Translokation.",
+    "Mosaik: mehrere Metaphasen auswerten. Formel nach ISCN.",
+  ] },
+  formel: { name: "Strukturformel", technik: "Darstellung", orientierung: "Funktionelle Gruppen", kriterien: "Pharmakologie und Abgrenzung", ohneNormal: true, schritte: [
+    "Grundgerüst: Benzolring, Indol, Steran, Beta-Laktam, Purin.",
+    "Funktionelle Gruppen: Carboxy-, Hydroxy-, Amino-, Ester-, Amidgruppe.",
+    "Stellung der Substituenten: ortho, meta, para oder Nummer im Ring.",
+    "Eigenschaften ableiten: Säure oder Base, Lipophilie, Metabolismus.",
+  ] },
+  natur: { name: "Giftige Pflanzen, Pilze und Tiere", technik: "Familie und Vorkommen", orientierung: "Bestimmungsmerkmale", kriterien: "Toxikologie", ohneNormal: true, schritte: [
+    "Pflanze: Blattstellung und -form, Blüte, Frucht, Stängel, Standort, Jahreszeit.",
+    "Pilz: Hut, Lamellen oder Röhren, Ring, Stielbasis mit Volva, Geruch, Substrat. Reste asservieren.",
+    "Tier: Körperbau, Zeichnung, Region, Exposition.",
+    "Latenz bis zum Symptombeginn: über sechs Stunden nach Pilzmahlzeit ist ein Warnzeichen.",
+    "Toxidrom bestimmen: anticholinerg, cholinerg, sympathomimetisch, opioid, kardiotoxisch.",
+    "Vitalfunktionen sichern, Giftinformationszentrum anrufen, Dekontamination, Antidot prüfen.",
+  ] },
+  geraet: { name: "Medizinprodukte und Instrumente", technik: "Art des Produkts", orientierung: "Bauteile und Erkennungsmerkmale", kriterien: "Anwendung, Indikation und Risiken", ohneNormal: true, schritte: [
+    "Zugangsweg: extern, oral, nasal, intravasal, implantiert.",
+    "Bauteile benennen: Konnektor, Cuff, Elektrode, Griff, Skala.",
+    "Funktion aus den Bauteilen ableiten.",
+    "Indikation, Kontraindikation, Lagekontrolle.",
+    "Typische Komplikationen und Notfallmaßnahme.",
+  ] },
+  geschichte: { name: "Medizingeschichte", technik: "Bildquelle", orientierung: "Hinweise im Bild", kriterien: "Leistung und Eponyme", ohneNormal: true, schritte: [
+    "Bildtechnik und Kleidung datieren: Stich, Gemälde, Fotografie.",
+    "Attribute suchen: Instrument, Laborgerät, Uniform, Tier.",
+    "Fachgebiet und Land eingrenzen.",
+    "Leistung mit Jahreszahl und heutiger Bedeutung verbinden.",
+  ] },
 };
+
 
 const MARKEN = {
   "normal-thorax": {
@@ -657,6 +822,13 @@ const MARKEN = {
     art: "thorax", normalbild: ["normal-thorax"],
     ort: "Röntgen-Thorax p.-a.",
     normal: "Lungengefäßzeichnung bis zur Pleura parietalis verfolgbar, Pleura visceralis nicht abgrenzbar.",
+    kriterien: [
+      "Darstellung der Pleura visceralis als haarfeine Linie, konvex zur Thoraxwand.",
+      "Lateral davon fehlende Gefäßzeichnung.",
+      "Ausmaß: Abstand zwischen Pleura visceralis und Thoraxwand auf Hilushöhe, ab 2 cm großer Pneumothorax. Für die Therapie zählen vor allem die Beschwerden.",
+      "Spannungszeichen aktiv suchen: kontralaterale Mediastinalverlagerung, Zwerchfelltiefstand.",
+    ],
+    schluss: "Pleuralinie und fehlende Gefäßzeichnung lateral davon beweisen den Pneumothorax. Eine Hautfalte überschreitet die Thoraxwand und zeigt lateral Gefäße, eine Bulla ist konkav zur Thoraxwand begrenzt.",
     marken: [
       { x: 8, y: 60, rx: 7, ry: 27, krank: true, name: "Pleuraler Luftmantel rechts", text: "Hypertransparenz ohne Gefäßzeichnung lateral der Pleura visceralis." },
       { x: 18.5, y: 65, rx: 2.5, ry: 16, krank: true, name: "Pleura visceralis", text: "Abgehobene, haarfeine Pleuralinie. Beweisend." },
@@ -668,6 +840,12 @@ const MARKEN = {
     art: "thorax", normalbild: ["normal-thorax"],
     ort: "Röntgen-Thorax a.-p. im Liegen, Fremdmaterial überlagernd.",
     normal: "Trachea und Mediastinum mittelständig, Zwerchfellhochstand rechts höchstens gering.",
+    kriterien: [
+      "Klinische Diagnose: Hypotonie, Tachykardie, einseitig fehlendes Atemgeräusch, gestaute Halsvenen, steigender Beatmungsdruck.",
+      "Röntgen: Hypertransparenz mit kontralateraler Mediastinalverlagerung.",
+      "Zwerchfelltiefstand, erweiterte Interkostalräume.",
+    ],
+    schluss: "Mediastinalshift und Zwerchfelltiefstand belegen den Überdruck. Bei Instabilität sofort entlasten, nicht auf das Röntgenbild warten.",
     marken: [
       { x: 68, y: 62, rx: 11, ry: 18, krank: true, name: "Pneumothorax links", text: "Hypertransparenter Hemithorax ohne Gefäßzeichnung." },
       { x: 45, y: 42, rx: 6, ry: 26, krank: true, name: "Mediastinalverlagerung nach rechts", text: "Kontralateral, Zeichen des Überdrucks." },
@@ -679,6 +857,13 @@ const MARKEN = {
     art: "thorax", normalbild: ["normal-thorax"],
     ort: "Röntgen-Thorax p.-a. im Stehen.",
     normal: "Recessus costodiaphragmatici spitzwinklig, Zwerchfellkontur scharf.",
+    kriterien: [
+      "Verschattung des Randwinkels ab etwa 200 ml im Stehen p.-a., seitlich ab etwa 50 ml.",
+      "Meniskusförmige, nach lateral ansteigende Begrenzung.",
+      "Große Ergüsse verlagern das Mediastinum nach kontralateral.",
+      "Light-Kriterien am Punktat: Exsudat bei Protein-Quotient über 0,5, LDH-Quotient über 0,6 oder LDH über zwei Drittel der oberen Serumnorm.",
+    ],
+    schluss: "Basale homogene Verschattung mit Meniskus: Pleuraerguss. Die Atelektase zieht das Mediastinum zu sich, der Erguss schiebt es weg.",
     marken: [
       { x: 70, y: 66, rx: 19, ry: 20, krank: true, name: "Pleuraerguss links", text: "Homogene basale Verschattung, Herz- und Zwerchfellkontur aufgehoben." },
       { x: 80, y: 35, rx: 9, ry: 5, krank: true, name: "Ellis-Damoiseau-Linie", text: "Nach lateral ansteigender Meniskus." },
@@ -690,6 +875,13 @@ const MARKEN = {
     art: "thorax", normalbild: ["normal-thorax"],
     ort: "Röntgen-Thorax p.-a.",
     normal: "Seitengleiche Transparenz, Herz- und Zwerchfellkonturen scharf.",
+    kriterien: [
+      "Homogene Konsolidierung mit Begrenzung durch Lappenspalten.",
+      "Positives Pneumobronchogramm möglich.",
+      "Silhouettenzeichen: rechter Herzrand unscharf bei Mittellappen, Zwerchfell unscharf bei Unterlappen.",
+      "Klinisch: neues Infiltrat plus Fieber, Husten, Auswurf oder Auskultationsbefund.",
+    ],
+    schluss: "Fissural begrenzte Konsolidierung ohne Volumenminderung: Lobärpneumonie. Eine Atelektase verkleinert den Lappen und verlagert die Fissur.",
     marken: [
       { x: 20, y: 60, rx: 13, ry: 7, krank: true, name: "Konsolidierung rechtes Mittelfeld", text: "Homogene, flächige Transparenzminderung mit Lappenbegrenzung." },
       { x: 21, y: 53, rx: 11, ry: 2.5, krank: true, name: "Fissura horizontalis", text: "Scharfe kraniale Begrenzung, lobäres Verteilungsmuster." },
@@ -701,6 +893,13 @@ const MARKEN = {
     art: "thorax", normalbild: ["normal-thorax"],
     ort: "Röntgen-Thorax a.-p. im Sitzen (SITTING), Herzgröße projektionsbedingt überschätzt.",
     normal: "Hilusgefäße scharf begrenzt, Recessus frei.",
+    kriterien: [
+      "Stadien: Kranialisierung der Gefäße, interstitielles Ödem (Kerley-B-Linien, Peribronchial Cuffing), alveoläres Ödem.",
+      "Perihiläre, symmetrische Verteilung.",
+      "Kardiomegalie: Herz-Thorax-Quotient über 0,5, nur p.-a. verwertbar.",
+      "Pleuraergüsse, meist beidseits.",
+    ],
+    schluss: "Perihiläre Verschattung mit Erguss: hydrostatisches, kardiales Ödem. Beim ARDS liegen die Verschattungen eher peripher und dorsal, Ergüsse und Kardiomegalie fehlen meist.",
     marken: [
       { x: 67, y: 45, rx: 11, ry: 18, krank: true, name: "Perihiläre Transparenzminderung links", text: "Alveoläres Ödem, Schmetterlingsmuster." },
       { x: 22, y: 45, rx: 11, ry: 17, krank: true, name: "Perihiläre Transparenzminderung rechts", text: "Symmetrische Verteilung." },
@@ -712,6 +911,12 @@ const MARKEN = {
     art: "thorax", normalbild: ["normal-thorax"],
     ort: "Röntgen-Thorax im Stehen.",
     normal: "Leber liegt dem rechten Zwerchfell direkt an. Magenblase links physiologisch.",
+    kriterien: [
+      "Luftsichel zwischen Leber und rechtem Zwerchfell in Aufnahme im Stehen oder in Linksseitenlage.",
+      "Im Liegen: Rigler-Zeichen, Sichtbarkeit des Lig. falciforme.",
+      "Sensitivster Nachweis: CT.",
+    ],
+    schluss: "Subphrenische Luft ohne Haustrierung: Pneumoperitoneum. Beim Chilaiditi-Syndrom ist Kolon mit Haustren zwischen Leber und Zwerchfell gelegen. Nach Laparoskopie einige Tage physiologisch.",
     marken: [
       { x: 25, y: 66.5, rx: 11, ry: 3, krank: true, name: "Subphrenische Luftsichel rechts", text: "Freie intraperitoneale Luft, dringender Verdacht auf Hohlorganperforation." },
       { x: 25, y: 81, rx: 18, ry: 9, name: "Leber", text: "Homogener Weichteilschatten." },
@@ -723,6 +928,12 @@ const MARKEN = {
     art: "thorax", normalbild: ["normal-thorax"],
     ort: "Röntgen-Thorax a.-p. mit einseitig verschattetem Hemithorax.",
     normal: "Trachea mittelständig, Transparenz seitengleich.",
+    kriterien: [
+      "Direkt: verlagerte Fissur, verdichteter, verkleinerter Lappen.",
+      "Indirekt: ipsilaterale Verlagerung von Trachea, Hilus und Mediastinum, Zwerchfellhochstand, enge Interkostalräume.",
+      "Kompensatorische Überblähung der Gegenseite.",
+    ],
+    schluss: "Verschatteter Hemithorax mit Verlagerung zur kranken Seite: Totalatelektase. Bronchoskopie: Schleimpfropf, Tumor, Fremdkörper oder zu tiefer Tubus.",
     marken: [
       { x: 24, y: 60, rx: 16, ry: 30, krank: true, name: "Totalatelektase rechts", text: "Homogene Verschattung mit Volumenminderung." },
       { x: 38, y: 25, rx: 3.5, ry: 14, krank: true, name: "Trachea", text: "Nach ipsilateral verlagert. Abgrenzung zum Erguss: dort Verlagerung nach kontralateral." },
@@ -734,6 +945,13 @@ const MARKEN = {
     art: "thorax", normalbild: ["normal-thorax"],
     ort: "Röntgen-Thorax p.-a.",
     normal: "Lungenspitzen seitengleich transparent.",
+    kriterien: [
+      "Kaverne im apikalen oder posterioren Oberlappensegment oder apikalen Unterlappensegment.",
+      "Umgebende Infiltrate, bronchogene Streuung (Tree-in-bud im CT).",
+      "Kaverne ist ein Aktivitätszeichen mit hoher Erregerlast.",
+      "Sicherung: säurefeste Stäbchen, Kultur, PCR mit Resistenztestung.",
+    ],
+    schluss: "Oberfeldkaverne mit bronchogener Streuung: postprimäre Tuberkulose bis zum Beweis des Gegenteils, Isolierung. Ein Abszess liegt eher abhängig und zeigt einen Spiegel.",
     marken: [
       { x: 72, y: 18, rx: 8, ry: 10, krank: true, name: "Kaverne linkes Oberfeld", text: "Ringförmige Verdichtung mit zentraler Hypertransparenz, postprimäre Tuberkulose." },
       { x: 68, y: 50, rx: 10, ry: 15, krank: true, name: "Fleckig-streifige Infiltrate links", text: "Bronchogene Streuung." },
@@ -741,9 +959,17 @@ const MARKEN = {
     ],
   },
   "aortendissektion": {
-    art: "ctthorax",
+    art: "ctthorax", naeherung: ["normal-hrct-carina"],
+    hinweis: "Natives HR-CT im Lungenfenster. Lagebeziehungen von Aorta, Truncus pulmonalis und Vena cava superior sind vergleichbar, die Kontrastierung nicht.",
     ort: "CT-Angiographie Thorax, arterielle Phase, axial. Schnitthöhe Pulmonalarterienstamm.",
     normal: "Aorta ascendens rund, Durchmesser unter 40 mm, Lumen homogen kontrastiert.",
+    kriterien: [
+      "Intimamembran (Flap) mit Nachweis eines wahren und eines falschen Lumens.",
+      "Stanford A: Aorta ascendens beteiligt, unabhängig vom Entry. Stanford B: Ascendens frei.",
+      "Falsches Lumen: meist größer, geringere Kontrastierung in der arteriellen Phase, spitzwinkliger Rand zur Membran („beak sign“).",
+      "Komplikationen: Hämatoperikard, Koronarostien, supraaortale Äste, viszerale Malperfusion.",
+    ],
+    schluss: "Membran in der Aorta ascendens: Stanford A, herzchirurgischer Notfall. Pulsationsartefakte sind unscharf, auf die Aortenwurzel beschränkt und setzen sich über die Gefäßwand hinaus fort.",
     marken: [
       { x: 46, y: 34, rx: 8, ry: 7, krank: true, name: "Dissektionsmembran", text: "Lineare intraluminale Hypodensität, trennt wahres und falsches Lumen." },
       { x: 44, y: 24, rx: 11, ry: 11, krank: true, name: "Aorta ascendens", text: "Aneurysmatisch dilatiert. Beteiligung der Ascendens: Stanford A." },
@@ -753,9 +979,17 @@ const MARKEN = {
     ],
   },
   "lungenembolie": {
-    art: "ctthorax",
+    art: "ctthorax", naeherung: ["normal-hrct-carina"],
+    hinweis: "Natives HR-CT im Lungenfenster. Lagebeziehungen von Aorta, Truncus pulmonalis und Vena cava superior sind vergleichbar, die Kontrastierung nicht.",
     ort: "CT-Pulmonalisangiographie, axial. Schnitthöhe Pulmonalarterienbifurkation.",
     normal: "Truncus pulmonalis und Aa. pulmonales homogen kontrastiert.",
+    kriterien: [
+      "Intraluminaler Füllungsdefekt in mindestens einer Pulmonalarterie bei ausreichender Kontrastierung.",
+      "Akut: zentraler Defekt mit umspülendem Kontrastmittel („polo mint“) oder spitzer Winkel zur Gefäßwand.",
+      "Chronisch: wandständiger Defekt mit stumpfem Winkel, Webs, verkleinertes Gefäß.",
+      "Rechtsherzbelastung: Quotient RV/LV über 1,0, Septumdeviation.",
+    ],
+    schluss: "Der Thrombus reitet auf der Bifurkation, damit zentrale Lungenembolie. Risikostratifizierung nach Kreislauf, RV-Dysfunktion und Troponin.",
     marken: [
       { x: 55, y: 48.5, rx: 8.5, ry: 4.5, krank: true, name: "Reitender Thrombus", text: "Hypodenser Füllungsdefekt über der Bifurkation mit Ausdehnung in die A. pulmonalis sinistra." },
       { x: 51.5, y: 32, rx: 5.5, ry: 10, name: "Truncus pulmonalis", text: "Kräftige Kontrastierung, adäquates Bolustiming." },
@@ -768,6 +1002,12 @@ const MARKEN = {
     art: "thorax", normalbild: ["normal-thorax"],
     ort: "Röntgen-Thorax p.-a., Seitenmarkierung R korrekt rechts.",
     normal: "Lävokardie, Magenblase links, Leber rechts.",
+    kriterien: [
+      "Herzspitze, Magenblase und Aortenbogen rechts, Leber links.",
+      "Seitenmarkierung geprüft.",
+      "Isolierte Dextrokardie: Magenblase links, häufiger mit Herzfehlern assoziiert.",
+    ],
+    schluss: "Herz und Oberbauchorgane sind bei korrekter Markierung spiegelbildlich angelegt: Situs inversus totalis. Mit Bronchiektasen und Sinusitis: Kartagener-Syndrom.",
     marken: [
       { x: 8, y: 5, rx: 4, ry: 4, name: "Seitenmarkierung", text: "Schließt eine spiegelverkehrte Darstellung aus." },
       { x: 31, y: 64, rx: 10, ry: 10, krank: true, name: "Dextrokardie", text: "Herzspitze nach rechts gerichtet." },
@@ -779,6 +1019,12 @@ const MARKEN = {
     art: "thorax", normalbild: ["normal-thorax"],
     ort: "Röntgen-Thorax p.-a.",
     normal: "Kein noduläres Muster zwischen den Gefäßen.",
+    kriterien: [
+      "Unzählige Noduli von 1 bis 3 mm, gleich groß, zufällige Verteilung in allen Lungenabschnitten.",
+      "HR-CT: random pattern mit Beteiligung von Pleura und Fissuren.",
+      "Sicherung: Mikroskopie, Kultur und PCR aus respiratorischem Material, Biopsie mit verkäsenden Granulomen.",
+    ],
+    schluss: "Das diffuse, gleichförmige mikronoduläre Muster entspricht einer hämatogenen Streuung. Bei Silikose überwiegen die Oberfelder, bei Sarkoidose ist die Verteilung perilymphatisch.",
     marken: [
       { x: 27, y: 42, rx: 15, ry: 22, krank: true, name: "Mikronoduläres Muster rechts", text: "Diffuse, gleichmäßig verteilte Noduli von 1 bis 3 mm, hämatogene Dissemination." },
       { x: 80, y: 45, rx: 8, ry: 22, krank: true, name: "Mikronoduläres Muster links", text: "Seitengleiche Verteilung." },
@@ -787,9 +1033,16 @@ const MARKEN = {
     ],
   },
   "pancoast-tumor": {
-    art: "ctthorax",
+    art: "ctthorax", naeherung: ["normal-hrct-trachea"],
+    hinweis: "Natives HR-CT im Lungenfenster, Schnitt etwas kaudal der Lungenspitze.",
     ort: "CT Thorax mit i.v. Kontrastmittel, axial, Weichteilfenster. Schnitthöhe Lungenapex.",
     normal: "Lungenapices beidseits belüftet.",
+    kriterien: [
+      "Raumforderung im Sulcus superior mit Kontakt zur Thoraxwand.",
+      "Infiltration von Rippen, Wirbelkörper, Plexus brachialis, A. oder V. subclavia, Ganglion stellatum.",
+      "MRT für Plexus und Spinalkanal, transthorakale Biopsie.",
+    ],
+    schluss: "Weichteildichte Apexraumforderung mit breitem Wandkontakt: Pancoast-Tumor, meist nichtkleinzellig. Horner-Syndrom und Armschmerz ergeben sich aus der Lage.",
     marken: [
       { x: 32, y: 58, rx: 8, ry: 14, krank: true, name: "Apikale Raumforderung rechts", text: "Weichteildicht, lobulierte Kontur." },
       { x: 33, y: 74, rx: 8, ry: 4, krank: true, name: "Breitbasiger Kontakt zur dorsalen Thoraxwand", text: "Infiltration von Plexus brachialis und Ganglion stellatum möglich: Horner-Syndrom." },
@@ -802,6 +1055,13 @@ const MARKEN = {
     art: "thorax", normalbild: ["normal-thorax"],
     ort: "Röntgen-Thorax a.-p. im Liegen, Bettaufnahme (PORT), Fremdmaterial.",
     normal: "Seitengleich transparent, Konturen scharf.",
+    kriterien: [
+      "Akuter Beginn innerhalb einer Woche nach einem Auslöser.",
+      "Bilaterale Verschattungen, nicht durch Erguss, Atelektase oder Rundherde erklärt.",
+      "Ödem nicht durch Herzversagen oder Überwässerung erklärt.",
+      "Horovitz-Quotient bei PEEP ab 5 cmH2O: leicht bis 300, mittel bis 200, schwer bis 100 mmHg.",
+    ],
+    schluss: "Bilaterale diffuse Verschattung ohne Erguss passt zum ARDS. Das Bild ist nur eines von vier Kriterien, ohne Oxygenierung und Auslöser bleibt es ein Verdacht.",
     marken: [
       { x: 27, y: 45, rx: 13, ry: 24, krank: true, name: "Diffuse Transparenzminderung rechts", text: "Alveoläre Konsolidierungen und Milchglastrübung." },
       { x: 74, y: 45, rx: 13, ry: 24, krank: true, name: "Diffuse Transparenzminderung links", text: "Bilaterale Infiltrate, Kriterium der Berlin-Definition." },
@@ -812,6 +1072,12 @@ const MARKEN = {
     art: "thorax", normalbild: ["normal-thorax"],
     ort: "Röntgen-Thorax im Stehen, horizontaler Strahlengang.",
     normal: "Kein Luft-Flüssigkeits-Spiegel im Pleuraraum.",
+    kriterien: [
+      "Horizontaler Luft-Flüssigkeits-Spiegel im Pleuraraum bei horizontalem Strahlengang.",
+      "Fehlender Meniskus.",
+      "Pleura visceralis oberhalb des Spiegels abgrenzbar.",
+    ],
+    schluss: "Ein gerader Spiegel entsteht nur, wenn Luft und Flüssigkeit gleichzeitig im Pleuraraum liegen. Der Lungenabszess hat einen Spiegel innerhalb einer runden Kavität. Art der Flüssigkeit: Punktion.",
     marken: [
       { x: 27, y: 53, rx: 19, ry: 2.5, krank: true, name: "Luft-Flüssigkeits-Spiegel rechts", text: "Horizontale Begrenzung, beweist das Nebeneinander von Luft und Flüssigkeit." },
       { x: 18, y: 40, rx: 8, ry: 11, krank: true, name: "Pneumothorax-Komponente", text: "Hypertransparenz ohne Gefäßzeichnung." },
@@ -823,6 +1089,12 @@ const MARKEN = {
     art: "thorax", normalbild: ["normal-thorax"],
     ort: "Röntgen-Thorax a.-p. mit einliegendem Portsystem.",
     normal: "Keine nodulären Verdichtungen.",
+    kriterien: [
+      "Multiple, scharf begrenzte Rundherde unterschiedlicher Größe.",
+      "Bevorzugt peripher und basal.",
+      "HR-CT: zufällige Verteilung, Feeding-Vessel-Zeichen.",
+    ],
+    schluss: "Bilaterale Rundherde variabler Größe: Metastasen, das Portsystem weist auf eine laufende Tumortherapie. Bei Miliartuberkulose sind die Herde gleich groß und unter 3 mm.",
     marken: [
       { x: 22, y: 60, rx: 14, ry: 16, krank: true, name: "Multiple Rundherde rechts", text: "Variable Größe, basale Prädominanz durch die Perfusionsverteilung." },
       { x: 82, y: 58, rx: 9, ry: 16, krank: true, name: "Multiple Rundherde links", text: "Bilaterale hämatogene Filialisierung." },
@@ -834,6 +1106,12 @@ const MARKEN = {
     art: "thorax", normalbild: ["normal-thorax"],
     ort: "Röntgen-Thorax p.-a.",
     normal: "Mediastinale Pleura nicht abgehoben.",
+    kriterien: [
+      "Lineare Hypertransparenzen entlang mediastinaler Strukturen.",
+      "Abgehobene mediastinale Pleura, meist links am Herzrand.",
+      "Continuous-Diaphragm-Zeichen, Weichteilemphysem zervikal.",
+    ],
+    schluss: "Luft am Herzrand mit abgehobener Pleura: Pneumomediastinum. Der Mach-Effekt zeigt keine eigene Pleuralinie. Nach Erbrechen und Schmerz: Boerhaave-Syndrom ausschließen.",
     marken: [
       { x: 60, y: 45, rx: 4, ry: 13, krank: true, name: "Abgehobene mediastinale Pleura links", text: "Zarte vertikale Linie mit medialer Hypertransparenz." },
       { x: 69, y: 65, rx: 7, ry: 10, krank: true, name: "Lineare Hypertransparenz am linken Herzrand", text: "Freie mediastinale Luft." },
@@ -845,6 +1123,12 @@ const MARKEN = {
     art: "thorax", normalbild: ["normal-thorax"],
     ort: "Röntgen-Thorax a.-p. im Liegen (supine).",
     normal: "Weichteilmantel homogen.",
+    kriterien: [
+      "Streifige Hypertransparenzen in der Thoraxwand, Fiederung des M. pectoralis („ginkgo leaf“).",
+      "Klinisch Krepitation.",
+      "Ursache suchen: Pneumothorax, Rippenfraktur, Trachea- oder Ösophagusverletzung, Drainage.",
+    ],
+    schluss: "Gas zwischen den Muskelfasern: Hautemphysem. Es überlagert die Lunge und kann einen Pneumothorax verdecken, daher großzügig CT.",
     marken: [
       { x: 15, y: 58, rx: 5, ry: 28, krank: true, name: "Subkutanes Emphysem rechts thorakal", text: "Streifige Hypertransparenzen, muskelfaserparallel." },
       { x: 32, y: 45, rx: 11, ry: 20, krank: true, name: "Transparenzminderung rechte Lunge", text: "Posttraumatisch vereinbar mit Lungenkontusion." },
@@ -855,6 +1139,13 @@ const MARKEN = {
     art: "thorax", normalbild: ["normal-thorax"],
     ort: "Röntgen-Thorax p.-a.",
     normal: "Zarte Gefäßzeichnung, kein retikuläres Muster.",
+    kriterien: [
+      "UIP-Muster im HR-CT: subpleural und basal betont, Honigwaben, Traktionsbronchiektasen.",
+      "Wahrscheinliches UIP: wie oben, ohne Honigwaben.",
+      "Ausschluss bekannter Ursachen: Exposition, Kollagenose, Medikamente.",
+      "Diagnose im interdisziplinären ILD-Board.",
+    ],
+    schluss: "Basale, periphere Retikulation: Verdacht auf UIP-Muster. Das Röntgenbild genügt nicht, die Diagnose IPF erfordert HR-CT und den Ausschluss anderer Ursachen.",
     marken: [
       { x: 20, y: 62, rx: 12, ry: 16, krank: true, name: "Retikuläre Zeichnungsvermehrung rechts basal", text: "Mit angedeutetem Honigwabenmuster." },
       { x: 82, y: 66, rx: 11, ry: 13, krank: true, name: "Retikuläre Zeichnungsvermehrung links basal", text: "Bilaterale basale und periphere Prädominanz, UIP-Muster möglich, Abklärung mittels HR-CT." },
@@ -866,6 +1157,12 @@ const MARKEN = {
     art: "thorax", normalbild: ["normal-thorax"],
     ort: "Röntgen-Thorax, Ausschnitt rechtes Oberfeld.",
     normal: "Keine akzessorische Fissur im rechten Oberlappen.",
+    kriterien: [
+      "Konvex nach lateral verlaufende Fissur im rechten Oberfeld.",
+      "Tropfenförmige V. azygos am kaudalen Fissurende.",
+      "Häufigkeit etwa 0,5 bis 1 %.",
+    ],
+    schluss: "Fissur plus Tropfen: Normvariante ohne Konsequenz. Die Pleuralinie des Pneumothorax endet nicht in einem Gefäßschatten, und lateral davon fehlt Lungenzeichnung.",
     marken: [
       { x: 35, y: 45, rx: 5, ry: 15, name: "Fissura azygos", text: "Konvexbogige, haarfeine Linie aus vier Pleurablättern." },
       { x: 46, y: 65, rx: 4, ry: 7, name: "V. azygos", text: "Tropfenförmige Verdichtung am kaudalen Ende der Fissur." },
@@ -877,6 +1174,12 @@ const MARKEN = {
     art: "thorax", normalbild: ["normal-neugeborenes"],
     ort: "Röntgen-Thorax a.-p. im Liegen, Frühgeborenes mit Magensonde.",
     normal: "Homogen transparente Lunge, Herz- und Zwerchfellkonturen scharf.",
+    kriterien: [
+      "Röntgenstadien nach Giedion: I feingranulär, II Pneumobronchogramm über die Herzkontur hinaus, III unscharfe Herz- und Zwerchfellkontur, IV weiße Lunge.",
+      "Frühgeborenes mit Tachypnoe, Nasenflügeln, Einziehungen und exspiratorischem Stöhnen.",
+      "Niedriges Lungenvolumen.",
+    ],
+    schluss: "Diffuse retikulogranuläre Verdichtung beim Frühgeborenen: Surfactantmangel. Eine B-Streptokokken-Pneumonie sieht identisch aus, deshalb antibiotische Abdeckung.",
     marken: [
       { x: 27, y: 52, rx: 13, ry: 24, krank: true, name: "Retikulogranuläres Muster rechts", text: "Diffuse Transparenzminderung durch alveolären Kollaps bei Surfactantmangel." },
       { x: 73, y: 50, rx: 13, ry: 24, krank: true, name: "Transparenzminderung links", text: "Herzkontur unscharf. Vollständige „weiße Lunge“ entspräche Grad IV." },
@@ -887,6 +1190,12 @@ const MARKEN = {
     art: "thorax", normalbild: ["normal-neugeborenes"],
     ort: "Röntgen-Thoraxabdomen a.-p., Neugeborenes mit Magensonde.",
     normal: "Mediastinum mittelständig, keine intrathorakalen Darmschlingen.",
+    kriterien: [
+      "Luftgefüllte Darmschlingen im Thorax, meist links (Bochdalek).",
+      "Mediastinalverlagerung nach kontralateral.",
+      "Wenig Darmgas im Abdomen, Magensonde intrathorakal möglich.",
+    ],
+    schluss: "Darmschlingen im Thorax mit Mediastinalshift: Zwerchfellhernie. Keine Maskenbeatmung, sondern Intubation und Magensonde. Bei der zystischen Lungenfehlbildung ist das abdominelle Gasmuster normal.",
     marken: [
       { x: 48, y: 24, rx: 6, ry: 6, krank: true, name: "Intrathorakale lufthaltige Darmschlinge", text: "Rundliche Hypertransparenz mit Wandkontur." },
       { x: 64, y: 44, rx: 7, ry: 16, krank: true, name: "Weitere enterothorakale Darmschlingen", text: "Bis über die Mittellinie reichend." },
@@ -896,9 +1205,16 @@ const MARKEN = {
     ],
   },
   "fallot-tetralogie": {
-    art: "thorax",
+    art: "thorax", naeherung: ["normal-thorax"],
+    hinweis: "Erwachsene im Stehen, der Fall zeigt ein Kind. Der Herz-Thorax-Quotient ist im Kindesalter größer.",
     ort: "Röntgen-Thorax a.-p. im Sitzen, Kind. Sternalcerclagen.",
     normal: "Pulmonalissegment am linken Herzrand leicht konvex.",
+    kriterien: [
+      "Vier Komponenten: Ventrikelseptumdefekt, Pulmonalstenose, überreitende Aorta, rechtsventrikuläre Hypertrophie.",
+      "Röntgen: Coeur en sabot, verminderte Lungengefäßzeichnung, rechtsseitiger Aortenbogen in etwa 25 %.",
+      "Diagnosesicherung: Echokardiographie.",
+    ],
+    schluss: "Angehobene Herzspitze und konkaves Pulmonalissegment: Coeur en sabot, typisch für die Fallot-Tetralogie. Das Röntgenbild ist hinweisend, nicht beweisend.",
     marken: [
       { x: 86, y: 64, rx: 7, ry: 12, krank: true, name: "Angehobene Herzspitze", text: "Rechtsventrikuläre Hypertrophie, Coeur en sabot." },
       { x: 65, y: 38, rx: 6, ry: 7, krank: true, name: "Konkaves Pulmonalissegment", text: "Hypoplasie des rechtsventrikulären Ausflusstrakts." },
@@ -910,6 +1226,12 @@ const MARKEN = {
     art: "thorax", normalbild: ["normal-thorax"],
     ort: "Röntgen-Thorax p.-a., Erwachsenenalter.",
     normal: "Oberes Mediastinum durch nebeneinanderliegende große Gefäße normal breit.",
+    kriterien: [
+      "Ventrikuloarterielle Diskordanz: Aorta aus dem rechten, Pulmonalarterie aus dem linken Ventrikel.",
+      "Röntgen: schmales Gefäßband, ovoides Herz, vermehrte Lungengefäßzeichnung.",
+      "Diagnosesicherung: Echokardiographie. Überleben nur mit Shunt.",
+    ],
+    schluss: "Schmales oberes Mediastinum mit ovoidem Herz: „egg on a string“. Im Erwachsenenalter liegt meist eine operierte oder kongenital korrigierte Form vor.",
     marken: [
       { x: 53, y: 26, rx: 7, ry: 11, krank: true, name: "Verschmälertes oberes Mediastinum", text: "Aorta und Truncus pulmonalis anterior-posterior hintereinander projiziert." },
       { x: 65, y: 60, rx: 17, ry: 18, krank: true, name: "Ovoide Herzkonfiguration", text: "„Egg on a string“." },
@@ -917,9 +1239,16 @@ const MARKEN = {
     ],
   },
   "muenze-oesophagus": {
-    art: "thorax",
+    art: "thorax", naeherung: ["normal-thorax"],
+    hinweis: "Erwachsene im Stehen, der Fall zeigt ein Kind. Der Herz-Thorax-Quotient ist im Kindesalter größer.",
     ort: "Röntgen-Thorax a.-p., Kind.",
     normal: "Kein röntgendichter Fremdkörper.",
+    kriterien: [
+      "Scheibe en face im a.-p.-Bild: ösophageal. En face seitlich: tracheal.",
+      "Prädilektionsstelle: oberer Ösophagussphinkter auf Höhe der Klavikula.",
+      "Knopfzelle: Doppelkontur a.-p., Stufe seitlich.",
+    ],
+    schluss: "En-face-Projektion an der oberen Enge: Münze im Ösophagus. Randkontur immer genau ansehen, eine Knopfzelle muss innerhalb von zwei Stunden entfernt werden.",
     marken: [
       { x: 53.5, y: 11, rx: 8, ry: 7, krank: true, name: "Metalldichter Fremdkörper auf Höhe der oberen Thoraxapertur", text: "En face projizierte Scheibe: ösophageale Lage. Trachealer Fremdkörper stünde sagittal. Doppelkontur oder Halo: Knopfzelle, Notfall." },
       { x: 60, y: 48, rx: 11, ry: 14, name: "Herz", text: "Normal konfiguriert." },
@@ -930,6 +1259,12 @@ const MARKEN = {
     art: "thorax", normalbild: ["normal-thorax"],
     ort: "Röntgen-Thorax a.-p. im Liegen.",
     normal: "Rippenkortikalis durchgehend.",
+    kriterien: [
+      "Rippenserienfraktur: mindestens drei benachbarte Rippen.",
+      "Instabiler Thorax: zwei Frakturen je Rippe an mindestens drei Rippen, paradoxe Atmung.",
+      "Begleitverletzungen: Pneumothorax, Hämatothorax, Lungenkontusion, Leber und Milz.",
+    ],
+    schluss: "Mehrere dislozierte Frakturen in Folge mit Pleuralinie: Rippenserienfraktur mit Pneumothorax. Vor Überdruckbeatmung Thoraxdrainage.",
     marken: [
       { x: 8.5, y: 64, rx: 3.5, ry: 11, krank: true, name: "Rippenserienfraktur rechts lateral", text: "Kortikale Unterbrechungen mit Dislokation." },
       { x: 17, y: 52, rx: 7, ry: 20, krank: true, name: "Pneumothorax rechts", text: "Pleuraler Luftmantel ohne Gefäßzeichnung." },
@@ -942,6 +1277,13 @@ const MARKEN = {
     art: "thorax", normalbild: ["normal-thorax"],
     ort: "Röntgen-Thorax p.-a.",
     normal: "Oberfelder homogen transparent.",
+    kriterien: [
+      "Einfache Form: rundliche Noduli von 1 bis 10 mm, Oberfelder, ILO-Klassifikation p, q, r.",
+      "Komplizierte Form: Konglomerate über 1 cm, progressive massive Fibrose.",
+      "Eierschalenverkalkung der Hiluslymphknoten.",
+      "Quarzstaubexposition, Berufskrankheit.",
+    ],
+    schluss: "Symmetrische Konglomerate der Oberfelder mit Staubexposition: komplizierte Silikose. Bei neuer Kaverne oder B-Symptomatik Silikotuberkulose ausschließen.",
     marken: [
       { x: 25, y: 36, rx: 9, ry: 12, krank: true, name: "Konglomerattumor rechtes Oberfeld", text: "Konfluierende fibrotische Schwielen, progressive massive Fibrose." },
       { x: 80, y: 35, rx: 9, ry: 14, krank: true, name: "Konglomerattumor linkes Oberfeld", text: "Symmetrisches Verteilungsmuster, spricht gegen ein Karzinom." },
@@ -950,9 +1292,17 @@ const MARKEN = {
     ],
   },
   "pleuramesotheliom": {
-    art: "ctthorax",
+    art: "ctthorax", naeherung: ["normal-hrct-carina"],
+    hinweis: "Axial und im Lungenfenster statt koronar im Weichteilfenster. Achte auf die schmale, glatte Pleura.",
     ort: "CT Thorax mit i.v. Kontrastmittel, koronar, Weichteilfenster.",
     normal: "Pleura nicht abgrenzbar.",
+    kriterien: [
+      "Zirkumferente, noduläre Pleuraverdickung über 1 cm.",
+      "Beteiligung der mediastinalen Pleura.",
+      "Volumenminderung des betroffenen Hemithorax.",
+      "Sicherung histologisch: thorakoskopische Biopsie. Calretinin und WT1 positiv, TTF-1 negativ.",
+    ],
+    schluss: "Alle Malignitätskriterien der Pleura sind erfüllt. Eine Pleurakarzinose sieht gleich aus, die Diagnose stellt erst die Immunhistochemie. Asbestexposition erfragen, Berufskrankheit melden.",
     marken: [
       { x: 70, y: 50, rx: 5, ry: 8, krank: true, name: "Verdickung der mediastinalen Pleura links", text: "Malignitätskriterium." },
       { x: 84, y: 27, rx: 8, ry: 6, krank: true, name: "Noduläre apikale Pleuraverdickung", text: "Weichteildicht." },
@@ -965,6 +1315,13 @@ const MARKEN = {
     art: "ctthorax", normalbild: ["normal-hrct-carina"],
     ort: "HR-CT Thorax nativ, axial, Lungenfenster. Schnitthöhe Hauptbronchien (schwarze Pfeile).",
     normal: "Bronchoarterielle Ratio um 1, Bronchien peripher nicht abgrenzbar.",
+    kriterien: [
+      "Bronchoarterieller Quotient über 1 (Siegelringzeichen).",
+      "Fehlende Verjüngung nach peripher.",
+      "Bronchus innerhalb von 1 cm zur Pleura sichtbar.",
+      "Formen: zylindrisch, varikös, sackförmig.",
+    ],
+    schluss: "Siegelring und Tram-Track-Zeichen beweisen die Bronchiektasen. Verteilungsmuster für die Ursache nutzen: Oberlappen bei zystischer Fibrose, Traktion bei Fibrose.",
     marken: [
       { x: 20, y: 53, rx: 8, ry: 6, krank: true, name: "Zylindrische Bronchiektase im Längsschnitt", text: "Fehlende Verjüngung, „tram-track sign“." },
       { x: 70, y: 78, rx: 5, ry: 6, krank: true, name: "Siegelringzeichen", text: "Bronchuslumen größer als die begleitende Pulmonalarterie." },
@@ -978,6 +1335,12 @@ const MARKEN = {
     art: "ctthorax", normalbild: ["normal-hrct-herz"],
     ort: "CT Thorax, axial, Lungenfenster. Schnitthöhe Herzkammern.",
     normal: "Rechte Lunge frei belüftet.",
+    kriterien: [
+      "Kavität über 2 cm mit Luft-Flüssigkeits-Spiegel innerhalb einer Konsolidierung.",
+      "Dicke, unregelmäßige Wand, spitzer Winkel zur Pleura.",
+      "Aspirationstypische Segmente: posteriores Oberlappensegment, apikales Unterlappensegment.",
+    ],
+    schluss: "Einschmelzung mit Spiegel im Infiltrat: Lungenabszess. Das Empyem ist linsenförmig, verdrängt die Gefäße und zeigt das Split-Pleura-Zeichen. Bei Rauchern Karzinom bronchoskopisch ausschließen.",
     marken: [
       { x: 24, y: 34, rx: 14, ry: 13, krank: true, name: "Konsolidierung rechts", text: "Dickwandige, einschmelzende Raumforderung mit perifokalem Infiltrat." },
       { x: 27, y: 27.5, rx: 4, ry: 3, krank: true, name: "Kavitation mit Luft-Flüssigkeits-Spiegel", text: "Horizontale dorsale Begrenzung." },
@@ -990,6 +1353,12 @@ const MARKEN = {
     art: "ctthorax", normalbild: ["normal-hrct-trachea"],
     ort: "CT Thorax, axial, Lungenfenster. Schnitthöhe distale Trachea. Distanzmessung eingeblendet.",
     normal: "Keine fokale Verdichtung.",
+    kriterien: [
+      "Malignitätsverdacht: Größe über 8 mm, Spiculae, Oberlappenlage, Größenzunahme, Pleuraretraktion.",
+      "Volumenverdopplungszeit unter 400 Tagen.",
+      "Sicherung: Biopsie. Staging: CT Thorax und Oberbauch, FDG-PET/CT, MRT Schädel.",
+    ],
+    schluss: "Solider spikulierter Rundherd: bis zum Beweis des Gegenteils Karzinom. Popcornverkalkung oder Fett sprächen für ein Hamartom, glatte multiple Herde für Metastasen.",
     marken: [
       { x: 73.5, y: 56, rx: 3.5, ry: 5, krank: true, name: "Solider Rundherd linke Lunge, pleuranah", text: "Unregelmäßige, teils spikulierte Kontur, malignitätssuspekt." },
       { x: 49.5, y: 45, rx: 3.5, ry: 5, name: "Trachea", text: "Frei." },
@@ -999,9 +1368,16 @@ const MARKEN = {
     ],
   },
   "obere-einflussstauung": {
-    art: "ctthorax",
+    art: "ctthorax", naeherung: ["normal-hrct-carina"],
+    hinweis: "Natives HR-CT im Lungenfenster. Lagebeziehungen von Aorta, Truncus pulmonalis und Vena cava superior sind vergleichbar, die Kontrastierung nicht.",
     ort: "CT Thorax mit i.v. Kontrastmittel, axial, Weichteilfenster. Schnitthöhe subkarinal.",
     normal: "V. cava superior rund, homogen kontrastiert, lateral der Aorta ascendens.",
+    kriterien: [
+      "Kompression, Infiltration oder Thrombose der V. cava superior.",
+      "Kollateralen über V. azygos, Thoraxwand und innere Mammarvenen.",
+      "Klinik: Gesichts- und Halsschwellung, gestaute Halsvenen, Dyspnoe. Stridor oder Bewusstseinsstörung: Notfall.",
+    ],
+    schluss: "Mediastinaler Tumor mit filiformer Cava: maligne obere Einflussstauung, am häufigsten durch Lungenkarzinom oder Lymphom. Histologie vor Therapie, sofern stabil.",
     marken: [
       { x: 41, y: 50, rx: 9, ry: 12, krank: true, name: "Raumforderung rechts hilär und mediastinal", text: "Hypodens, inhomogenes Enhancement." },
       { x: 43, y: 39, rx: 3, ry: 4, krank: true, name: "V. cava superior", text: "Komprimiertes, filiformes Restlumen." },
@@ -1011,9 +1387,17 @@ const MARKEN = {
     ],
   },
   "thymom": {
-    art: "ctthorax",
+    art: "ctthorax", naeherung: ["normal-hrct-herz"],
+    hinweis: "Natives HR-CT im Lungenfenster. Achte auf das fettdichte vordere Mediastinum.",
     ort: "CT Thorax mit i.v. Kontrastmittel, axial, Weichteilfenster. Schnitthöhe Herzbasis.",
     normal: "Vorderes Mediastinum beim Erwachsenen mit fettdichtem Restthymus.",
+    kriterien: [
+      "Glatt oder lobuliert begrenzte Raumforderung im prävaskulären Mediastinum.",
+      "Homogenes, mäßiges Enhancement. Keine ausgeprägte Lymphadenopathie.",
+      "Staging: Kapselinfiltration, Fettgewebe, Pleuraabsiedlungen (Masaoka-Koga, TNM).",
+      "Assoziation mit Myasthenia gravis: Acetylcholinrezeptor-Antikörper bestimmen.",
+    ],
+    schluss: "Prävaskuläre, glatt begrenzte Weichteilformation: Thymom am wahrscheinlichsten. Fett oder Kalk sprechen für ein Teratom, Verbindung zur Schilddrüse für eine Struma, Lymphadenopathie für ein Lymphom.",
     marken: [
       { x: 67, y: 38, rx: 9, ry: 15, krank: true, name: "Raumforderung im vorderen Mediastinum links", text: "Weichteildicht, glatt begrenzt, prävaskulär. DD Teratom, Lymphom, Struma." },
       { x: 53, y: 46, rx: 11, ry: 12, name: "Herz und große Gefäße", text: "Kräftig kontrastiert, dorsal der Raumforderung." },
@@ -1022,9 +1406,16 @@ const MARKEN = {
     ],
   },
   "krupp": {
-    art: "hals",
+    art: "hals", naeherung: ["normal-hws-ap"],
+    hinweis: "Knochenaufnahme eines Erwachsenen. Achte auf die breite, schultrige subglottische Luftsäule.",
     ort: "Röntgen Hals a.-p., Kleinkind.",
     normal: "Subglottische Trachea mit konvexen Schultern.",
+    kriterien: [
+      "Klinische Diagnose: bellender Husten, inspiratorischer Stridor, Heiserkeit, 6 Monate bis 3 Jahre.",
+      "Röntgen: symmetrische subglottische Verengung („steeple sign“) auf 5 bis 10 mm Länge.",
+      "Schweregrad nach Westley-Score.",
+    ],
+    schluss: "Kirchturmzeichen: subglottisches Schleimhautödem. Fehlt es, ist Krupp nicht ausgeschlossen. Röntgen nur bei unklarem Verlauf.",
     marken: [
       { x: 47, y: 37, rx: 3, ry: 6, krank: true, name: "Subglottische Stenose", text: "Konisch zulaufende Luftsäule, Kirchturmzeichen." },
       { x: 46, y: 51, rx: 5, ry: 7, name: "Trachea", text: "Distal normkalibrig." },
@@ -1032,9 +1423,15 @@ const MARKEN = {
     ],
   },
   "epiglottitis": {
-    art: "hals",
+    art: "hals", normalbild: ["normal-epiglottis"],
     ort: "Röntgen Hals seitlich, Gesicht nach rechts.",
     normal: "Epiglottis schmal, blattförmig.",
+    kriterien: [
+      "Verdickte Epiglottis im seitlichen Bild („thumb sign“), verdickte aryepiglottische Falten.",
+      "Klinik: hohes Fieber, Speichelfluss, kloßige Sprache, Sitzen mit vorgebeugtem Oberkörper.",
+      "Sicherung nur in Intubationsbereitschaft durch direkte Laryngoskopie.",
+    ],
+    schluss: "Daumenzeichen: Epiglottitis. Atemwegssicherung geht vor Bildgebung, keine Racheninspektion mit Spatel. Beim Krupp ist die Epiglottis schlank.",
     marken: [
       { x: 29.5, y: 69, rx: 5.5, ry: 4, krank: true, name: "Epiglottis", text: "Ödematös aufgetrieben, Daumenzeichen." },
       { x: 48, y: 76, rx: 5, ry: 4, name: "Os hyoideum", text: "Ventral der Epiglottis." },
@@ -1046,6 +1443,13 @@ const MARKEN = {
     art: "ctbauch", normalbild: ["normal-ct-becken"],
     ort: "CT Becken mit i.v. Kontrastmittel, axial. Schnitthöhe Os sacrum.",
     normal: "Appendixdurchmesser unter 7 mm, periappendizeales Fett hypodens.",
+    kriterien: [
+      "Appendixdurchmesser über 6 mm, fehlende Lumenbelüftung.",
+      "Wandverdickung mit vermehrtem Enhancement, periappendikuläre Fettgewebsimbibierung.",
+      "Appendikolith möglich.",
+      "Kompliziert: Wanddefekt, extraluminale Luft, Abszess, Phlegmone.",
+    ],
+    schluss: "Distendierte, wandverdickte Appendix mit Enhancement: akute Appendizitis. Das terminale Ileum mitbeurteilen, um einen Morbus Crohn abzugrenzen.",
     marken: [
       { x: 32, y: 33, rx: 4, ry: 6, krank: true, name: "Appendix vermiformis", text: "Distendiert, verdickte Wand mit vermehrtem Enhancement." },
       { x: 20, y: 41, rx: 4, ry: 7, name: "Os ilium rechts", text: "Regelrecht." },
@@ -1058,6 +1462,13 @@ const MARKEN = {
     art: "ctbauch", normalbild: ["normal-ct-bauch"],
     ort: "CT Abdomen mit i.v. Kontrastmittel, axial. Schnitthöhe Pankreaskorpus.",
     normal: "Pankreas schlank, lobuliert, scharf vom hypodensen Fett abgrenzbar.",
+    kriterien: [
+      "Revidierte Atlanta-Klassifikation: zwei von drei Kriterien. Typischer Oberbauchschmerz, Lipase über dem Dreifachen der Norm, typische Bildgebung.",
+      "Interstitiell-ödematös: homogenes Enhancement. Nekrotisierend: Areale ohne Enhancement.",
+      "Kollektionen: akute peripankreatische Flüssigkeit, nach vier Wochen Pseudozyste. Mit Nekrose: ANC, später WON.",
+      "Nekrosen sind erst nach 72 bis 96 Stunden sicher beurteilbar.",
+    ],
+    schluss: "Organschwellung und peripankreatische Imbibierung bei erhaltenem Enhancement: interstitiell-ödematöse Pankreatitis. Der Schweregrad richtet sich nach dem Organversagen, nicht nach dem Bild.",
     marken: [
       { x: 62, y: 47, rx: 14, ry: 9, krank: true, name: "Pankreas", text: "Ödematös vergrößert, unscharf begrenzt. Erhaltenes Enhancement: interstitiell-ödematöse Form." },
       { x: 55, y: 31, rx: 7, ry: 5, krank: true, name: "Peripankreatische Imbibierung", text: "Dichteanhebung des Fettgewebes, Exsudat." },
@@ -1068,9 +1479,17 @@ const MARKEN = {
     ],
   },
   "duenndarmileus": {
-    art: "abdomen",
+    art: "abdomen", naeherung: ["normal-abdomen"],
+    hinweis: "Aufnahme im Liegen, der Fall wurde im Stehen aufgenommen. Spiegel sind im Liegen nicht beurteilbar.",
     ort: "Röntgen Abdomen im Stehen, horizontaler Strahlengang.",
     normal: "Dünndarm weitgehend gasfrei, Kaliber unter 3 cm.",
+    kriterien: [
+      "Dilatierte Dünndarmschlingen über 3 cm, zentral gelegen, Plicae circulares durchgehend.",
+      "Mehr als zwei Luft-Flüssigkeits-Spiegel im Stehen oder in Linksseitenlage.",
+      "Mechanisch: Kalibersprung, wenig Gas im Kolon. Paralytisch: Dünn- und Dickdarm gleichmäßig dilatiert.",
+      "Strangulation im CT: vermindertes Wandenhancement, Mesenterialödem, Closed Loop.",
+    ],
+    schluss: "Dilatierte Schlingen mit Spiegeln auf verschiedenen Höhen sprechen für einen mechanischen Dünndarmileus. Ursache und Ischämie klärt das CT mit i.v. Kontrastmittel.",
     marken: [
       { x: 31, y: 62, rx: 9, ry: 5, krank: true, name: "Luft-Flüssigkeits-Spiegel", text: "Dilatierte Dünndarmschlinge." },
       { x: 78, y: 57, rx: 9, ry: 4.5, krank: true, name: "Spiegel auf anderem Niveau", text: "Unterschiedliche Spiegelhöhen, eher mechanischer Ileus." },
@@ -1082,6 +1501,12 @@ const MARKEN = {
     art: "abdomen", normalbild: ["normal-neugeborenes"],
     ort: "Röntgen-Babygramm a.-p., Neugeborenes mit Magensonde.",
     normal: "Intestinale Gasverteilung bis ins Rektum innerhalb des ersten Lebenstags.",
+    kriterien: [
+      "Double-Bubble-Zeichen: distendierter Magen und distendierter Bulbus duodeni.",
+      "Fehlendes Gas distal: komplette Obstruktion.",
+      "Distales Restgas: Stenose, Pancreas anulare oder Malrotation mit Volvulus möglich.",
+    ],
+    schluss: "Double Bubble ohne distales Gas belegt die komplette Duodenalobstruktion, am häufigsten die Atresie. Bei distalem Gas zuerst den Volvulus ausschließen.",
     marken: [
       { x: 73, y: 61, rx: 16, ry: 13, krank: true, name: "Distendierter Magen", text: "Erste Blase des Double-Bubble-Zeichens." },
       { x: 34, y: 60, rx: 7, ry: 9, krank: true, name: "Distendierter Bulbus duodeni", text: "Zweite Blase, rechts paravertebral." },
@@ -1090,9 +1515,17 @@ const MARKEN = {
     ],
   },
   "achalasie": {
-    art: "abdomen",
+    art: "abdomen", naeherung: ["normal-breischluck"],
+    hinweis: "Pharynx und zervikaler Ösophagus, der Fall zeigt den tubulären oder distalen Ösophagus. Achte auf die glatte Wand.",
     ort: "Ösophagusbreischluck mit röntgendichtem Kontrastmittel.",
     normal: "Ösophagus normkalibrig, rasche Passage in den Magen.",
+    kriterien: [
+      "Dilatierter Ösophagus mit glatter, konischer Engstellung am ösophagogastralen Übergang („bird’s beak“).",
+      "Verzögerte Entleerung, fehlende primäre Peristaltik.",
+      "Goldstandard: High-Resolution-Manometrie mit erhöhtem IRP und fehlender Peristaltik, Typ I bis III nach Chicago-Klassifikation.",
+      "Endoskopie zum Ausschluss einer Pseudoachalasie.",
+    ],
+    schluss: "Megaösophagus mit glatter Vogelschnabelstenose: Achalasie im fortgeschrittenen Stadium. Eine kurze Anamnese, höheres Alter und irreguläre Stenose sprechen für ein Karzinom.",
     marken: [
       { x: 33, y: 48, rx: 27, ry: 27, krank: true, name: "Megaösophagus", text: "Massive prästenotische Dilatation mit Kontrastmittelretention." },
       { x: 30, y: 11, rx: 25, ry: 9, krank: true, name: "Nahrungsretention", text: "Inhomogene Füllungsdefekte, Aspirationsgefahr." },
@@ -1100,9 +1533,15 @@ const MARKEN = {
     ],
   },
   "nierenausgussstein": {
-    art: "abdomen",
+    art: "abdomen", normalbild: ["normal-abdomen"],
     ort: "Röntgen Abdomen a.-p. (Nierenleeraufnahme).",
     normal: "Keine röntgendichten Konkremente in Projektion auf Nieren und Ureteren.",
+    kriterien: [
+      "Konkrement im Nierenbecken mit Ausdehnung in mindestens zwei Kelchgruppen.",
+      "Zusammensetzung meist Struvit und Karbonatapatit, Urease-bildende Erreger.",
+      "Nativ-CT: Steinlast, Dichte, Ausdehnung.",
+    ],
+    schluss: "Die Verdichtung bildet das Kelchsystem ab: Ausgussstein. Bei Nephrokalzinose liegen die Verkalkungen im Parenchym, nicht im Hohlsystem.",
     marken: [
       { x: 74, y: 41, rx: 10, ry: 11, krank: true, name: "Nephrolithiasis coralliformis links", text: "Hyperdenser Ausgussstein im gesamten Nierenbeckenkelchsystem, typisch Struvit." },
       { x: 21, y: 33, rx: 7, ry: 13, krank: true, name: "Multiple Konkremente rechts", text: "In Projektion auf die rechte Niere." },
@@ -1110,9 +1549,15 @@ const MARKEN = {
     ],
   },
   "porzellangallenblase": {
-    art: "abdomen",
+    art: "abdomen", normalbild: ["normal-abdomen"],
     ort: "Röntgen Abdomen a.-p.",
     normal: "Gallenblase nativ nicht abgrenzbar.",
+    kriterien: [
+      "Schalige Verkalkung in Projektion auf die Gallenblasenwand.",
+      "Komplett oder segmental. Bei inkompletter, selektiver Mukosaverkalkung ist das Karzinomrisiko höher.",
+      "Bestätigung im CT.",
+    ],
+    schluss: "Birnenförmige, randständige Verkalkung im rechten Oberbauch: Porzellangallenblase. Ein Gallenstein ist kleiner und durchgehend oder geschichtet verkalkt.",
     marken: [
       { x: 22, y: 12, rx: 16, ry: 12, krank: true, name: "Zirkuläre Gallenblasenwandverkalkung", text: "Schalenförmige Verdichtung im rechten Oberbauch mit nicht verdichtetem Lumen." },
       { x: 63, y: 32, rx: 9, ry: 14, name: "Lendenwirbelsäule", text: "Regelrecht." },
@@ -1120,9 +1565,15 @@ const MARKEN = {
     ],
   },
   "bodypacker": {
-    art: "abdomen",
+    art: "abdomen", normalbild: ["normal-abdomen"],
     ort: "Röntgen Abdomen a.-p.",
     normal: "Unregelmäßig verteiltes Darmgas und Stuhl.",
+    kriterien: [
+      "Multiple gleichförmige, ovale Verdichtungen im Magen-Darm-Trakt.",
+      "Double-Condom-Zeichen: Luftsaum zwischen den Hüllen.",
+      "Nativ-CT: höchste Sensitivität.",
+    ],
+    schluss: "Uniforme Pakete mit Luftsaum: Bodypacking. Skybala sind unregelmäßig und lufthaltig. Vergiftungszeichen bei Kokain: sofortige Laparotomie.",
     marken: [
       { x: 36, y: 40, rx: 6, ry: 6, krank: true, name: "Intraluminaler Fremdkörper rechts", text: "Ovoid, glatt begrenzt, umgebender Luftsaum." },
       { x: 76, y: 44, rx: 6, ry: 5, krank: true, name: "Intraluminaler Fremdkörper links", text: "Uniforme Größe und Dichte." },
@@ -1135,6 +1586,13 @@ const MARKEN = {
     art: "ctbauch", normalbild: ["normal-ct-oberbauch"],
     ort: "CT Abdomen mit i.v. und oralem Kontrastmittel, axial. Schnitthöhe kraniale Leber.",
     normal: "Leberparenchym homogen kontrastiert.",
+    kriterien: [
+      "Hypodense, unscharf begrenzte Läsion mit Randenhancement.",
+      "Double target sign: enhancende Kapsel, umgebendes hypodenses Ödem.",
+      "Cluster sign: multiple kleine, konfluierende Herde. Gaseinschlüsse beweisend, aber selten.",
+      "Fieber, erhöhtes CRP. Sicherung durch Punktion mit Mikrobiologie, Amöbenserologie.",
+    ],
+    schluss: "Zentral nicht kontrastierte Läsion mit perifokalem Dichtesaum bei Fieber: Abszess. Die Bildgebung allein trennt nicht sicher von einer nekrotischen Metastase, deshalb Punktion.",
     marken: [
       { x: 25, y: 61, rx: 7, ry: 9, krank: true, name: "Hypodense Läsion im rechten Leberlappen", text: "Zentral ohne Enhancement, umgebend dezenter Dichtesaum („double target sign“ möglich)." },
       { x: 40, y: 28, rx: 20, ry: 11, name: "Leberparenchym", text: "Homogenes Enhancement." },
@@ -1147,6 +1605,12 @@ const MARKEN = {
     art: "ctbauch", normalbild: ["normal-ct-nierenpol"],
     ort: "CT Abdomen mit i.v. und oralem Kontrastmittel, axial. Schnitthöhe kaudale Nierenpole.",
     normal: "Nieren getrennt, prävertebral kein Parenchym.",
+    kriterien: [
+      "Parenchymatöser oder fibröser Isthmus, der beide unteren Pole prävertebral verbindet.",
+      "Tiefstand und Malrotation, Nierenbecken nach ventral gerichtet.",
+      "Kaudal divergierende Achse aufgehoben, untere Pole medialisiert.",
+    ],
+    schluss: "Der enhancende Isthmus geht in beide Nieren über, damit ist er Nierenparenchym. Lymphom oder Retroperitonealfibrose kontrastieren anders und haben keine Kontinuität zum Kortex.",
     marken: [
       { x: 49, y: 34, rx: 9, ry: 6, krank: true, name: "Parenchymisthmus", text: "Fusion der unteren Pole ventral von Aorta und V. cava inferior, kaudal der A. mesenterica inferior." },
       { x: 33, y: 46, rx: 8, ry: 13, krank: true, name: "Rechter Nierenanteil", text: "Normales Enhancement, Malrotation mit ventralem Hilus." },
@@ -1158,6 +1622,13 @@ const MARKEN = {
     art: "ctbauch", normalbild: ["normal-ct-koronar"],
     ort: "CT Abdomen mit i.v. und oralem Kontrastmittel, koronar.",
     normal: "Nieren glatt konturiert, etwa 11 cm lang.",
+    kriterien: [
+      "Beidseitig vergrößerte Nieren mit multiplen Zysten unterschiedlicher Größe.",
+      "Bei positiver Familienanamnese gelten altersabhängige Sonographiekriterien (Ravine/Pei), zum Beispiel mindestens drei Zysten bei 15- bis 39-Jährigen.",
+      "Mayo-Klassifikation: größenadaptiertes Gesamtnierenvolumen schätzt die Progression ab.",
+      "Extrarenal: Leberzysten, intrakranielle Aneurysmen, Divertikulose.",
+    ],
+    schluss: "Bilaterale Nephromegalie mit zystischem Parenchymersatz: ADPKD. Erworbene Zysten bei Dialyse finden sich in kleinen Nieren.",
     marken: [
       { x: 34, y: 39, rx: 12, ry: 17, krank: true, name: "Rechte Niere", text: "Nephromegalie, Parenchym durch multiple Zysten ersetzt." },
       { x: 72, y: 38, rx: 12, ry: 18, krank: true, name: "Linke Niere", text: "Bilateraler Befall, typisch für ADPKD." },
@@ -1170,6 +1641,12 @@ const MARKEN = {
     art: "knochen", normalbild: ["normal-handgelenk-pa","normal-handgelenk-seitlich"],
     ort: "Röntgen Handgelenk in zwei Ebenen, p.-a. und seitlich.",
     normal: "Radiuskortikalis durchgehend, Palmarinklination etwa 10 Grad.",
+    kriterien: [
+      "Distale Radiusfraktur mit dorsaler Dislokation des distalen Fragments.",
+      "Normwerte: Radiusinklination etwa 22 Grad, Palmarinklination etwa 11 Grad, Ulnavarianz etwa 0 mm.",
+      "Instabilitätszeichen nach Lafontaine: dorsale Abkippung über 20 Grad, dorsale Trümmerzone, intraartikulär, Ulnafraktur, Alter über 60 Jahre.",
+    ],
+    schluss: "Dorsale Abkippung: Colles, Extensionsfraktur. Palmare Abkippung: Smith. Scherfragment der Gelenkfläche: Barton.",
     marken: [
       { x: 29, y: 49, rx: 9, ry: 3, krank: true, name: "Distale Radiusfraktur", text: "Extraartikuläre metaphysäre Fraktur mit kortikaler Stufe." },
       { x: 75, y: 47, rx: 3.5, ry: 4.5, krank: true, name: "Dorsale Abkippung", text: "Extensionsfraktur, Verlust der Palmarinklination." },
@@ -1181,6 +1658,13 @@ const MARKEN = {
     art: "knochen", normalbild: ["normal-becken"],
     ort: "Röntgen Hüfte links a.-p.",
     normal: "Shenton-Ménard-Linie harmonisch.",
+    kriterien: [
+      "Unterbrochene Kortikalis am Schenkelhals, Shenton-Ménard-Linie gestört.",
+      "Garden: I eingestaucht, II undisloziert, III teildisloziert, IV vollständig disloziert.",
+      "Pauwels: Winkel der Frakturlinie unter 30, 30 bis 50, über 50 Grad.",
+      "Klinik: Beinverkürzung und Außenrotation.",
+    ],
+    schluss: "Mediale, intrakapsuläre Schenkelhalsfraktur: Gefahr der Kopfnekrose durch Ruptur der A. circumflexa femoris medialis. Operation innerhalb von 24 Stunden.",
     marken: [
       { x: 62, y: 44, rx: 5.5, ry: 10, krank: true, name: "Schenkelhalsfraktur", text: "Unterbrochene Kortikalis, Schaft kranialisiert, Shenton-Ménard-Linie unterbrochen." },
       { x: 49, y: 46, rx: 8, ry: 11, name: "Femurkopf", text: "Im Acetabulum zentriert. Risiko der avaskulären Nekrose." },
@@ -1192,6 +1676,13 @@ const MARKEN = {
     art: "knochen", normalbild: ["normal-schulter"],
     ort: "Röntgen Schulter links in zwei Projektionen.",
     normal: "Humeruskopf im Glenoid zentriert.",
+    kriterien: [
+      "Humeruskopf außerhalb des Glenoids, subkorakoidal.",
+      "Zweite Ebene obligat: Y- oder axiale Aufnahme.",
+      "Vor und nach Reposition: N. axillaris und Durchblutung prüfen.",
+      "Folgeläsionen: Bankart, Hill-Sachs, Rotatorenmanschette.",
+    ],
+    schluss: "Kopf medial und kaudal unter dem Korakoid: vordere Luxation. Die hintere Luxation zeigt ein innenrotiertes „Glühbirnenzeichen“ und wird im a.-p.-Bild übersehen.",
     marken: [
       { x: 30, y: 44, rx: 9, ry: 11, krank: true, name: "Humeruskopf", text: "Subkorakoidale Position, anteroinferiore Luxation." },
       { x: 81, y: 37, rx: 5, ry: 9, krank: true, name: "Leeres Glenoid", text: "Fehlende Artikulation in der zweiten Projektion." },
@@ -1204,6 +1695,12 @@ const MARKEN = {
     art: "knochen", normalbild: ["normal-knie-ap"],
     ort: "Röntgen Knie a.-p.",
     normal: "Spongiosa homogen, Kortikalis glatt.",
+    kriterien: [
+      "Zentral intramedullär, metaphysär oder an den kurzen Röhrenknochen der Hand.",
+      "Chondrale Matrix: Ringe, Bögen, Popcorn. Am Handskelett oft rein lytisch.",
+      "Malignitätsverdacht: Scalloping über zwei Drittel der Kortikalisdicke, Kortikalisdestruktion, Schmerz, Größe über 5 cm.",
+    ],
+    schluss: "Chondrale Matrix ohne Scalloping: Enchondrom. Der Knocheninfarkt hat einen serpiginösen Sklerosesaum statt Ringen und Bögen.",
     marken: [
       { x: 48, y: 33, rx: 9, ry: 6, krank: true, name: "Intramedulläre Matrixverkalkung", text: "Ring- und bogenförmig („popcorn-like“), chondrale Matrix." },
       { x: 67, y: 28, rx: 4, ry: 11, name: "Kortikalis", text: "Kein endostales Scalloping, keine Destruktion. Spricht gegen ein Chondrosarkom." },
@@ -1212,9 +1709,16 @@ const MARKEN = {
     ],
   },
   "osteoidosteom": {
-    art: "knochen",
+    art: "knochen", naeherung: ["normal-osg-ap"],
+    hinweis: "Röntgen statt CT, distale Tibia. Achte auf die schmale, glatte Kortikalis.",
     ort: "CT Unterschenkel nativ, axial, Knochenfenster.",
     normal: "Kortikalis glatt, Markraum hypodens.",
+    kriterien: [
+      "Nidus unter 1,5 bis 2 cm, im CT hypodens, teils mit zentraler Verkalkung.",
+      "Exzentrische reaktive Sklerose und Kortikalisverdickung.",
+      "Nachtschmerz mit promptem Ansprechen auf NSAR, Alter 10 bis 30 Jahre.",
+    ],
+    schluss: "Nidus in verdickter Kortikalis: Osteoidosteom. Ab 2 cm Osteoblastom. Die Stressfraktur zeigt eine lineare Aufhellung, der Brodie-Abszess eine unregelmäßige Höhle mit Gang.",
     marken: [
       { x: 32, y: 43, rx: 3, ry: 3.5, krank: true, name: "Nidus", text: "Rundliche Hypodensität unter 15 mm, intrakortikal." },
       { x: 31, y: 46, rx: 6, ry: 8, krank: true, name: "Reaktive perifokale Sklerose", text: "Exzentrische Kortikalisverdickung." },
@@ -1223,9 +1727,16 @@ const MARKEN = {
     ],
   },
   "epiphyseolysis": {
-    art: "knochen",
+    art: "knochen", normalbild: ["normal-huefte-axial"],
     ort: "Röntgen Hüfte, axiale Projektion, Adoleszenter.",
     normal: "Klein-Linie schneidet die Femurkopfepiphyse.",
+    kriterien: [
+      "Klein-Linie am Oberrand des Schenkelhalses schneidet die Epiphyse nicht mehr (Trethowan-Zeichen).",
+      "Verbreiterte, unscharfe Epiphysenfuge.",
+      "Abrutschwinkel nach Southwick: leicht unter 30, mittel 30 bis 50, schwer über 50 Grad.",
+      "Stabil oder instabil nach Loder: Belastung möglich oder nicht.",
+    ],
+    schluss: "Dorsokaudaler Abrutsch in der axialen Projektion: Epiphyseolysis capitis femoris. Axiale Aufnahme (Lauenstein) immer anfordern, a.-p. wird sie übersehen. Nicht mehr belasten lassen.",
     marken: [
       { x: 25, y: 45, rx: 10, ry: 20, krank: true, name: "Femurkopfepiphyse", text: "Nach posterior und inferior abgerutscht." },
       { x: 40, y: 42, rx: 5, ry: 15, krank: true, name: "Epiphysenfuge", text: "Erweitert, Stufe zwischen Epiphyse und Metaphyse." },
@@ -1236,6 +1747,13 @@ const MARKEN = {
     art: "knochen", normalbild: ["normal-handgelenk-pa"],
     ort: "Röntgen Handgelenk p.-a.",
     normal: "Kortikalis des Os scaphoideum durchgehend.",
+    kriterien: [
+      "Frakturlinie im Skaphoid, am häufigsten im mittleren Drittel.",
+      "Stecheraufnahme oder Skaphoid-Serie, bei negativem Röntgen CT oder MRT.",
+      "Instabil nach Herbert B: dislozierte, schräge oder proximale Fraktur.",
+      "Klinisch: Druckschmerz in der Tabatière, Stauchungsschmerz des Daumens.",
+    ],
+    schluss: "Quere Aufhellungslinie im Skaphoid: Fraktur im mittleren Drittel. Je proximaler, desto höher das Nekroserisiko.",
     marken: [
       { x: 42, y: 33, rx: 9, ry: 5, krank: true, name: "Skaphoidfraktur im mittleren Drittel", text: "Querverlaufende Frakturlinie." },
       { x: 44, y: 44, rx: 11, ry: 7, krank: true, name: "Proximales Fragment", text: "Retrograde Perfusion: Risiko für avaskuläre Nekrose und Pseudarthrose." },
@@ -1245,9 +1763,15 @@ const MARKEN = {
     ],
   },
   "spondylolisthesis": {
-    art: "knochen",
+    art: "knochen", normalbild: ["normal-lws-seitlich"],
     ort: "Röntgen LWS seitlich.",
     normal: "Dorsale Wirbelkörperlinie harmonisch.",
+    kriterien: [
+      "Ventralverschiebung eines Wirbelkörpers gegenüber dem kaudalen.",
+      "Meyerding: I unter 25 %, II bis 50 %, III bis 75 %, IV bis 100 %, darüber Spondyloptose.",
+      "Isthmisch: Spondylolyse der Pars interarticularis, meist L5/S1. Degenerativ: intakter Bogen, meist L4/5.",
+    ],
+    schluss: "Stufe der dorsalen Wirbelkörperlinie: Spondylolisthesis. Ob Lyse oder Degeneration vorliegt, zeigt die Pars interarticularis im CT.",
     marken: [
       { x: 38, y: 63, rx: 12, ry: 6, krank: true, name: "Unterster Lendenwirbelkörper", text: "Ventralgleiten." },
       { x: 54, y: 62, rx: 6, ry: 4, krank: true, name: "Stufe der dorsalen Wirbelkörperlinie", text: "Einteilung nach Meyerding in Viertel der Deckplattenlänge." },
@@ -1259,6 +1783,12 @@ const MARKEN = {
     art: "knochen", normalbild: ["normal-handgelenk-kind"],
     ort: "Röntgen beide Hände dorsopalmar, Kleinkind.",
     normal: "Metaphysen scharf und glatt begrenzt.",
+    kriterien: [
+      "Becherung, Auffaserung und Verbreiterung der Metaphysen, am besten an distalem Radius, distaler Ulna und Knie.",
+      "Verbreiterte Epiphysenfuge.",
+      "Labor: alkalische Phosphatase und PTH erhöht, 25-OH-Vitamin D erniedrigt, Phosphat erniedrigt.",
+    ],
+    schluss: "Symmetrische metaphysäre Becherung: Rachitis. Skorbut zeigt dagegen eine verdichtete, scharfe Metaphysengrenze. PTH normal bei erniedrigtem Phosphat: hypophosphatämische Form.",
     marken: [
       { x: 17, y: 91, rx: 6, ry: 5, krank: true, name: "Distale Radiusmetaphyse", text: "Becherung, Auffaserung und Verbreiterung." },
       { x: 78, y: 91, rx: 6, ry: 5, krank: true, name: "Distale Radiusmetaphyse der Gegenseite", text: "Symmetrischer Befund, systemische Osteopathie." },
@@ -1270,6 +1800,12 @@ const MARKEN = {
     art: "knochen", normalbild: ["normal-hws-ap"],
     ort: "Röntgen HWS a.-p. in invertierter Darstellung, Knochen dunkel.",
     normal: "HWK 7 nur mit kurzen Processus transversi.",
+    kriterien: [
+      "Akzessorische Rippe mit Gelenk am Processus transversus von HWK 7.",
+      "Der Querfortsatz C7 zeigt nach kaudal, der von BWK 1 nach kranial.",
+      "Thoracic-outlet-Syndrom: neurologische oder vaskuläre Symptome bei Provokation.",
+    ],
+    schluss: "Die Rippe entspringt am siebten Halswirbel und liegt kranial der ersten Rippe: Halsrippe. Meist asymptomatisch, dann keine Therapie.",
     marken: [
       { x: 31, y: 42, rx: 7, ry: 7, krank: true, name: "Halsrippe rechts", text: "Akzessorische Rippe an HWK 7. Risiko eines Thoracic-outlet-Syndroms." },
       { x: 75, y: 42, rx: 7, ry: 7, krank: true, name: "Halsrippe links", text: "Bilaterale Anlage." },
@@ -1281,6 +1817,13 @@ const MARKEN = {
     art: "knochen", normalbild: ["normal-becken"],
     ort: "Beckenübersicht a.-p.",
     normal: "Kortikomedulläre Differenzierung erhalten.",
+    kriterien: [
+      "Generalisierte, symmetrische Osteosklerose mit aufgehobener Mark-Rinden-Grenze.",
+      "„Bone-within-bone“, Sandwichwirbel, Erlenmeyerkolben-Deformität.",
+      "Genetik: CLCN7, TCIRG1.",
+      "Komplikationen: Frakturen, Panzytopenie, Hirnnervenkompression.",
+    ],
+    schluss: "Homogene Sklerose aller dargestellten Knochen ohne Destruktion: Osteopetrose. Osteoblastische Metastasen sind fleckig und asymmetrisch.",
     marken: [
       { x: 75, y: 30, rx: 11, ry: 22, krank: true, name: "Os ilium links", text: "Diffuse Osteosklerose, aufgehobene kortikomedulläre Differenzierung." },
       { x: 49, y: 22, rx: 13, ry: 16, krank: true, name: "LWS und Os sacrum", text: "Diffuse Sklerose." },
@@ -1289,9 +1832,17 @@ const MARKEN = {
     ],
   },
   "osteogenesis-imperfecta": {
-    art: "knochen",
+    art: "knochen", naeherung: ["normal-ellenbogen","normal-unterarm"],
+    hinweis: "Erwachsener, Ellenbogen seitlich und distaler Unterarm getrennt aufgenommen.",
     ort: "Röntgen Unterarm und Ellenbogen links a.-p.",
     normal: "Lange Röhrenknochen achsgerecht.",
+    kriterien: [
+      "Osteopenie, grazile Röhrenknochen, multiple Frakturen verschiedenen Alters.",
+      "Verbiegungen, Wormsche Schaltknochen, Platyspondylie.",
+      "Klinik: blaue Skleren, Dentinogenesis imperfecta, Hörminderung.",
+      "Genetik: COL1A1 oder COL1A2 in etwa 85 bis 90 %.",
+    ],
+    schluss: "Grazile, verbogene Knochen mit Osteopenie: Osteogenesis imperfecta. Bei Kindesmisshandlung sind Knochendichte und Form normal, metaphysäre Kantenfrakturen typisch.",
     marken: [
       { x: 66, y: 52, rx: 8, ry: 14, krank: true, name: "Radius und Ulna", text: "Grazil, deutliche Verbiegung, Osteopenie." },
       { x: 32, y: 69, rx: 17, ry: 9, krank: true, name: "Humerus", text: "Varusdeformität nach multiplen Frakturen." },
@@ -1303,6 +1854,13 @@ const MARKEN = {
     art: "knochen", normalbild: ["normal-fuss-dp"],
     ort: "Röntgen Vorfuß dorsoplantar.",
     normal: "Kortikalis der Metatarsalia durchgehend.",
+    kriterien: [
+      "Trias im Röntgen: Osteolyse, Periostreaktion, Weichteilschwellung. Erst nach 10 bis 21 Tagen sichtbar.",
+      "MRT: T1w-hypointenses, flüssigkeitssensitiv hyperintenses Knochenmark mit Enhancement.",
+      "Diabetischer Fuß: Probe-to-bone-Test positiv, BSG über 70 mm/h.",
+      "Sicherung: Knochenbiopsie mit Kultur und Histologie.",
+    ],
+    schluss: "Destruktion zweier benachbarter Metatarsalköpfchen: Osteomyelitis, meist per continuitatem aus einem Ulkus. Der Charcot-Fuß betrifft eher den Mittelfuß ohne Ulkuskontakt.",
     marken: [
       { x: 58, y: 37, rx: 6, ry: 6, krank: true, name: "Caput metatarsalis II", text: "Osteolyse mit Kortikalisdestruktion." },
       { x: 45, y: 34, rx: 6, ry: 7, krank: true, name: "Caput metatarsalis III", text: "Ebenso destruiert. Röntgenologische Latenz zwei bis drei Wochen, früher sensitiv: MRT." },
@@ -1315,6 +1873,12 @@ const MARKEN = {
     art: "knochen", normalbild: ["normal-hand"],
     ort: "Röntgen Metakarpophalangealgelenk.",
     normal: "Caput metacarpalis mit homogener Spongiosa.",
+    kriterien: [
+      "Vier Kriterien: geschlossene Epiphysenfugen, epiphysäre Lage bis subchondral, exzentrisch, scharf begrenzt ohne Sklerosesaum.",
+      "Histologie: osteoklastäre Riesenzellen, H3F3A-Mutation G34W.",
+      "Calcium und PTH bestimmen: brauner Tumor.",
+    ],
+    schluss: "Epimetaphysäre, exzentrische Osteolyse beim Erwachsenen: Riesenzelltumor. Semimaligne: lokal aggressiv, selten pulmonale Absiedlungen.",
     marken: [
       { x: 53, y: 52, rx: 15, ry: 11, krank: true, name: "Epimetaphysäre Osteolyse", text: "Expansiv, exzentrisch bis subchondral. Nach Fugenschluss typisch für den Riesenzelltumor." },
       { x: 67, y: 52, rx: 4, ry: 8, krank: true, name: "Kortikalis", text: "Ausgedünnt und ballonniert." },
@@ -1323,9 +1887,17 @@ const MARKEN = {
     ],
   },
   "aneurysmatische-knochenzyste": {
-    art: "knochen",
+    art: "knochen", naeherung: ["normal-knie-seitlich"],
+    hinweis: "Nur zum Röntgenanteil A vergleichbar, Erwachsener.",
     ort: "A: Röntgen Knie seitlich. B bis E: MRT der proximalen Tibia, sagittal, koronar und axial.",
     normal: "Markraum homogen.",
+    kriterien: [
+      "Exzentrische, expansive metaphysäre Osteolyse mit dünner Kortikalisschale.",
+      "MRT: Septen und Flüssigkeit-Flüssigkeit-Spiegel.",
+      "Genetik: USP6-Rearrangement bei primärer Form.",
+      "Biopsie zum Ausschluss eines teleangiektatischen Osteosarkoms.",
+    ],
+    schluss: "Spiegelbildung in expansiver, septierter Läsion: aneurysmatische Knochenzyste. Die Spiegel sind nicht spezifisch, solide Anteile wecken den Verdacht auf eine sekundäre Form oder ein Osteosarkom.",
     marken: [
       { x: 9, y: 67, rx: 4, ry: 9, krank: true, name: "Metaphysäre Osteolyse", text: "Expansiv, scharf begrenzt." },
       { x: 27, y: 21, rx: 5, ry: 11, krank: true, name: "Multiseptierte zystische Läsion", text: "T2w-hyperintens, Septierungen." },
@@ -1334,9 +1906,17 @@ const MARKEN = {
     ],
   },
   "ewing-sarkom": {
-    art: "mrkoerper",
+    art: "mrkoerper", naeherung: ["normal-becken"],
+    hinweis: "Röntgen statt MRT. Zeigt die knöcherne Anatomie, nicht das Marksignal.",
     ort: "MRT Becken, koronar, flüssigkeitssensitive Sequenz.",
     normal: "Os ilium seitengleich mit niedrigem Signal.",
+    kriterien: [
+      "Permeative Osteolyse, lamelläre Periostreaktion („Zwiebelschale“), Diaphyse langer Röhrenknochen oder flache Knochen.",
+      "MRT: große Weichteilkomponente.",
+      "Histologie: klein-, rund- und blauzelliger Tumor, CD99 positiv, EWSR1-FLI1-Fusion t(11;22).",
+      "Alter meist 5 bis 25 Jahre.",
+    ],
+    schluss: "Beckentumor mit extraossärer Komponente beim jungen Patienten: Ewing-Sarkom vor Osteosarkom. Fieber und erhöhtes CRP täuschen eine Osteomyelitis vor, deshalb immer Biopsie im Zentrum.",
     marken: [
       { x: 76, y: 44, rx: 11, ry: 18, krank: true, name: "Hyperintense Raumforderung Os ilium links", text: "Große extraossäre Weichteilkomponente." },
       { x: 20, y: 45, rx: 8, ry: 14, name: "Os ilium rechts mit Glutealmuskulatur", text: "Unauffällig." },
@@ -1347,6 +1927,13 @@ const MARKEN = {
     art: "knochen", normalbild: ["normal-becken-kind"],
     ort: "Beckenübersicht a.-p., Kind, mit Gonadenschutz.",
     normal: "Femurkopfepiphyse rund und seitengleich.",
+    kriterien: [
+      "Stadien nach Waldenström: Initial-, Fragmentations-, Reparations- und Endstadium.",
+      "Kleine, dichte, fragmentierte Epiphyse mit verbreitertem Gelenkspalt.",
+      "Prognose: Herring-Klassifikation (laterale Säule), Alter bei Beginn.",
+      "Alter 4 bis 8 Jahre, Jungen viermal häufiger.",
+    ],
+    schluss: "Einseitig abgeflachte, fragmentierte Femurkopfepiphyse: Morbus Perthes. Beidseitig symmetrischer Befund: Hypothyreose oder epiphysäre Dysplasie.",
     marken: [
       { x: 78, y: 37, rx: 6, ry: 5, krank: true, name: "Femurkopfepiphyse links", text: "Fragmentiert, abgeflacht, höhengemindert. Fragmentationsstadium." },
       { x: 25, y: 36, rx: 5.5, ry: 5, name: "Femurkopfepiphyse rechts", text: "Regelrecht." },
@@ -1357,6 +1944,12 @@ const MARKEN = {
     art: "knochen", normalbild: ["normal-becken"],
     ort: "Röntgen Hüfte links a.-p.",
     normal: "Femurkopf sphärisch, homogene Spongiosa.",
+    kriterien: [
+      "ARCO: I nur MRT, II Sklerose oder Zysten, III subchondrale Fraktur oder Abflachung, IV Arthrose.",
+      "MRT: Double-Line-Sign, sensitivster Nachweis.",
+      "Crescent Sign: subchondrale Aufhellungslinie.",
+    ],
+    schluss: "Abgeflachter Femurkopf mit Sklerose bei erhaltenem Gelenkspalt: Hüftkopfnekrose ab ARCO III. Bei Koxarthrose verschmälert sich zuerst der Gelenkspalt.",
     marken: [
       { x: 38, y: 27, rx: 13, ry: 4, krank: true, name: "Subchondrale Abflachung", text: "Verlust der Sphärizität in der Belastungszone, ARCO-Stadium III oder höher." },
       { x: 36, y: 35, rx: 14, ry: 9, krank: true, name: "Femurkopf", text: "Inhomogene Sklerose." },
@@ -1368,6 +1961,12 @@ const MARKEN = {
     art: "knochen", normalbild: ["normal-knie-seitlich"],
     ort: "Röntgen Knie seitlich, ventral rechts, Adoleszenter.",
     normal: "Tuberositas tibiae glatt konturiert.",
+    kriterien: [
+      "Klinische Diagnose: belastungsabhängiger Druckschmerz über der Tuberositas tibiae.",
+      "Röntgen: Fragmentation der Apophyse, Ossikel, Weichteilschwellung.",
+      "Alter 10 bis 15 Jahre, sportlich aktiv.",
+    ],
+    schluss: "Ossikel vor irregulärer Tuberositas: Morbus Osgood-Schlatter. Beim Sinding-Larsen-Johansson liegt der Befund am unteren Patellapol, bei der Avulsion besteht ein akutes Trauma.",
     marken: [
       { x: 75, y: 74, rx: 5, ry: 5, krank: true, name: "Ossikel ventral der Tuberositas tibiae", text: "Traktionsbedingte Fragmentation." },
       { x: 71, y: 82, rx: 5, ry: 5, krank: true, name: "Tuberositas tibiae", text: "Irreguläre Apophyse." },
@@ -1376,9 +1975,17 @@ const MARKEN = {
     ],
   },
   "skoliose": {
-    art: "knochen",
+    art: "knochen", naeherung: ["normal-abdomen"],
+    hinweis: "Abdomenaufnahme, die Lendenwirbelsäule liegt a.-p. und lotrecht im Bild.",
     ort: "Röntgen Wirbelsäulenganzaufnahme, koronare Ebene.",
     normal: "Wirbelsäule lotrecht, keine Rotation.",
+    kriterien: [
+      "Cobb-Winkel ab 10 Grad mit Rotation.",
+      "Schweregrad: leicht bis 24, mittel 25 bis 45, schwer über 45 bis 50 Grad.",
+      "Restwachstum: Risser-Stadium.",
+      "Progredienz bei Zunahme über 5 Grad.",
+    ],
+    schluss: "Laterale Krümmung mit Wirbelrotation: strukturelle Skoliose. Ohne Rotation und im Sitzen verschwindend: funktionelle Fehlhaltung, etwa durch Beinlängendifferenz.",
     marken: [
       { x: 53, y: 41, rx: 7, ry: 12, krank: true, name: "Thorakale Krümmung", text: "Laterale Deviation mit Wirbelkörperrotation." },
       { x: 38, y: 74, rx: 8, ry: 12, krank: true, name: "Lumbale Gegenkrümmung", text: "Cobb-Winkel zwischen den Neutralwirbeln bestimmen, ab 10 Grad Skoliose." },
@@ -1389,6 +1996,12 @@ const MARKEN = {
     art: "knochen", normalbild: ["normal-handgelenk-kind"],
     ort: "Röntgen Unterarm a.-p. im Gips, Kind.",
     normal: "Beide Schäfte achsgerecht, Kortikalis durchgehend.",
+    kriterien: [
+      "Unvollständige Fraktur: konvexe Kortikalis unterbrochen, konkave erhalten.",
+      "Nur beim Kind durch dicken Periostschlauch.",
+      "Achsabweichung gradmessen, Reposition bei Rotation oder altersabhängig ab etwa 10 bis 15 Grad.",
+    ],
+    schluss: "Einseitige Kortikalisunterbrechung mit Achsknick: Grünholzfraktur. Bei der Wulstfraktur ist die Kortikalis nur aufgeworfen, bei der Bowing-Fraktur nirgends unterbrochen.",
     marken: [
       { x: 37, y: 57, rx: 7, ry: 5, krank: true, name: "Grünholzfraktur der Ulna", text: "Unterbrechung nur der konvexseitigen Kortikalis, konkavseitig intakter Periostschlauch." },
       { x: 67, y: 60, rx: 8, ry: 5, krank: true, name: "Grünholzfraktur des Radius", text: "Achsabweichung auf gleicher Höhe." },
@@ -1400,6 +2013,13 @@ const MARKEN = {
     art: "knochen", normalbild: ["normal-ellenbogen"],
     ort: "Röntgen Ellenbogen seitlich, Kind. Vergleichsbild von einem Erwachsenen.",
     normal: "Dorsales Fettpolster nicht sichtbar, ventrales höchstens schmal.",
+    kriterien: [
+      "Dorsales Fettpolster sichtbar: immer pathologisch.",
+      "Vordere Humeruslinie (Rogers) schneidet das Capitulum nicht im mittleren Drittel.",
+      "Gartland: I undisloziert, II dorsal abgekippt mit intakter dorsaler Kortikalis, III vollständig disloziert.",
+      "Durchblutung, N. interosseus anterior und Kompartment prüfen.",
+    ],
+    schluss: "Beide Fettpolster sind abgehoben, das belegt den Gelenkerguss. Beim Kind nach Sturz liegt damit bis zum Gegenbeweis eine suprakondyläre Fraktur vor.",
     marken: [
       { x: 27, y: 41, rx: 3.5, ry: 8, krank: true, name: "Dorsales Fettpolsterzeichen", text: "Hämarthros, bei Trauma okkulte Fraktur bis zum Beweis des Gegenteils." },
       { x: 47, y: 41, rx: 4, ry: 7, krank: true, name: "Ventrales Fettpolster", text: "Segelförmig abgehoben, „sail sign“." },
@@ -1412,6 +2032,12 @@ const MARKEN = {
     art: "knochen", normalbild: ["normal-ellenbogen"],
     ort: "Röntgen Ellenbogen seitlich, Erwachsener.",
     normal: "Kein dorsales Fettpolster.",
+    kriterien: [
+      "Mason I undisloziert, II disloziert über 2 mm, III Trümmerfraktur, IV mit Ellenbogenluxation.",
+      "Abgehobene Fettpolster als indirektes Zeichen.",
+      "Radiokapitellare Linie muss in jeder Ebene das Capitulum treffen.",
+    ],
+    schluss: "Fettpolsterzeichen beim Erwachsenen nach Sturz auf die Hand: Radiusköpfchenfraktur, auch ohne sichtbaren Spalt. Handgelenk mituntersuchen (Essex-Lopresti).",
     marken: [
       { x: 53, y: 44, rx: 7, ry: 8, krank: true, name: "Ventrales Fettpolster", text: "Segelförmig abgehoben." },
       { x: 79, y: 48, rx: 4, ry: 11, krank: true, name: "Dorsales Fettpolsterzeichen", text: "Gelenkerguss." },
@@ -1424,6 +2050,12 @@ const MARKEN = {
     art: "knochen", normalbild: ["normal-unterarm","normal-handgelenk-seitlich"],
     ort: "Röntgen Unterarm mit Handgelenk in zwei Ebenen.",
     normal: "Distales Radioulnargelenk kongruent.",
+    kriterien: [
+      "Radiusschaftfraktur am Übergang vom mittleren zum distalen Drittel.",
+      "Luxation oder Subluxation im distalen Radioulnargelenk: Diastase, Ulnavorschub über 5 mm.",
+      "Immer beide benachbarten Gelenke abbilden.",
+    ],
+    schluss: "Radiusfraktur plus Ulnaköpfchenluxation: Galeazzi. Umgekehrt, Ulnafraktur plus Radiusköpfchenluxation: Monteggia. Beim Erwachsenen operativ.",
     marken: [
       { x: 15, y: 50, rx: 5, ry: 6, krank: true, name: "Radiusschaftfraktur", text: "Schrägfraktur mit Achsabweichung." },
       { x: 13.5, y: 28, rx: 4, ry: 6, krank: true, name: "Caput ulnae", text: "Luxation im distalen Radioulnargelenk." },
@@ -1435,6 +2067,12 @@ const MARKEN = {
     art: "knochen", normalbild: ["normal-daumen"],
     ort: "Röntgen Daumenstrahl.",
     normal: "Karpometakarpalgelenk I kongruent.",
+    kriterien: [
+      "Intraartikuläre Zwei-Fragment-Fraktur der Basis des Metakarpale I.",
+      "Ulnopalmares Fragment bleibt am Trapezium.",
+      "Schaftdislokation nach radial und proximal.",
+    ],
+    schluss: "Zwei Fragmente mit Gelenkbeteiligung: Bennett. Y- oder T-förmig mit mehreren Fragmenten: Rolando. Extraartikulär: Winterstein.",
     marken: [
       { x: 49, y: 74, rx: 5, ry: 6, krank: true, name: "Ulnopalmares Basisfragment", text: "Durch das Lig. trapeziometacarpale ortsständig fixiert." },
       { x: 68, y: 79, rx: 10, ry: 6, krank: true, name: "Basis metacarpalis I", text: "Radial und proximal subluxiert durch den M. abductor pollicis longus." },
@@ -1446,6 +2084,12 @@ const MARKEN = {
     art: "knochen", normalbild: ["normal-hand"],
     ort: "Röntgen Hand rechts dorsopalmar.",
     normal: "Caput und Schaft des Metakarpale V achsgerecht.",
+    kriterien: [
+      "Subkapitale Fraktur des Metakarpale V.",
+      "Palmare Abkippung, toleriert bis etwa 30 bis 50 Grad.",
+      "Rotationsfehler klinisch prüfen: Fingerspitzen zeigen beim Faustschluss zum Skaphoid.",
+    ],
+    schluss: "Achsknick proximal des Köpfchens: Boxerfraktur. Eine Wunde über dem Grundgelenk ist bis zum Gegenbeweis eine Bissverletzung.",
     marken: [
       { x: 80, y: 61, rx: 5, ry: 4, krank: true, name: "Subkapitale Fraktur Metakarpale V", text: "Achsknick." },
       { x: 76, y: 55, rx: 6, ry: 4, krank: true, name: "Caput metacarpalis V", text: "Palmar abgekippt." },
@@ -1454,9 +2098,17 @@ const MARKEN = {
     ],
   },
   "perilunaere-luxation": {
-    art: "knochen",
+    art: "knochen", naeherung: ["normal-handgelenk-seitlich"],
+    hinweis: "Röntgen statt CT. Achte auf die Achse Radius, Os lunatum, Os capitatum.",
     ort: "CT Handgelenk nativ, drei sagittale Rekonstruktionen, Knochenfenster.",
     normal: "Radius, Lunatum und Kapitatum kolinear.",
+    kriterien: [
+      "Lunatum in der Fossa lunata, Capitatum dorsal luxiert.",
+      "Gilula-Linien im p.-a.-Bild unterbrochen.",
+      "Mayfield-Stadien I bis IV, IV Lunatumluxation mit „spilled teacup“.",
+      "Medianuskompression prüfen.",
+    ],
+    schluss: "Lunatum am Radius, Capitatum daneben: perilunäre Luxation. Kippt das Lunatum nach palmar aus dem Verband, ist es eine Lunatumluxation. Mit Skaphoidfraktur: De-Quervain-Luxationsfraktur.",
     marken: [
       { x: 11.5, y: 42, rx: 5, ry: 6, name: "Os lunatum", text: "Artikuliert regelrecht mit dem Radius." },
       { x: 20.5, y: 33, rx: 5, ry: 11, krank: true, name: "Os capitatum", text: "Nach dorsal luxiert, Verlust der Kolinearität." },
@@ -1468,6 +2120,12 @@ const MARKEN = {
     art: "knochen", normalbild: ["normal-klavikula"],
     ort: "Röntgen Klavikula links a.-p.",
     normal: "Kortikalis durchgehend, S-förmiger Verlauf.",
+    kriterien: [
+      "Allman: I mittleres, II laterales, III mediales Drittel.",
+      "Dislokation: medial nach kranial, lateral nach kaudal.",
+      "Operation bei offener Fraktur, Hautdurchspießung, Gefäß-Nerven-Schaden, Verkürzung über 2 cm.",
+    ],
+    schluss: "Kontinuitätsunterbrechung im mittleren Drittel mit typischer Dislokation: Klavikulafraktur Allman I. Bei der ACG-Sprengung ist die Klavikula selbst intakt.",
     marken: [
       { x: 49, y: 16, rx: 7, ry: 6, krank: true, name: "Mediales Fragment", text: "Kranial disloziert durch den M. sternocleidomastoideus." },
       { x: 57, y: 31, rx: 7, ry: 5, krank: true, name: "Laterales Fragment", text: "Kaudal disloziert durch das Armgewicht." },
@@ -1476,9 +2134,15 @@ const MARKEN = {
     ],
   },
   "hangman-fraktur": {
-    art: "knochen",
+    art: "knochen", normalbild: ["normal-hws-ct-sagittal","normal-hws-ct-axis"],
     ort: "CT HWS nativ, Knochenfenster. a sagittal, b axial auf Höhe C2.",
     normal: "Wirbelbogen von C2 geschlossen, C2/C3 ohne Versatz.",
+    kriterien: [
+      "Bilaterale Fraktur der Pars interarticularis oder Pedikel von C2.",
+      "Levine-Edwards: I Verschiebung unter 3 mm, II über 3 mm mit Abwinkelung, IIa vor allem Abwinkelung, III mit Facettenluxation.",
+      "CT-Angiographie bei Beteiligung des Foramen transversarium.",
+    ],
+    schluss: "Bogenfraktur beidseits mit Anterolisthesis C2/3: Hangman-Fraktur. Der Spinalkanal wird dabei weiter, neurologische Ausfälle sind deshalb selten.",
     marken: [
       { x: 64, y: 27, rx: 5, ry: 5, krank: true, name: "Pedikelfraktur C2 rechts", text: "Pfeil in b." },
       { x: 78, y: 25, rx: 5, ry: 5, krank: true, name: "Pedikelfraktur C2 links", text: "Bilateral: traumatische Spondylolyse des Axis." },
@@ -1488,9 +2152,15 @@ const MARKEN = {
     ],
   },
   "jefferson-fraktur": {
-    art: "knochen",
+    art: "knochen", normalbild: ["normal-hws-ct-atlas"],
     ort: "CT HWS nativ, zwei axiale Schichten auf Höhe C1, Knochenfenster.",
     normal: "Atlasring geschlossen.",
+    kriterien: [
+      "Berstungsfraktur des Atlas mit Frakturen von vorderem und hinterem Bogen.",
+      "Spence-Regel: Überstand der Massae laterales zusammen über 7 mm spricht für eine Ruptur des Lig. transversum.",
+      "Atlantodentale Distanz: Erwachsene bis 3 mm, Kinder bis 5 mm.",
+    ],
+    schluss: "Mehrere Bogenfrakturen des Atlas: Jefferson-Fraktur nach axialer Stauchung. Angeborene Spalten sind glatt begrenzt und liegen in der Mittellinie.",
     marken: [
       { x: 15.5, y: 53, rx: 5, ry: 5, krank: true, name: "Fraktur des Arcus posterior rechts", text: "Kortikale Unterbrechung." },
       { x: 34, y: 54, rx: 5, ry: 5, krank: true, name: "Fraktur des Arcus posterior links", text: "Bilateral." },
@@ -1500,9 +2170,16 @@ const MARKEN = {
     ],
   },
   "wirbelkoerperfraktur": {
-    art: "knochen",
+    art: "knochen", normalbild: ["normal-lws-seitlich"],
     ort: "Röntgen LWS seitlich, ventral rechts.",
     normal: "Wirbelkörperhöhen einheitlich.",
+    kriterien: [
+      "Höhenminderung ab 20 % (Genant: I 20 bis 25, II bis 40, III über 40 %).",
+      "AO-Klassifikation: A Kompression, B Zuggurtung, C Translation.",
+      "Malignitätsverdacht: Destruktion von Hinterkante oder Pedikel, Weichteilkomponente.",
+      "MRT mit STIR unterscheidet frisch und alt.",
+    ],
+    schluss: "Deckplattenimpression von LWK 4 bei erhaltenen Nachbarwirbeln: Kompressionsfraktur. Ohne adäquates Trauma Osteoporose abklären und Metastase oder Myelom ausschließen.",
     marken: [
       { x: 49, y: 44, rx: 11, ry: 5.5, krank: true, name: "Kompressionsfraktur LWK 4", text: "Höhenminderung." },
       { x: 48, y: 40, rx: 9, ry: 2, krank: true, name: "Deckplattenimpression", text: "Hinterkantenbeteiligung im CT prüfen." },
@@ -1514,6 +2191,12 @@ const MARKEN = {
     art: "knochen", normalbild: ["normal-becken"],
     ort: "Röntgen Hüfte links a.-p.",
     normal: "Trochanterregion mit durchgehender Kortikalis.",
+    kriterien: [
+      "Frakturlinie zwischen Trochanter major und minor, extrakapsulär.",
+      "AO 31-A1 stabil, A2 mit Trochanter-minor-Beteiligung oder dünner lateraler Wand, A3 intertrochantär revers.",
+      "Operation innerhalb von 24 Stunden, meist proximaler Femurnagel.",
+    ],
+    schluss: "Mehrfragmentär mit abgelöstem Trochanter minor: instabile pertrochantäre Fraktur. Die Kopfdurchblutung bleibt erhalten, deshalb Osteosynthese statt Prothese.",
     marken: [
       { x: 60, y: 43, rx: 10, ry: 6, krank: true, name: "Pertrochantäre Mehrfragmentfraktur", text: "Extrakapsulär, Frakturlinien zwischen den Trochanteren." },
       { x: 55, y: 54, rx: 5, ry: 9, krank: true, name: "Trochanter minor", text: "Dislozierte Avulsion durch den M. iliopsoas, Instabilitätskriterium." },
@@ -1526,6 +2209,12 @@ const MARKEN = {
     art: "knochen", normalbild: ["normal-knie-ap","normal-patella"],
     ort: "Röntgen Knie a.-p. und Patella tangential.",
     normal: "Patella mit durchgehender Kortikalis.",
+    kriterien: [
+      "Frakturlinie mit scharfen, nicht kortikalisierten Rändern.",
+      "Quer: Unfähigkeit zur aktiven Streckung prüfen. Längs: Streckapparat meist intakt.",
+      "Operation bei Dislokation über 2 bis 3 mm oder Gelenkstufe über 2 mm.",
+    ],
+    schluss: "Vertikaler Spalt nur in der Tangentialaufnahme: Patellalängsfraktur. Die Patella bipartita liegt superolateral, ist glatt begrenzt und oft beidseitig.",
     marken: [
       { x: 61, y: 28, rx: 2.5, ry: 7, krank: true, name: "Vertikale Patellafraktur", text: "Nur tangential sicher abgrenzbar." },
       { x: 56.5, y: 30, rx: 4, ry: 6, krank: true, name: "Laterales Fragment", text: "Nicht korticalisierter Rand: frische Fraktur. DD Patella bipartita, superolateral und korticalisiert." },
@@ -1537,6 +2226,12 @@ const MARKEN = {
     art: "knochen", normalbild: ["normal-osg-ap"],
     ort: "Röntgen oberes Sprunggelenk rechts a.-p.",
     normal: "Fibulakortikalis durchgehend, Malleolengabel kongruent.",
+    kriterien: [
+      "Weber A unterhalb, B auf Höhe, C oberhalb der Syndesmose.",
+      "Instabil: medialer Clear Space über 4 bis 5 mm, bimalleolare Fraktur, Volkmann-Dreieck.",
+      "Lauge-Hansen: Supination und Eversion.",
+    ],
+    schluss: "Schräge Fibulafraktur auf Syndesmosenhöhe: Weber B. Bei kongruentem Gelenk entscheidet die Belastungs- oder Stressaufnahme über die Stabilität.",
     marken: [
       { x: 26, y: 41, rx: 8, ry: 8, krank: true, name: "Distale Fibulafraktur auf Höhe der Syndesmose", text: "Schrägfraktur, Weber B." },
       { x: 34, y: 43, rx: 4, ry: 7, name: "Syndesmosis tibiofibularis", text: "Verletzung bei Weber B möglich." },
@@ -1548,6 +2243,13 @@ const MARKEN = {
     art: "knochen", normalbild: ["normal-osg-seitlich"],
     ort: "Röntgen Rückfuß seitlich, Ferse links.",
     normal: "Tuber calcanei intakt.",
+    kriterien: [
+      "Böhler-Winkel normal 20 bis 40 Grad, vermindert bei Gelenkimpression.",
+      "Entenschnabelfraktur: extraartikuläre Avulsion durch die Achillessehne.",
+      "CT: Sanders-Klassifikation der subtalaren Gelenkfläche.",
+      "Nach Sturz aus der Höhe: LWS und Gegenseite mituntersuchen.",
+    ],
+    schluss: "Klaffender Spalt am Tuber mit kranial disloziertem Fragment: Entenschnabelfraktur. Die Haut über der Ferse ist gefährdet, daher Reposition am selben Tag.",
     marken: [
       { x: 27, y: 38, rx: 12, ry: 3.5, krank: true, name: "Frakturspalt im Tuber calcanei", text: "Klaffend, Entenschnabelfraktur." },
       { x: 27, y: 29, rx: 12, ry: 7, krank: true, name: "Kraniales Fragment", text: "Durch die Achillessehne nach kranial disloziert. Hautnekrose droht, dringliche Reposition." },
@@ -1559,6 +2261,13 @@ const MARKEN = {
     art: "knochen", normalbild: ["normal-fuss-dp"],
     ort: "Röntgen Fuß links dorsoplantar.",
     normal: "Mediale Kante des Metatarsale II bündig mit dem Os cuneiforme intermedium.",
+    kriterien: [
+      "Abstand Metatarsale I zu II über 2 mm.",
+      "Mediale Kante von Metatarsale II und Os cuneiforme intermedium nicht mehr in einer Linie.",
+      "Fleck Sign: knöcherner Ausriss des Lisfranc-Bandes.",
+      "Belastungsaufnahme im Seitenvergleich, CT.",
+    ],
+    schluss: "Diastase zwischen erstem und zweitem Strahl: Lisfranc-Verletzung. Plantares Hämatom am Mittelfuß ist das klinische Leitzeichen. Übersehen führt sie zur Arthrose.",
     marken: [
       { x: 61, y: 60, rx: 4, ry: 6, krank: true, name: "Diastase zwischen Metatarsale I und II", text: "Ruptur des Lisfranc-Bandes." },
       { x: 54, y: 60, rx: 4.5, ry: 5, krank: true, name: "Basis metatarsalis II", text: "Nach lateral subluxiert." },
@@ -1570,6 +2279,13 @@ const MARKEN = {
     art: "knochen", normalbild: ["normal-knie-kind"],
     ort: "Röntgen Knie a.-p., Kind.",
     normal: "Präparatorische Verkalkungszone zart.",
+    kriterien: [
+      "Dichtes Metaphysenband, dichter als die Diaphysenkortikalis.",
+      "Beteiligung der proximalen Fibula: kaum physiologisch.",
+      "Blutbleispiegel über etwa 40 bis 50 µg/dl bei sichtbaren Linien.",
+      "Blutausstrich: basophile Tüpfelung.",
+    ],
+    schluss: "Metaphysäre Bänder einschließlich Fibula: chronische Bleiexposition. Die physiologische Verdichtung zwischen 2 und 4 Jahren spart die Fibula aus.",
     marken: [
       { x: 52, y: 32, rx: 32, ry: 4, krank: true, name: "Metaphysäres Verdichtungsband am Femur", text: "Gestörte Resorption der verkalkten Knorpelmatrix." },
       { x: 49, y: 62, rx: 25, ry: 3.5, krank: true, name: "Verdichtungsband an der Tibia", text: "Ebenso." },
@@ -1581,6 +2297,13 @@ const MARKEN = {
     art: "knochen", normalbild: ["normal-knie-kind"],
     ort: "Röntgen Knie a.-p., Kind.",
     normal: "Keine metaphysäre Verdichtung.",
+    kriterien: [
+      "Fraenkel-Linie: dichte präparatorische Verkalkungszone.",
+      "Trümmerfeldzone: Aufhellung metaphysär davon.",
+      "Pelkan-Sporn, Wimberger-Ring, subperiostale Blutung.",
+      "Vitamin-C-Spiegel im Plasma unter 0,2 mg/dl.",
+    ],
+    schluss: "Dichte Metaphysenlinie mit Randsporn und Epiphysenring: Skorbut. Rachitis zeigt das Gegenteil, eine unscharfe, becherförmige Metaphyse.",
     marken: [
       { x: 50, y: 35, rx: 22, ry: 4, krank: true, name: "Fraenkel-Linie", text: "Verdichtete präparatorische Verkalkungszone." },
       { x: 32, y: 29, rx: 6, ry: 4, krank: true, name: "Pelkan-Sporn", text: "Metaphysäre Randausziehung." },
@@ -1592,6 +2315,13 @@ const MARKEN = {
     art: "knochen", normalbild: ["normal-knie-seitlich"],
     ort: "Röntgen Knie mit proximalem Unterschenkel seitlich.",
     normal: "Fibula achsgerecht, Kortikalis durchgehend.",
+    kriterien: [
+      "Proximale Fibulafraktur, meist spiralförmig.",
+      "Ruptur der Syndesmose und Membrana interossea.",
+      "Mediale Verletzung: Lig. deltoideum oder Malleolus medialis.",
+      "Tibiofibularer Clear Space über 6 mm.",
+    ],
+    schluss: "Hohe Fibulafraktur nach Distorsion: Maisonneuve bis zum Gegenbeweis. Das Sprunggelenk röntgen und stabilisieren, die Fibula selbst wird nicht operiert.",
     marken: [
       { x: 61, y: 71, rx: 5, ry: 7, krank: true, name: "Proximale Fibulafraktur", text: "Spiralförmig. Ruptur von Syndesmose und Membrana interossea, Sprunggelenk mituntersuchen." },
       { x: 55, y: 54, rx: 4, ry: 5, name: "Caput fibulae", text: "Nähe zum N. fibularis communis." },
@@ -1603,6 +2333,12 @@ const MARKEN = {
     art: "knochen", normalbild: ["normal-knie-ap"],
     ort: "Röntgen Knie a.-p., Fibula rechts im Bild, also lateral rechts.",
     normal: "Kein ossäres Fragment lateral des Tibiaplateaus.",
+    kriterien: [
+      "Avulsionsfragment am lateralen Tibiarand, distal des Plateaus.",
+      "Ruptur des vorderen Kreuzbands in etwa 75 bis 100 %.",
+      "MRT: Kreuzband, Menisken, anterolaterales Ligament.",
+    ],
+    schluss: "Schmales laterales Kapselfragment: Segond-Fraktur, ein indirektes Zeichen der Kreuzbandruptur. Liegt das Fragment am Fibulaköpfchen, ist die posterolaterale Ecke verletzt.",
     marken: [
       { x: 86, y: 61, rx: 5, ry: 10, krank: true, name: "Segond-Fragment", text: "Avulsion der anterolateralen Kapsel. Hohe Assoziation mit einer Ruptur des vorderen Kreuzbands." },
       { x: 79, y: 80, rx: 7, ry: 7, name: "Caput fibulae", text: "Intakt." },
@@ -1614,6 +2350,12 @@ const MARKEN = {
     art: "knochen", normalbild: ["normal-handgelenk-pa"],
     ort: "Röntgen Handgelenk links p.-a.",
     normal: "Lunatum isodens zu den übrigen Karpalia.",
+    kriterien: [
+      "Lichtman: I nur MRT, II Sklerose, IIIa Kollaps, IIIb mit Skaphoidrotation, IV karpale Arthrose.",
+      "MRT: diffus T1w-hypointenses Lunatum.",
+      "Risikofaktor: Ulna-Minus-Variante.",
+    ],
+    schluss: "Isolierte Sklerose des Lunatums: avaskuläre Nekrose. Beim Ulna-Impaktions-Syndrom ist nur die ulnare Lunatumkante betroffen, bei Ulna-Plus.",
     marken: [
       { x: 49, y: 56, rx: 9, ry: 7, krank: true, name: "Os lunatum", text: "Sklerose und Formveränderung, avaskuläre Nekrose. Stadien nach Lichtman." },
       { x: 33, y: 70, rx: 7, ry: 8, name: "Distale Ulna", text: "Ulnavarianz prüfen: Ulna-Minus erhöht die Belastung des Lunatums." },
@@ -1625,6 +2367,12 @@ const MARKEN = {
     art: "knochen", normalbild: ["normal-fuss-schraeg"],
     ort: "Röntgen Fuß, Schrägaufnahme.",
     normal: "Basis metatarsalis V mit durchgehender Kortikalis.",
+    kriterien: [
+      "Zone 1: Avulsion der Tuberositas. Zone 2: Jones-Fraktur am metadiaphysären Übergang auf Höhe des Gelenks zwischen Metatarsale IV und V. Zone 3: diaphysäre Stressfraktur.",
+      "Fraktur quer zur Schaftachse, Apophyse längs.",
+      "Pseudarthroserisiko der Zone 2 erhöht durch die Wasserscheide der Durchblutung.",
+    ],
+    schluss: "Querer Spalt an der Basis: Fraktur, keine Apophyse. Die Zone bestimmt die Therapie. Hier liegt der Spalt weit proximal, die Zuordnung zu Zone 1 oder 2 ist grenzwertig.",
     marken: [
       { x: 87, y: 72.5, rx: 5, ry: 3, krank: true, name: "Frakturspalt der Basis metatarsalis V", text: "Quer zur Schaftachse. Eine Apophysenfuge verliefe längs." },
       { x: 86.5, y: 77.5, rx: 5, ry: 4, krank: true, name: "Proximales Fragment", text: "Zone 1 nach Lawrence und Botte: Avulsion der Tuberositas. Zone 2: Jones-Fraktur mit erhöhtem Pseudarthroserisiko. Der Spalt liegt hier weit proximal, im Übergang zu Zone 1." },
@@ -1636,6 +2384,12 @@ const MARKEN = {
     art: "knochen", normalbild: ["normal-handgelenk-pa","normal-handgelenk-seitlich"],
     ort: "Röntgen Handgelenk links, seitlich und p.-a.",
     normal: "Palmarinklination etwa 10 Grad.",
+    kriterien: [
+      "Distale Radiusfraktur mit palmarer Dislokation.",
+      "Extraartikulär, Unfallmechanismus: Sturz auf die flektierte Hand.",
+      "Instabil, meist palmare Plattenosteosynthese.",
+    ],
+    schluss: "Palmare Abkippung in der Seitaufnahme: Smith. Im p.-a.-Bild sind Colles und Smith nicht zu unterscheiden.",
     marken: [
       { x: 23, y: 53, rx: 7, ry: 6, krank: true, name: "Distale Radiusfraktur seitlich", text: "Palmare Dislokation, Flexionsfraktur." },
       { x: 74, y: 51, rx: 7, ry: 6, krank: true, name: "Distale Radiusfraktur p.-a.", text: "Kortikale Unterbrechung." },
@@ -1644,9 +2398,16 @@ const MARKEN = {
     ],
   },
   "barton-fraktur": {
-    art: "knochen",
+    art: "knochen", naeherung: ["normal-handgelenk-pa","normal-handgelenk-seitlich"],
+    hinweis: "Röntgen statt 3D-CT. Achte auf die radiokarpale Gelenkfläche.",
     ort: "CT Handgelenk rechts, 3D-Rekonstruktion, Ansicht von palmar.",
     normal: "Radiuskarpale Gelenkfläche glatt.",
+    kriterien: [
+      "Intraartikuläre Scherfraktur der palmaren oder dorsalen Radiuslippe.",
+      "Subluxation des Karpus mit dem Fragment.",
+      "Gegenüberliegende Kortikalis intakt (AO 23-B3).",
+    ],
+    schluss: "Palmares Kantenfragment mit Karpus bei erhaltener dorsaler Kortikalis: palmare Barton-Fraktur. Immer instabil, Abstützplatte.",
     marken: [
       { x: 51, y: 63, rx: 8, ry: 7, krank: true, name: "Palmares Kantenfragment des Radius", text: "Intraartikuläre Scherfraktur." },
       { x: 59, y: 59, rx: 6, ry: 7, krank: true, name: "Radialer Carpus", text: "Mit dem Fragment nach palmar subluxiert." },
@@ -1658,6 +2419,12 @@ const MARKEN = {
     art: "knochen", normalbild: ["normal-osg-seitlich"],
     ort: "Röntgen oberes Sprunggelenk rechts seitlich.",
     normal: "Tibiotalarer Gelenkspalt gleichmäßig.",
+    kriterien: [
+      "Kellgren und Lawrence: Osteophyten, Gelenkspaltverschmälerung, subchondrale Sklerose, Zysten.",
+      "Am oberen Sprunggelenk meist posttraumatisch.",
+      "Belastungsaufnahme zur Beurteilung von Spalt und Achse.",
+    ],
+    schluss: "Aufgehobener Gelenkspalt, Osteophyten und Sklerose: fortgeschrittene Arthrose. Bei rheumatoider Arthritis überwiegen gelenknahe Osteopenie und Erosionen ohne Osteophyten.",
     marken: [
       { x: 60, y: 62, rx: 13, ry: 3.5, krank: true, name: "Tibiotalargelenk", text: "Hochgradige Gelenkspaltverschmälerung." },
       { x: 45, y: 66, rx: 4, ry: 5, krank: true, name: "Ventraler Osteophyt", text: "Randständig an Tibia und Talus." },
@@ -1669,6 +2436,13 @@ const MARKEN = {
     art: "knochen", normalbild: ["normal-becken"],
     ort: "Beckenübersicht a.-p.",
     normal: "Symphysenspalt beim Erwachsenen bis etwa 5 mm.",
+    kriterien: [
+      "Symphysenspalt normal bis 5 mm, in der Schwangerschaft bis etwa 9 mm.",
+      "Young und Burgess, anteroposteriore Kompression: I unter 2,5 cm, II über 2,5 cm mit vorderer, III mit kompletter ISG-Verletzung.",
+      "Kreislauf: Beckengurt über den Trochanteren, Blutungsquelle präsakral.",
+      "Urethraverletzung vor Katheterisierung ausschließen.",
+    ],
+    schluss: "Klaffende Symphyse: Open-Book-Verletzung. Die hinteren Bandverletzungen bestimmen die Stabilität, deshalb CT mit Kontrastmittel.",
     marken: [
       { x: 49, y: 88, rx: 6, ry: 9, krank: true, name: "Symphysendiastase", text: "Vordere Beckenringverletzung. Über 25 mm: Verdacht auf Beteiligung des hinteren Beckenrings." },
       { x: 32, y: 25, rx: 5, ry: 12, name: "Iliosakralgelenk rechts", text: "Auf Diastase prüfen." },
@@ -1680,6 +2454,13 @@ const MARKEN = {
     art: "knochen", normalbild: ["normal-ct-orbita"],
     ort: "CT Mittelgesicht nativ, koronar, Knochenfenster.",
     normal: "Orbitaboden als durchgehende Knochenlamelle, Sinus maxillaris lufthaltig.",
+    kriterien: [
+      "Defekt des Orbitabodens bei intaktem Orbitarand.",
+      "Teardrop Sign: Prolaps von Fett oder M. rectus inferior in die Kieferhöhle.",
+      "Operationsindikation: Einklemmung, Enophthalmus über 2 mm, Defekt über 50 %.",
+      "Klinik: Doppelbilder beim Aufblick, Hypästhesie des N. infraorbitalis.",
+    ],
+    schluss: "Bodendefekt mit verschattetem Sinus: Blow-out-Fraktur. Beim Kind mit Bradykardie und Übelkeit: Muskeleinklemmung („white-eyed blowout“), Notfall. Nicht schnäuzen.",
     marken: [
       { x: 69, y: 54, rx: 7, ry: 5, krank: true, name: "Orbitabodenfraktur links", text: "Defekt der kaudalen Orbitawand." },
       { x: 69, y: 70, rx: 7, ry: 14, krank: true, name: "Sinus maxillaris links", text: "Verschattet: Hämatosinus und prolabiertes Orbitafett. Inkarzeration des M. rectus inferior prüfen." },
@@ -1691,6 +2472,13 @@ const MARKEN = {
     art: "knochen", normalbild: ["normal-klavikula"],
     ort: "Röntgen Schulter rechts a.-p., invertierte Darstellung.",
     normal: "Unterkanten von Klavikula und Akromion auf gleicher Höhe.",
+    kriterien: [
+      "Rockwood: I Zerrung, II Subluxation, III Hochstand bis 100 %, IV nach dorsal, V über 100 %, VI nach kaudal.",
+      "Normwerte: AC-Spalt bis etwa 7 mm, korakoklavikulärer Abstand 11 bis 13 mm.",
+      "Panoramaaufnahme im Seitenvergleich, Alexander-Aufnahme für die horizontale Instabilität.",
+      "Klinik: Klaviertastenphänomen.",
+    ],
+    schluss: "Kranialisiertes laterales Klavikulaende ohne Fraktur: Sprengung des AC-Gelenks mit korakoklavikulärer Bandruptur, mindestens Rockwood III.",
     marken: [
       { x: 33, y: 27, rx: 6, ry: 4, krank: true, name: "Laterales Klavikulaende", text: "Kranialisiert, Ruptur der akromioklavikulären und korakoklavikulären Bänder. Einteilung nach Rockwood." },
       { x: 21, y: 35, rx: 6, ry: 4, name: "Akromion", text: "Mit dem Schultergürtel nach kaudal gesunken." },
@@ -1701,6 +2489,12 @@ const MARKEN = {
     art: "knochen", normalbild: ["normal-schulter"],
     ort: "Röntgen Schulter rechts a.-p.",
     normal: "Subakromialraum frei.",
+    kriterien: [
+      "Homogene, scharf begrenzte Verkalkung etwa 1 bis 2 cm proximal des Sehnenansatzes.",
+      "Gärtner: I dicht und scharf, II inhomogen, III wolkig, Resorptionsphase.",
+      "Schmerzmaximum in der Resorptionsphase.",
+    ],
+    schluss: "Verkalkung in der Supraspinatussehne ohne Kortikalisdefekt: Tendinosis calcarea. Ein Avulsionsfragment hat eine Kortikalis und ein Bett am Tuberculum majus.",
     marken: [
       { x: 30, y: 23.5, rx: 6, ry: 3.5, krank: true, name: "Verkalkung in Projektion auf die Supraspinatussehne", text: "Homogen, ansatznah, Tendinosis calcarea." },
       { x: 42, y: 17, rx: 10, ry: 4.5, name: "Akromion", text: "Regelrecht." },
@@ -1712,6 +2506,12 @@ const MARKEN = {
     art: "knochen", normalbild: ["normal-schulter"],
     ort: "Röntgen Schulter a.-p. nach Reposition.",
     normal: "Humeruskopf posterolateral sphärisch.",
+    kriterien: [
+      "Posterolateraler Impressionsdefekt des Humeruskopfs, am besten in Innenrotation sichtbar.",
+      "CT oder MRT: Defekttiefe, On-Track- oder Off-Track-Läsion.",
+      "Bankart-Läsion am anteroinferioren Glenoid mitsuchen.",
+    ],
+    schluss: "Kerbe posterolateral: abgelaufene vordere Luxation. Nach hinterer Luxation liegt der Defekt anteromedial.",
     marken: [
       { x: 18, y: 38, rx: 6, ry: 4, krank: true, name: "Hill-Sachs-Delle", text: "Posterolaterale Impressionsfraktur nach anteriorer Luxation." },
       { x: 57, y: 42, rx: 5, ry: 11, name: "Glenoid", text: "Anteroinferioren Rand auf Bankart-Läsion prüfen." },
@@ -1719,9 +2519,16 @@ const MARKEN = {
     ],
   },
   "le-fort": {
-    art: "knochen",
+    art: "knochen", naeherung: ["normal-ct-orbita"],
+    hinweis: "Koronares Schnittbild statt 3D-Rekonstruktion. Achte auf die intakten Pfeiler des Mittelgesichts.",
     ort: "CT Mittelgesicht, 3D-Rekonstruktion, Ansicht von frontal.",
     normal: "Maxilla mit Mittelgesicht und Schädelbasis in Kontinuität.",
+    kriterien: [
+      "Alle Typen: Fraktur der Processus pterygoidei.",
+      "I: Apertura piriformis, horizontal. II: pyramidal durch den unteren Orbitarand. III: Jochbogen, kraniofaziale Dissoziation.",
+      "Klinik: beweglicher Oberkiefer, Okklusionsstörung. Bei II und III Liquorrhö prüfen.",
+    ],
+    schluss: "Horizontaler Verlauf oberhalb der Zahnwurzeln bei intakter Orbita: Le Fort I. Kombinationen und Seitenunterschiede sind häufig.",
     marken: [
       { x: 30, y: 70, rx: 14, ry: 3.5, krank: true, name: "Horizontale Maxillafraktur rechts", text: "Oberhalb der Zahnwurzeln." },
       { x: 73, y: 70, rx: 13, ry: 4, krank: true, name: "Horizontale Maxillafraktur links", text: "Symmetrisch." },
@@ -1730,9 +2537,16 @@ const MARKEN = {
     ],
   },
   "nasenbeinfraktur": {
-    art: "knochen",
+    art: "knochen", naeherung: ["normal-hws-seitlich"],
+    hinweis: "Seitliche HWS-Aufnahme, das Os nasale liegt außerhalb des Bildes. Nur zur Orientierung in der Projektion.",
     ort: "Röntgen Os nasale seitlich.",
     normal: "Os nasale glatt konturiert. Sulcus nasociliaris verläuft längs.",
+    kriterien: [
+      "Klinische Diagnose: Schiefstand, Krepitation, Epistaxis.",
+      "Röntgen: querer Bruchspalt. Suturen und Gefäßrinnen verlaufen längs.",
+      "Septumhämatom sofort entlasten.",
+    ],
+    schluss: "Quere Kortikalisunterbrechung: Nasenbeinfraktur. Reposition innerhalb von etwa 7 bis 10 Tagen, die Indikation ist klinisch.",
     marken: [
       { x: 64, y: 22, rx: 4, ry: 7, krank: true, name: "Quere Nasenbeinfraktur", text: "Kortikale Stufe." },
       { x: 80, y: 15, rx: 8, ry: 7, name: "Radix nasi", text: "Intakt." },
@@ -1740,9 +2554,17 @@ const MARKEN = {
     ],
   },
   "unterkieferfraktur": {
-    art: "knochen",
+    art: "knochen", naeherung: ["normal-opg"],
+    hinweis: "Orthopantomogramm statt CT oder Zahnfilm.",
     ort: "CT Gesichtsschädel, 3D-Rekonstruktion, schräg frontal.",
     normal: "Mandibula in Kontinuität.",
+    kriterien: [
+      "Zweite Frakturstelle suchen, etwa die Hälfte ist mehrfach frakturiert.",
+      "Prädilektion: Collum, Angulus, Corpus und Symphyse.",
+      "Klinik: Okklusionsstörung, Hypästhesie des N. alveolaris inferior.",
+      "Bezahnter Abschnitt gilt als offene Fraktur.",
+    ],
+    schluss: "Fraktur des Angulus rechts und paramedian der Gegenseite: typische Doppelfraktur. Bei beidseitiger Fraktur mit Zurücksinken der Zunge droht die Atemwegsverlegung.",
     marken: [
       { x: 24, y: 64, rx: 9, ry: 8, krank: true, name: "Fraktur des Angulus mandibulae rechts", text: "Disloziert." },
       { x: 63, y: 80, rx: 5, ry: 7, krank: true, name: "Paramediane Mandibulafraktur kontralateral", text: "Bifokale Fraktur bei ringähnlicher Biomechanik." },
@@ -1753,6 +2575,13 @@ const MARKEN = {
     art: "knochen", normalbild: ["normal-osg-ap"],
     ort: "Röntgen distaler Unterschenkel und oberes Sprunggelenk a.-p.",
     normal: "Metaphysäre Spongiosa homogen.",
+    kriterien: [
+      "Exzentrisch, kortikal basiert, metaphysär.",
+      "Lobuliert mit Sklerosesaum, Längsachse parallel zum Schaft.",
+      "Alter 5 bis 20 Jahre, Zufallsbefund, spontane Sklerosierung.",
+      "Fibröser Kortikalisdefekt: gleicher Befund unter etwa 2 bis 3 cm.",
+    ],
+    schluss: "Traubenförmige kortikale Läsion mit Sklerosesaum: nichtossifizierendes Fibrom. Keine Biopsie. Frakturrisiko ab etwa 50 % des Schaftdurchmessers.",
     marken: [
       { x: 64, y: 32, rx: 11, ry: 16, krank: true, name: "Exzentrische metaphysäre Osteolyse der Tibia", text: "Traubenförmig, Sklerosesaum (Lodwick IA), kortikal basiert. Leave-me-alone-Läsion." },
       { x: 52, y: 62, rx: 17, ry: 3, name: "Tibiotalargelenk", text: "Regelrecht." },
@@ -1763,6 +2592,12 @@ const MARKEN = {
     art: "knochen", normalbild: ["normal-knie-ap"],
     ort: "Röntgen Knie a.-p., Fibula links im Bild, also lateral links.",
     normal: "Tibiaplateaus auf gleichem Niveau.",
+    kriterien: [
+      "Schatzker: I Spalt, II Spalt mit Impression, III Impression, IV medial, V bikondylär, VI mit Metaphysentrennung.",
+      "Operation: Gelenkstufe über 2 mm, Achsfehler, Instabilität.",
+      "CT zur Planung. Kompartmentdruck, A. poplitea und N. peroneus prüfen.",
+    ],
+    schluss: "Laterale Spalt-Impressionsfraktur: entspricht Schatzker II. Die genaue Einteilung gelingt erst im CT.",
     marken: [
       { x: 28, y: 57, rx: 13, ry: 6, krank: true, name: "Laterales Tibiaplateau", text: "Impressions- und Spaltfraktur." },
       { x: 26, y: 68, rx: 6, ry: 6, krank: true, name: "Metaphysäre Frakturlinien", text: "Einteilung nach Schatzker. Kompartmentsyndrom beachten." },
@@ -1774,6 +2609,12 @@ const MARKEN = {
     art: "knochen", normalbild: ["normal-knie-seitlich"],
     ort: "Röntgen Knie seitlich im Liegen, horizontaler Strahlengang (X-TABLE), ventral oben.",
     normal: "Recessus suprapatellaris kollabiert.",
+    kriterien: [
+      "Fett-Flüssigkeits-Spiegel im Recessus suprapatellaris bei horizontalem Strahlengang.",
+      "Fett stammt aus dem Knochenmark: intraartikuläre Fraktur.",
+      "Patient mindestens fünf Minuten liegend, sonst fehlt die Schichtung.",
+    ],
+    schluss: "Der Spiegel beweist die intraartikuläre Fraktur, auch wenn kein Spalt zu sehen ist. Meist Tibiaplateau, deshalb CT.",
     marken: [
       { x: 77, y: 29, rx: 13, ry: 3, krank: true, name: "Fett-Flüssigkeits-Spiegel", text: "Im Recessus suprapatellaris. Beweist eine intraartikuläre Fraktur." },
       { x: 76, y: 24, rx: 11, ry: 3, krank: true, name: "Fettschicht", text: "Hypodens, ventral aufschwimmend." },
@@ -1785,6 +2626,12 @@ const MARKEN = {
     art: "knochen", normalbild: ["normal-osg-ap","normal-osg-seitlich"],
     ort: "Röntgen distaler Unterschenkel in drei Projektionen.",
     normal: "Distale tibiale Gelenkfläche glatt.",
+    kriterien: [
+      "Fraktur der tragenden Gelenkfläche der distalen Tibia.",
+      "Rüedi und Allgöwer: I undisloziert, II Gelenkstufe, III Trümmerfraktur mit Impression.",
+      "Weichteile bestimmen das Vorgehen: Fixateur externe, definitiv nach Abschwellung.",
+    ],
+    schluss: "Metaphysäre Trümmerzone mit Gelenkbeteiligung: Pilonfraktur durch axiale Stauchung. Malleolarfrakturen entstehen durch Rotation und schonen die tragende Gelenkfläche.",
     marken: [
       { x: 21, y: 48, rx: 7, ry: 20, krank: true, name: "Distale Tibia", text: "Metaphysäre Trümmerfraktur mit Gelenkbeteiligung, axiales Stauchungstrauma." },
       { x: 6, y: 43, rx: 4, ry: 8, krank: true, name: "Distale Fibula", text: "Mitfrakturiert." },
@@ -1794,9 +2641,16 @@ const MARKEN = {
     ],
   },
   "ameloblastom-ct": {
-    art: "knochen",
+    art: "knochen", naeherung: ["normal-opg"],
+    hinweis: "Orthopantomogramm statt CT oder Zahnfilm.",
     ort: "CT Mandibula nativ, axial.",
     normal: "Rami mandibulae symmetrisch, Kortikalis kräftig.",
+    kriterien: [
+      "Multilokuläre, expansive Osteolyse („Seifenblasen“, „Honigwaben“) am posterioren Unterkiefer.",
+      "Kortikalis ausgedünnt, Wurzelresorption.",
+      "Histologie: palisadierte basale Zellen mit umgekehrter Kernpolarität. BRAF V600E häufig.",
+    ],
+    schluss: "Stark expansive, multilokuläre Osteolyse des Ramus: Ameloblastom. Die Keratozyste wächst längs mit geringer Auftreibung. Sicher trennt die Biopsie.",
     marken: [
       { x: 77, y: 39, rx: 13, ry: 12, krank: true, name: "Expansive Osteolyse des Ramus mandibulae links", text: "Multilokulär, weichteildichte und zystische Anteile." },
       { x: 86, y: 39, rx: 3, ry: 10, krank: true, name: "Kortikalis", text: "Ausgedünnt und nach bukkal vorgewölbt." },
@@ -1809,6 +2663,13 @@ const MARKEN = {
     art: "knochen", normalbild: ["normal-opg"],
     ort: "Orthopantomogramm.",
     normal: "Ramus mandibulae mit homogener Spongiosa.",
+    kriterien: [
+      "Scharf begrenzte Osteolyse mit Sklerosesaum am Angulus oder Ramus.",
+      "Wachstum längs im Markraum, geringe bukkolinguale Expansion.",
+      "Histologie: parakeratinisiertes Epithel von 6 bis 8 Zellschichten, palisadierte Basalzellen.",
+      "Multipel: Gorlin-Goltz-Syndrom (PTCH1).",
+    ],
+    schluss: "Längs wachsende, unilokuläre Osteolyse ohne Zahnbezug: odontogene Keratozyste. Hohe Rezidivrate, deshalb Histologie und Langzeitkontrolle.",
     marken: [
       { x: 20, y: 62, rx: 6, ry: 17, krank: true, name: "Unilokuläre Osteolyse im Ramus und Angulus mandibulae rechts", text: "Scharf begrenzt mit Sklerosesaum, longitudinales Wachstum bei geringer Expansion." },
       { x: 85, y: 55, rx: 7, ry: 18, name: "Ramus mandibulae links", text: "Unauffällig." },
@@ -1819,6 +2680,12 @@ const MARKEN = {
     art: "knochen", normalbild: ["normal-becken"],
     ort: "Beckenübersicht a.-p.",
     normal: "Femurkopf zentriert, Centrum-Ecken-Winkel über 25 Grad.",
+    kriterien: [
+      "Crowe: I bis IV nach Grad der proximalen Migration, IV über 100 %.",
+      "CE-Winkel nach Wiberg unter 20 Grad: Dysplasie.",
+      "Shenton-Ménard-Linie unterbrochen, Neoacetabulum am Ilium.",
+    ],
+    schluss: "Leeres, flaches Acetabulum mit Sekundärpfanne: seit der Kindheit bestehende hohe Luxation. Bei der traumatischen Luxation ist die Pfanne normal geformt.",
     marken: [
       { x: 73, y: 68, rx: 5, ry: 6, krank: true, name: "Acetabulum links", text: "Dysplastisch, leer." },
       { x: 88, y: 49, rx: 6, ry: 7, krank: true, name: "Femurkopf links", text: "Hohe Luxation mit Neoacetabulum am Os ilium." },
@@ -1830,6 +2697,13 @@ const MARKEN = {
     art: "ctkopf", normalbild: ["normal-ct-kopf"],
     ort: "CT Schädel nativ, axial und koronar, unten rechts Knochenfenster.",
     normal: "Keine extraaxiale Hyperdensität.",
+    kriterien: [
+      "Hyperdense, bikonvexe extraaxiale Formation, überschreitet keine Sutur.",
+      "Meist arteriell: A. meningea media, begleitende Kalottenfraktur.",
+      "Operationsindikation: Volumen über 30 ml, unabhängig vom GCS.",
+      "Hypodense Anteile im Hämatom („swirl sign“): aktive Blutung.",
+    ],
+    schluss: "Bikonvexe Form mit suturaler Begrenzung: Epiduralhämatom. Ein Subduralhämatom ist sichelförmig und überschreitet die Suturen. Freies Intervall und Anisokorie: sofort entlasten.",
     marken: [
       { x: 11, y: 57, rx: 4.5, ry: 17, krank: true, name: "Epidurales Hämatom rechts temporoparietal", text: "Hyperdense, bikonvexe extraaxiale Formation, durch die Suturen begrenzt." },
       { x: 60, y: 21, rx: 5, ry: 15, krank: true, name: "Koronare Rekonstruktion", text: "Bestätigt die extraaxiale Lage." },
@@ -1841,6 +2715,13 @@ const MARKEN = {
     art: "ctkopf", normalbild: ["normal-ct-kopf"],
     ort: "CT Schädel nativ, axial. Schnitthöhe Seitenventrikel.",
     normal: "Keine Mittellinienverlagerung, Seitenventrikel symmetrisch.",
+    kriterien: [
+      "Sichelförmige extraaxiale Formation, überschreitet Suturen, respektiert Falx und Tentorium.",
+      "Dichte: akut hyperdens, subakut isodens, chronisch hypodens.",
+      "Operationsindikation akut: Dicke über 10 mm oder Mittellinienverlagerung über 5 mm.",
+      "Quelle: Brückenvenen.",
+    ],
+    schluss: "Hyperdense Sichel über der Hemisphäre mit Mittellinienverlagerung: raumforderndes akutes Subduralhämatom. Antikoagulation erfragen und antagonisieren.",
     marken: [
       { x: 77, y: 37, rx: 9, ry: 17, krank: true, name: "Akutes Subduralhämatom links", text: "Hyperdense, sichelförmige extraaxiale Formation, überschreitet die Suturen." },
       { x: 78, y: 66, rx: 4, ry: 12, krank: true, name: "Okzipitale Ausdehnung", text: "Folgt der Hemisphärenkonvexität." },
@@ -1853,6 +2734,13 @@ const MARKEN = {
     art: "ctkopf", normalbild: ["normal-ct-zisternen"],
     ort: "CT Schädel nativ, axial. Schnitthöhe basale Zisternen.",
     normal: "Basale Zisternen liquorisodens.",
+    kriterien: [
+      "Hyperdensität in basalen Zisternen und Sulci.",
+      "CT-Sensitivität innerhalb von sechs Stunden nahezu 100 %, danach fallend. Dann Lumbalpunktion mit Xanthochromie.",
+      "Fisher-Skala: Blutmenge und Vasospasmusrisiko. Hunt und Hess oder WFNS: Klinik.",
+      "CT-Angiographie: Aneurysmasuche.",
+    ],
+    schluss: "Blut im basalen Zisternenstern: aneurysmatische Subarachnoidalblutung bis zum Gegenbeweis. Traumatisches Blut liegt eher über der Konvexität. Erweiterte Temporalhörner: beginnender Hydrocephalus.",
     marken: [
       { x: 50, y: 47, rx: 10, ry: 3.5, krank: true, name: "Suprasellare Zisterne", text: "Hyperdens, frisches subarachnoidales Blut." },
       { x: 42, y: 51, rx: 2.5, ry: 5, krank: true, name: "Cisterna ambiens rechts", text: "Hyperdens, pentagonförmige Blutverteilung." },
@@ -1866,6 +2754,13 @@ const MARKEN = {
     art: "ctkopf", normalbild: ["normal-ct-ventrikel"],
     ort: "CT Schädel nativ, axial. Schnitthöhe Stammganglien.",
     normal: "Stammganglien seitengleich isodens.",
+    kriterien: [
+      "Hyperdense intraaxiale Raumforderung, 50 bis 80 HE.",
+      "Typische hypertensive Lokalisation: Putamen, Thalamus, Pons, Kleinhirn. Lobär: Amyloidangiopathie, AVM, Tumor.",
+      "Volumen nach ABC/2.",
+      "ICH-Score: GCS, Volumen ab 30 ml, Ventrikeleinbruch, infratentoriell, Alter ab 80 Jahre.",
+    ],
+    schluss: "Stammganglienblutung: hypertensive Genese am wahrscheinlichsten. Spot Sign in der CTA zeigt Hämatomwachstum an. Bei Jüngeren oder lobärer Lage Gefäßdarstellung.",
     marken: [
       { x: 33, y: 49, rx: 14, ry: 19, krank: true, name: "Intrazerebrale Blutung rechts", text: "Hyperdense intraaxiale Raumforderung im Stammganglienbereich, typisch hypertensiv." },
       { x: 47, y: 28, rx: 6, ry: 5, krank: true, name: "Perifokales Ödem", text: "Hypodenser Randsaum." },
@@ -1878,6 +2773,13 @@ const MARKEN = {
     art: "ctkopf", normalbild: ["normal-ct-kopf"],
     ort: "CT Schädel nativ, axial. Schnitthöhe Vorder- und Hinterhörner.",
     normal: "Evans-Index unter 0,3.",
+    kriterien: [
+      "Evans-Index über 0,3.",
+      "DESH: enge hochparietale Sulci, erweiterte Fissurae Sylvii.",
+      "Spitzer Balkenwinkel unter 90 Grad koronar auf Höhe der Commissura posterior.",
+      "Hakim-Trias: Gangstörung, Demenz, Harninkontinenz. Besserung nach Spinal-Tap-Test.",
+    ],
+    schluss: "Ventrikulomegalie im Missverhältnis zu den Sulci: Normaldruckhydrozephalus. Bei Atrophie sind Sulci und Hippocampusspalten gleichmäßig weit.",
     marken: [
       { x: 51, y: 28, rx: 18, ry: 9, krank: true, name: "Vorderhörner", text: "Ballonniert, Evans-Index erhöht." },
       { x: 34, y: 66, rx: 9, ry: 11, krank: true, name: "Trigonum rechts", text: "Erweitert." },
@@ -1887,9 +2789,17 @@ const MARKEN = {
     ],
   },
   "sinusvenenthrombose": {
-    art: "ctkopf",
+    art: "ctkopf", naeherung: ["normal-ct-ventrikel"],
+    hinweis: "Nativ. Die Sinus stellen sich nur in der CT-Venographie kontrastiert dar.",
     ort: "CT-Venographie, axial, mit i.v. Kontrastmittel.",
     normal: "Durale Sinus homogen kontrastiert.",
+    kriterien: [
+      "Füllungsdefekt im Sinus in der venösen Phase, „empty delta sign“.",
+      "Nativ-CT: hyperdenser Sinus („cord sign“).",
+      "Stauungsblutung oder -ödem, keinem arteriellen Territorium entsprechend.",
+      "Fallstrick: hypoplastischer Sinus transversus, Pacchioni-Granulation.",
+    ],
+    schluss: "Hypodenser Defekt mit Randkontrast im Sinus transversus: Sinusvenenthrombose. Eine Hypoplasie hat keinen Füllungsdefekt und ein kleines Foramen jugulare. Heparin auch bei Stauungsblutung.",
     marken: [
       { x: 39, y: 77, rx: 6.5, ry: 3.5, krank: true, name: "Füllungsdefekt im Sinus transversus rechts", text: "Hypodenser Thrombus mit umgebendem Enhancement (Delta-Zeichen)." },
       { x: 71.5, y: 76, rx: 8, ry: 4, name: "Sinus transversus links", text: "Kontrastiert." },
@@ -1897,9 +2807,17 @@ const MARKEN = {
     ],
   },
   "hirnmetastase": {
-    art: "mrkopf",
+    art: "mrkopf", naeherung: ["normal-t1-axial"],
+    hinweis: "T1w nativ. Nach Gadolinium reichern normal nur Gefäße, Plexus choroideus und Dura an, Hirnparenchym nicht.",
     ort: "MRT Schädel, T1w nach Gadolinium, axial, supraventrikulär.",
     normal: "Kein parenchymales Enhancement bei intakter Blut-Hirn-Schranke.",
+    kriterien: [
+      "Runde, enhancende Läsion an der Mark-Rinden-Grenze.",
+      "Ödem unverhältnismäßig groß zur Läsion.",
+      "Multipel in etwa der Hälfte der Fälle.",
+      "Primärtumoren: Lunge, Mamma, Melanom, Niere, kolorektal.",
+    ],
+    schluss: "Ringförmiges Enhancement an der Mark-Rinden-Grenze: Metastase bis zum Gegenbeweis. DWI für den Abszess, Biopsie bei unbekanntem Primarius.",
     marken: [
       { x: 40, y: 70, rx: 10, ry: 9, krank: true, name: "Ringförmig kontrastmittelaufnehmende Raumforderung parietookzipital rechts", text: "Intraaxial an der Mark-Rinden-Grenze, zentrale Nekrose." },
       { x: 57, y: 47, rx: 4, ry: 9, name: "Cella media links", text: "Hypointens." },
@@ -1908,9 +2826,17 @@ const MARKEN = {
     ],
   },
   "glioblastom": {
-    art: "mrkopf",
+    art: "mrkopf", naeherung: ["normal-t1-axial"],
+    hinweis: "T1w nativ. Nach Gadolinium reichern normal nur Gefäße, Plexus choroideus und Dura an, Hirnparenchym nicht.",
     ort: "MRT Schädel, T1w nach Gadolinium, axial.",
     normal: "Kein parenchymales Enhancement.",
+    kriterien: [
+      "Irreguläres, dickwandiges Randenhancement mit zentraler Nekrose.",
+      "Ausgedehntes perifokales Signal, Tumorinfiltration jenseits des Enhancements.",
+      "Wachstum über den Balken („Schmetterling“).",
+      "WHO 2021: diffuses Astrozytom, IDH-Wildtyp, mit Nekrose oder mikrovaskulärer Proliferation oder TERT-Mutation, EGFR-Amplifikation oder Chromosom +7/−10.",
+    ],
+    schluss: "Girlandenförmiges Enhancement um eine Nekrose: Glioblastom. Der Abszess hat einen dünnen, glatten Randsaum und zentrale Diffusionsrestriktion, Metastasen sind oft multipel und rund.",
     marken: [
       { x: 77, y: 50, rx: 11, ry: 17, krank: true, name: "Girlandenförmig kontrastmittelaufnehmende Raumforderung links temporal", text: "Dicker, irregulärer Randwall." },
       { x: 77, y: 46, rx: 6, ry: 8, krank: true, name: "Zentrale Nekrose", text: "Hypointens, kein Enhancement." },
@@ -1920,9 +2846,17 @@ const MARKEN = {
     ],
   },
   "hirnabszess": {
-    art: "mrkopf",
+    art: "mrkopf", naeherung: ["normal-t1-axial"],
+    hinweis: "T1w nativ. Nach Gadolinium reichern normal nur Gefäße, Plexus choroideus und Dura an, Hirnparenchym nicht.",
     ort: "MRT Schädel, T1w nach Gadolinium, axial.",
     normal: "Kein parenchymales Enhancement.",
+    kriterien: [
+      "Dünner, glatter Randsaum, oft ventrikelwärts dünner.",
+      "Zentrale Diffusionsrestriktion: DWI hyperintens, ADC hypointens.",
+      "T2w-hypointense Kapsel, Dual-Rim-Zeichen in SWI.",
+      "Eintrittspforte suchen: Sinusitis, Otitis, Endokarditis, Shunt.",
+    ],
+    schluss: "Glatter Ring entlang eines Katheters: Abszess. Beweisend ist die Kombination mit zentraler Diffusionsrestriktion, die hier nicht mit abgebildet ist.",
     marken: [
       { x: 22, y: 70, rx: 4.5, ry: 5, krank: true, name: "Ringförmig kontrastmittelaufnehmende Läsion rechts", text: "Dünner, glatter Randwall. Zentrale Diffusionsrestriktion in der DWI sichert den Abszess." },
       { x: 29, y: 63, rx: 8, ry: 4, krank: true, name: "Kathetertrakt", text: "Eintrittspforte bei einliegendem ventrikulärem Shunt." },
@@ -1934,6 +2868,13 @@ const MARKEN = {
     art: "mrkopf", normalbild: ["normal-t1-axial"],
     ort: "MRT Schädel, T1w axial. Schnitthöhe Seitenventrikel.",
     normal: "Frontales Marklager und Kortex bis an die Falx regelrecht.",
+    kriterien: [
+      "Extraaxiale Lage: Liquorspalt, kortikales Buckling, breiter Durakontakt.",
+      "Homogenes, kräftiges Enhancement mit Dural Tail in T1w nach Gadolinium.",
+      "CT: hyperdens, Verkalkung, Hyperostose.",
+      "WHO-Grad 1 bis 3, histologisch Zwiebelschalenformationen und Psammomkörper.",
+    ],
+    schluss: "Durabasierte, kortexisointense Raumforderung mit Verlagerung der Rinde: Meningeom. Das Hämangioperizytom (solitärer fibröser Tumor) destruiert den Knochen und zeigt keine Hyperostose.",
     marken: [
       { x: 46, y: 34, rx: 18, ry: 17, krank: true, name: "Extraaxiale Raumforderung frontal", text: "Glatt begrenzt, weitgehend isointens zum Kortex, breitbasiger Durakontakt." },
       { x: 29, y: 38, rx: 3.5, ry: 14, krank: true, name: "Kortikales Buckling", text: "Verlagertes Parenchym mit erhaltener Mark-Rinden-Grenze, Zeichen der extraaxialen Lage." },
@@ -1942,9 +2883,17 @@ const MARKEN = {
     ],
   },
   "vestibularisschwannom": {
-    art: "mrkopf",
+    art: "mrkopf", naeherung: ["normal-t2-pons"],
+    hinweis: "T2w statt T1w mit Kontrastmittel, gleiche Schnitthöhe. Achte auf den freien Kleinhirnbrückenwinkel.",
     ort: "MRT Schädel, T1w nach Gadolinium, axial. Schnitthöhe Kleinhirnbrückenwinkel.",
     normal: "Meatus acusticus internus ohne Enhancement.",
+    kriterien: [
+      "Enhancende Raumforderung im Meatus acusticus internus mit Ausdehnung in den Kleinhirnbrückenwinkel.",
+      "Aufweitung des Meatus.",
+      "Koos: I intrameatal, II bis in den Winkel, III Kontakt zum Hirnstamm, IV Kompression.",
+      "Beidseitig: NF2-assoziierte Schwannomatose.",
+    ],
+    schluss: "Intrameatale Komponente mit trichterförmiger Aufweitung: Vestibularisschwannom. Das Meningeom sitzt breitbasig, exzentrisch zum Meatus und zeigt einen Dural Tail.",
     marken: [
       { x: 57, y: 60, rx: 6, ry: 5.5, krank: true, name: "Kontrastmittelaufnehmende Raumforderung im Kleinhirnbrückenwinkel links", text: "Extraaxial, homogen." },
       { x: 64.5, y: 61, rx: 3.5, ry: 3, krank: true, name: "Intrameatale Komponente", text: "Erweitert den Meatus acusticus internus („ice cream cone“)." },
@@ -1957,6 +2906,13 @@ const MARKEN = {
     art: "mrkopf", normalbild: ["normal-t2-cella"],
     ort: "MRT Schädel, T2w axial. Schnitthöhe Seitenventrikel.",
     normal: "Periventrikuläres Marklager homogen hypointens.",
+    kriterien: [
+      "Räumliche Dissemination: typische Regionen periventrikulär, kortikal oder juxtakortikal, infratentoriell, spinal. Nach McDonald 2024 zusätzlich N. opticus.",
+      "Zeitliche Dissemination: gleichzeitig enhancende und nicht enhancende Läsionen, neue Läsion oder oligoklonale Banden.",
+      "Morphologie: ovoid, ab 3 mm, senkrecht zum Ventrikel (Dawson-Finger).",
+      "Stützend: zentrales Venenzeichen.",
+    ],
+    schluss: "Ovoide periventrikuläre Läsionen in mehreren typischen Regionen: vereinbar mit MS. Das Bild allein genügt nicht, die Klinik und der Ausschluss von NMOSD und MOGAD gehören dazu.",
     marken: [
       { x: 68.5, y: 33, rx: 3.5, ry: 3.5, krank: true, name: "Hyperintense Läsion frontal links", text: "Ovoid, im Marklager (Pfeil)." },
       { x: 27, y: 34, rx: 6, ry: 4, krank: true, name: "Hyperintense Läsionen frontal rechts", text: "Räumliche Dissemination nach McDonald." },
@@ -1969,6 +2925,13 @@ const MARKEN = {
     art: "mrkopf", normalbild: ["normal-t2-koronar-1"],
     ort: "MRT Schädel, T2w koronar.",
     normal: "Temporallappen seitengleich in Signal und Volumen.",
+    kriterien: [
+      "Hyperintensität in Temporallappen, Insel und Gyrus cinguli, meist asymmetrisch.",
+      "Frühzeichen: Diffusionsrestriktion.",
+      "Stammganglien ausgespart, Abgrenzung zum Mediainfarkt.",
+      "Liquor: HSV-PCR, lymphozytäre Pleozytose, Erythrozyten.",
+    ],
+    schluss: "Limbische, asymmetrische Temporallappenläsion: HSV-1-Enzephalitis. Aciclovir sofort bei Verdacht, nicht auf die PCR warten.",
     marken: [
       { x: 25, y: 55, rx: 13, ry: 17, krank: true, name: "Hyperintensität und Schwellung Temporallappen rechts", text: "Einschließlich Hippocampus und Inselrinde. Stammganglien sind typischerweise ausgespart." },
       { x: 68, y: 62, rx: 9, ry: 8, krank: true, name: "Hyperintensität mesiotemporal links", text: "Bilateral-asymmetrischer limbischer Befall." },
@@ -1980,6 +2943,13 @@ const MARKEN = {
     art: "mrkopf", normalbild: ["normal-t2-mittelhirn"],
     ort: "MRT Schädel, T2w axial. Schnitthöhe Mesencephalon.",
     normal: "Okzipitales Marklager hypointens zum Kortex.",
+    kriterien: [
+      "Symmetrisches, vasogenes Ödem parietookzipital, subkortikal betont.",
+      "ADC erhöht, meist keine Diffusionsrestriktion.",
+      "Auslöser: Hypertonie, Eklampsie, Calcineurininhibitoren, Nierenversagen.",
+      "Reversibel nach Behandlung des Auslösers.",
+    ],
+    schluss: "Symmetrisches okzipitales Ödem mit Kortexbeteiligung: PRES. Der Posteriorinfarkt ist diffusionsrestringiert und schließt den Sulcus calcarinus ein. Die PML spart den Kortex aus.",
     marken: [
       { x: 30, y: 81, rx: 11, ry: 9, krank: true, name: "Kortikosubkortikale Hyperintensität okzipital rechts", text: "Vasogenes Ödem." },
       { x: 68, y: 81, rx: 11, ry: 9, krank: true, name: "Kortikosubkortikale Hyperintensität okzipital links", text: "Symmetrisch, keinem arteriellen Territorium entsprechend. Meist keine Diffusionsrestriktion." },
@@ -1988,9 +2958,16 @@ const MARKEN = {
     ],
   },
   "creutzfeldt-jakob": {
-    art: "mrkopf", normalbild: ["normal-flair-stammganglien"],
+    art: "mrkopf", normalbild: ["normal-flair-stammganglien","normal-dwi"],
     ort: "MRT Schädel axial. A und D FLAIR, B und C DWI.",
     normal: "Stammganglien und Kortex ohne Signalanhebung.",
+    kriterien: [
+      "Diffusionsrestriktion in mindestens zwei kortikalen Regionen oder in Nucleus caudatus und Putamen.",
+      "Liquor: RT-QuIC, 14-3-3, Tau stark erhöht.",
+      "EEG: periodische Sharp-wave-Komplexe.",
+      "Variante CJK: Pulvinarzeichen.",
+    ],
+    schluss: "Cortical Ribboning und Striatumsignal in der DWI: sporadische CJK. Pulvinar heller als Putamen: variante CJK. Autoimmunenzephalitis ausschließen, weil behandelbar.",
     marken: [
       { x: 24, y: 24, rx: 9, ry: 7, krank: true, name: "Striatum beidseits in FLAIR (A)", text: "Hyperintensität von Nucleus caudatus und Putamen." },
       { x: 72, y: 22, rx: 11, ry: 8, krank: true, name: "Striatum beidseits in DWI (B)", text: "Diffusionsrestriktion, deutlicher als in FLAIR." },
@@ -2002,6 +2979,13 @@ const MARKEN = {
     art: "mrkopf", normalbild: ["normal-t2-pons"],
     ort: "MRT Schädel, T2w axial. Schnitthöhe Pons.",
     normal: "Pons homogen.",
+    kriterien: [
+      "Zentrale, symmetrische T2w-Hyperintensität der Pons mit Aussparung der Peripherie („Dreizack“).",
+      "Diffusionsrestriktion als Frühzeichen, MRT initial oft normal.",
+      "Anamnese: Natriumanstieg über 8 bis 10 mmol/l in 24 Stunden, Alkoholkrankheit, Malnutrition.",
+      "Extrapontin: Stammganglien, Thalamus.",
+    ],
+    schluss: "Zentrale Ponsläsion mit ausgespartem Rand: osmotische Demyelinisierung. Der Infarkt reicht bis an die Oberfläche und endet an der Mittellinie.",
     marken: [
       { x: 49, y: 57, rx: 9, ry: 5.5, krank: true, name: "Zentrale Hyperintensität der Pons", text: "Symmetrisch, osmotische Demyelinisierung." },
       { x: 49, y: 51, rx: 11, ry: 2.5, name: "Ventraler Ponsrand", text: "Ausgespart, ebenso Tractus corticospinalis." },
@@ -2010,9 +2994,16 @@ const MARKEN = {
     ],
   },
   "chorea-huntington": {
-    art: "mrkopf",
+    art: "mrkopf", naeherung: ["normal-t2-koronar-1"],
+    hinweis: "T2w statt T1w beziehungsweise Inversion Recovery, gleiche Ebene.",
     ort: "MRT Schädel, T1w koronar (FSPGR), Marklager hyperintens.",
     normal: "Caput nuclei caudati wölbt sich konvex in das Vorderhorn.",
+    kriterien: [
+      "Atrophie von Nucleus caudatus und Putamen.",
+      "Quotient aus Vorderhornweite und Bikaudatusabstand vermindert.",
+      "Beweisend: CAG-Repeat im HTT-Gen, ab 40 volle Penetranz, 36 bis 39 reduziert.",
+    ],
+    schluss: "Symmetrische Caudatumatrophie mit Box-Car-Ventrikeln: Chorea Huntington. Gesichert wird genetisch nach Beratung. Morbus Wilson ausschließen, weil behandelbar.",
     marken: [
       { x: 34, y: 43, rx: 3, ry: 7, krank: true, name: "Caput nuclei caudati rechts", text: "Atrophie." },
       { x: 60, y: 43, rx: 3, ry: 7, krank: true, name: "Caput nuclei caudati links", text: "Atrophie, symmetrisch." },
@@ -2024,6 +3015,12 @@ const MARKEN = {
     art: "mrkopf", normalbild: ["normal-t2-pons"],
     ort: "MRT Schädel, T2w axial. Schnitthöhe Pons.",
     normal: "Pons homogen, Kleinhirnfoliae eng.",
+    kriterien: [
+      "MDS-Kriterien 2022: autonomes Versagen plus Parkinson-Syndrom mit schlechtem L-Dopa-Ansprechen oder zerebelläres Syndrom.",
+      "MRT-Marker: Atrophie von Putamen, Pons, mittlerem Kleinhirnstiel, Hot-Cross-Bun-Zeichen.",
+      "Neuropathologie: oligodendrogliale Alpha-Synuklein-Einschlüsse.",
+    ],
+    schluss: "Ponskreuz und Kleinhirnatrophie: MSA-C. Das Zeichen kommt auch bei spinozerebellären Ataxien vor, deshalb Familienanamnese und Genetik.",
     marken: [
       { x: 50, y: 40, rx: 8, ry: 6, krank: true, name: "Pons", text: "Kreuzförmige Hyperintensität, „hot cross bun sign“, Ponsatrophie." },
       { x: 18, y: 60, rx: 8, ry: 12, krank: true, name: "Kleinhirnhemisphäre rechts", text: "Atrophie mit erweiterten Fissuren." },
@@ -2036,6 +3033,13 @@ const MARKEN = {
     art: "mrkopf", normalbild: ["normal-t1-sagittal"],
     ort: "MRT Schädel, T1w nativ sagittal, Mittellinie.",
     normal: "Mesencephalon kranial konvex.",
+    kriterien: [
+      "Mesencephalonatrophie: Kolibri- oder Pinguinzeichen sagittal, Mickey-Mouse-Zeichen axial.",
+      "Mesencephalon-Pons-Fläche unter etwa 0,15, MR-Parkinson-Index erhöht.",
+      "Klinik: vertikale Blickparese, frühe Stürze, axialer Rigor.",
+      "Neuropathologie: 4-Repeat-Tauopathie.",
+    ],
+    schluss: "Konkaves Mesencephalon bei erhaltener Pons: PSP. Bei der MSA ist es umgekehrt, die Pons schrumpft.",
     marken: [
       { x: 53, y: 47, rx: 5, ry: 4, krank: true, name: "Mesencephalonatrophie", text: "Konkave kraniale Kontur, Kolibrizeichen." },
       { x: 54, y: 57, rx: 5, ry: 7, name: "Pons", text: "Volumen erhalten, erniedrigte Mesencephalon-Pons-Ratio." },
@@ -2047,6 +3051,12 @@ const MARKEN = {
     art: "mrkopf", normalbild: ["normal-t2-cella"],
     ort: "MRT Schädel, T2w axial, einjähriges Kind. Schnitthöhe Cella media. Vergleichsbild von einem Erwachsenen.",
     normal: "Keine subkortikale Hyperintensität, Ependym glatt.",
+    kriterien: [
+      "Hauptkriterien (Auszug): kortikale Tubera, subependymale Knötchen, subependymales Riesenzellastrozytom, Angiofibrome, hypomelanotische Flecken, kardiale Rhabdomyome, Angiomyolipome, LAM.",
+      "Definitiv: zwei Haupt- oder ein Haupt- und zwei Nebenkriterien oder pathogene TSC1/TSC2-Variante.",
+      "Riesenzellastrozytom: wachsender Knoten am Foramen Monroi über 1 cm.",
+    ],
+    schluss: "Multiple kortikosubkortikale Tubera: tuberöse Sklerose. Eine fokale kortikale Dysplasie Typ II sieht gleich aus, ist aber solitär.",
     marken: [
       { x: 26, y: 24, rx: 5, ry: 5, krank: true, name: "Kortikales Tuber frontal rechts", text: "Hyperintense kortikosubkortikale Läsion." },
       { x: 82, y: 45, rx: 6, ry: 5, krank: true, name: "Kortikales Tuber links", text: "Verstrichene Mark-Rinden-Grenze." },
@@ -2058,6 +3068,13 @@ const MARKEN = {
     art: "ctkopf", normalbild: ["normal-ct-zisternen"],
     ort: "CT Schädel nativ, axial. Schnitthöhe suprasellare Zisterne.",
     normal: "Suprasellare Zisterne liquorisodens.",
+    kriterien: [
+      "90er-Regel beim adamantinomatösen Typ: etwa 90 % zystisch, verkalkt, randständig enhancend.",
+      "Lage suprasellär, zwei Altersgipfel.",
+      "Papillärer Typ: solide, Erwachsene, BRAF V600E.",
+      "Endokrin: Hypopituitarismus, Diabetes insipidus. Ophthalmologisch: bitemporale Hemianopsie.",
+    ],
+    schluss: "Verkalkter suprasellärer Tumor mit Hydrozephalus: Kraniopharyngeom. Hypophysenadenome verkalken selten und erweitern die Sella. Ein Aneurysma vor jeder Biopsie ausschließen.",
     marken: [
       { x: 51, y: 47, rx: 9, ry: 9, krank: true, name: "Grobschollig verkalkte Raumforderung suprasellär", text: "Typisch für den adamantinomatösen Subtyp." },
       { x: 28, y: 54, rx: 7, ry: 7, krank: true, name: "Temporalhorn rechts", text: "Erweitert, Hydrocephalus occlusus." },
@@ -2069,6 +3086,13 @@ const MARKEN = {
     art: "ctkopf", normalbild: ["normal-ct-pinealis"],
     ort: "CT Schädel nativ, axial. Schnitthöhe dritter Ventrikel.",
     normal: "Fissura Sylvii und Temporalpol regelrecht.",
+    kriterien: [
+      "Extraaxial, liquorisodens und in allen MRT-Sequenzen liquorisointens.",
+      "Kein Enhancement, keine Diffusionsrestriktion.",
+      "Galassi I bis III an der mittleren Schädelgrube.",
+      "Druckusur der Kalotte möglich.",
+    ],
+    schluss: "Glatt begrenzte liquorisodense Formation temporal: Arachnoidalzyste. Das Epidermoid ist im CT ähnlich, aber in der DWI hyperintens.",
     marken: [
       { x: 23, y: 35, rx: 7, ry: 10, krank: true, name: "Extraaxiale zystische Raumforderung rechts temporal", text: "Liquorisodens, glatt begrenzt, kein perifokales Ödem." },
       { x: 56, y: 36, rx: 5, ry: 6, name: "Vorderhorn links", text: "Normal weit." },
@@ -2076,9 +3100,16 @@ const MARKEN = {
     ],
   },
   "dandy-walker": {
-    art: "mrkopf",
+    art: "mrkopf", naeherung: ["normal-t1-sagittal"],
+    hinweis: "T1w statt T2w oder FLAIR, gleiche Ebene und Mittellinie. Liquor ist hier hypointens.",
     ort: "MRT Schädel, T2w sagittal, Mittellinie.",
     normal: "Vermis cerebelli vollständig, vierter Ventrikel dreieckig.",
+    kriterien: [
+      "Hypoplasie und kraniale Rotation des Vermis.",
+      "Zystische Erweiterung des vierten Ventrikels.",
+      "Vergrößerte hintere Schädelgrube mit Hochstand von Tentorium und Torcular.",
+    ],
+    schluss: "Alle drei Kriterien sind erfüllt: Dandy-Walker-Malformation. Bei Mega Cisterna magna und Arachnoidalzyste ist der Vermis normal angelegt.",
     marken: [
       { x: 77, y: 60, rx: 14, ry: 22, krank: true, name: "Zystische Erweiterung des vierten Ventrikels", text: "Vergrößerte hintere Schädelgrube, Tentoriumhochstand." },
       { x: 66, y: 44, rx: 7, ry: 6, krank: true, name: "Vermis cerebelli", text: "Hypoplastisch, nach kranial rotiert." },
@@ -2090,6 +3121,13 @@ const MARKEN = {
     art: "mrkopf", normalbild: ["normal-t1-sagittal"],
     ort: "MRT Schädel, sagittal, Liquor hypointens.",
     normal: "Kleinhirntonsillen höchstens 3 mm unterhalb des Foramen magnum.",
+    kriterien: [
+      "Tonsillentiefstand ab 5 mm unter der Verbindung von Basion und Opisthion.",
+      "Zugespitzte Tonsillen, enge Liquorräume am Foramen magnum.",
+      "Syringomyelie in etwa 30 bis 70 %.",
+      "Chiari II: Myelomeningozele, Tiefstand von Vermis und viertem Ventrikel.",
+    ],
+    schluss: "Zugespitzte Tonsillen unter dem Foramen magnum bei normalem viertem Ventrikel: Chiari I. Liquorunterdruck zeigt zusätzlich durales Enhancement und abgesunkenen Hirnstamm.",
     marken: [
       { x: 66, y: 68, rx: 5, ry: 6, krank: true, name: "Kleinhirntonsillen", text: "Kaudale Ektopie ins Foramen magnum, zugespitzt. Ab 5 mm Chiari I." },
       { x: 66, y: 57, rx: 3, ry: 4, name: "Vierter Ventrikel", text: "Regelrechte Lage." },
@@ -2098,9 +3136,16 @@ const MARKEN = {
     ],
   },
   "syringomyelie": {
-    art: "mrwirbel",
+    art: "mrwirbel", naeherung: ["normal-lws-mrt"],
+    hinweis: "Lendenwirbelsäule, T2w in Graustufen. Der Fall zeigt die HWS in Falschfarben.",
     ort: "MRT HWS sagittal, Falschfarbendarstellung aus mehreren Sequenzen.",
     normal: "Myelon homogen, Zentralkanal nicht abgrenzbar.",
+    kriterien: [
+      "Longitudinale, liquorisointense intramedulläre Höhle über mehrere Segmente, Durchmesser ab etwa 3 mm.",
+      "Kontrastmittel-MRT zum Ausschluss eines Tumors.",
+      "Klinik: dissoziierte Sensibilitätsstörung, Handmuskelatrophie.",
+    ],
+    schluss: "Liquorisointense zentrale Höhle im Zervikalmark: Syringomyelie. Eine Myelitis oder ein Tumor treibt das Myelon auf und ist nicht rein liquorisointens. Kraniozervikalen Übergang mitbeurteilen.",
     marken: [
       { x: 47, y: 57, rx: 4, ry: 15, krank: true, name: "Syrinx zervikal", text: "Longitudinale, liquorisointense intramedulläre Höhle." },
       { x: 72, y: 17, rx: 10, ry: 11, name: "Kleinhirn", text: "Tonsillenstand beurteilen, Assoziation mit Chiari I." },
@@ -2108,9 +3153,16 @@ const MARKEN = {
     ],
   },
   "bandscheibenvorfall": {
-    art: "mrwirbel",
+    art: "mrwirbel", normalbild: ["normal-lws-mrt"],
     ort: "MRT LWS, T2w sagittal, Mittellinie.",
     normal: "Disci hydriert, dorsale Kontur nicht über die Wirbelkörperhinterkante hinaus.",
+    kriterien: [
+      "Protrusion: Basis breiter als die Ausdehnung. Extrusion: Ausdehnung breiter als die Basis. Sequester: ohne Verbindung zum Diskus.",
+      "Lage: median, mediolateral, foraminal, extraforaminal.",
+      "Mediolateral trifft er die kaudale Wurzel: L4/5 die Wurzel L5, L5/S1 die Wurzel S1.",
+      "Notfall: Kauda-Syndrom, Kraftgrad unter 3/5.",
+    ],
+    schluss: "Dorsaler Diskusprolaps auf zwei Etagen mit Dehydratation: lumbale Bandscheibenvorfälle. Der Bildbefund zählt nur, wenn er zum betroffenen Dermatom passt.",
     marken: [
       { x: 42, y: 64, rx: 4, ry: 4, krank: true, name: "Dorsaler Diskusprolaps LWK 4/5", text: "Durasackkompression." },
       { x: 45, y: 76, rx: 4, ry: 4, krank: true, name: "Dorsaler Diskusprolaps LWK 5/SWK 1", text: "Ebenso." },
@@ -2120,9 +3172,17 @@ const MARKEN = {
     ],
   },
   "vena-galeni-malformation": {
-    art: "ctkopf",
+    art: "ctkopf", naeherung: ["normal-ct-pinealis"],
+    hinweis: "Nativ, Erwachsener. Achte auf die Region dorsal des dritten Ventrikels.",
     ort: "CT-Angiographie Schädel, axial, Säugling.",
     normal: "V. magna cerebri schmal, mittelständig.",
+    kriterien: [
+      "Dilatierte mediane prosenzephale Vene mit arteriovenösem Shunt.",
+      "Lasjaunias: choroidaler oder muraler Typ.",
+      "Neugeborene: Herzinsuffizienz. Säuglinge: Hydrozephalus, Makrozephalie.",
+      "Bicêtre-Score für die Therapieentscheidung.",
+    ],
+    schluss: "Mittelständige, kräftig kontrastierte Aussackung mit Drainagesinus: Vena-Galeni-Malformation. Eine Zyste kontrastiert nicht. Therapie: Embolisation.",
     marken: [
       { x: 49, y: 53, rx: 10, ry: 14, krank: true, name: "Aneurysmatisch erweiterte V. magna cerebri", text: "Homogen kontrastiert, Persistenz der medianen prosenzephalen Vene." },
       { x: 54, y: 70, rx: 5, ry: 7, krank: true, name: "Drainierender Sinus", text: "Nach dorsal ziehend, erweitert." },
@@ -2131,9 +3191,16 @@ const MARKEN = {
     ],
   },
   "acom-aneurysma": {
-    art: "angio",
+    art: "angio", naeherung: ["normal-mra"],
+    hinweis: "Ganze Zirkulation in axialer MIP statt 3D-Ausschnitt.",
     ort: "Angiographische 3D-Darstellung der Aa. cerebri anteriores.",
     normal: "A. communicans anterior ohne Gefäßaussackung.",
+    kriterien: [
+      "Sakkuläre Aussackung an einer Gefäßgabel.",
+      "Rupturrisiko nach PHASES: Population, Hypertonie, Alter, Größe, frühere SAB, Lokalisation.",
+      "Dome-to-Neck-Ratio über 2 oder Hals unter 4 mm: günstig für Coiling.",
+    ],
+    schluss: "Sack zwischen den A1- und A2-Segmenten: Aneurysma der A. communicans anterior, häufigste Lokalisation. Ein Infundibulum ist trichterförmig, unter 3 mm, und das Gefäß geht von der Spitze ab.",
     marken: [
       { x: 47, y: 44, rx: 7, ry: 7, krank: true, name: "Sakkuläres Aneurysma der A. communicans anterior", text: "Halsweite 2,6 mm." },
       { x: 33, y: 62, rx: 6, ry: 4, name: "A1-Segment links", text: "Dominant." },
@@ -2143,9 +3210,17 @@ const MARKEN = {
     ],
   },
   "ependymom": {
-    art: "mrkopf",
+    art: "mrkopf", naeherung: ["normal-t1-sagittal"],
+    hinweis: "T1w statt T2w oder FLAIR, gleiche Ebene und Mittellinie. Liquor ist hier hypointens.",
     ort: "MRT Schädel, FLAIR sagittal, Mittellinie.",
     normal: "Vierter Ventrikel frei, dreieckig.",
+    kriterien: [
+      "Raumforderung aus dem Boden des vierten Ventrikels.",
+      "Ausbreitung durch die Foramina Luschkae und Magendii.",
+      "Heterogen: Verkalkung, Zysten, Blutung.",
+      "Histologie: perivaskuläre Pseudorosetten, GFAP und EMA positiv. Spinale MRT und Liquorzytologie.",
+    ],
+    schluss: "Plastisch den Ventrikel ausfüllender Tumor: Ependymom. Das Medulloblastom geht vom Dach aus und ist diffusionsrestringiert, das pilozytische Astrozytom ist zystisch mit Knoten.",
     marken: [
       { x: 73, y: 66, rx: 11, ry: 16, krank: true, name: "Raumforderung im vierten Ventrikel", text: "Füllt den Ventrikel aus, „plastisches“ Wachstum Richtung Foramen magnum." },
       { x: 51, y: 36, rx: 13, ry: 8, krank: true, name: "Supratentorielle Ventrikel", text: "Hydrocephalus occlusus." },
@@ -2156,6 +3231,13 @@ const MARKEN = {
     art: "mrkopf", normalbild: ["normal-flair-cella"],
     ort: "MRT Schädel, FLAIR, zwei axiale Schichten.",
     normal: "Marklager ohne Hyperintensitäten.",
+    kriterien: [
+      "Erstes polyfokales Ereignis mit Enzephalopathie, nicht durch Fieber erklärt.",
+      "MRT: große, unscharfe Läsionen über 1 bis 2 cm im Marklager, Thalamus und Stammganglien möglich.",
+      "Monophasisch: keine neuen Befunde nach drei Monaten.",
+      "MOG-Antikörper in etwa 50 % der Kinder.",
+    ],
+    schluss: "Große, unscharfe, gleichalte Läsionen: ADEM. MS-Herde sind kleiner, ovoid, periventrikulär und unterschiedlich alt.",
     marken: [
       { x: 15, y: 60, rx: 4, ry: 6, krank: true, name: "Hyperintense Läsion temporal rechts", text: "Unscharf begrenzt." },
       { x: 66, y: 65, rx: 5, ry: 7, krank: true, name: "Konfluierende Läsionen im Marklager rechts", text: "Groß, multifokal." },
@@ -2164,9 +3246,17 @@ const MARKEN = {
     ],
   },
   "avm-makro": {
-    art: "makro",
+    art: "makro", naeherung: ["normal-t2-koronar-1"],
+    hinweis: "MRT statt Präparat, gleiche Ebene.",
     ort: "Gehirn, Frontalschnitt, Makropräparat.",
     normal: "Hemisphären symmetrisch, Mark-Rinden-Grenze scharf.",
+    kriterien: [
+      "Nidus: Knäuel dysplastischer Gefäße ohne zwischengeschaltetes Kapillarbett.",
+      "Arterielle Feeder und dilatierte, früh drainierende Venen.",
+      "Histologie: Arterien und arterialisierte Venen mit dazwischenliegendem gliotischem Parenchym.",
+      "Spetzler-Martin: Größe, eloquente Lage, tiefe Drainage.",
+    ],
+    schluss: "Dicht liegende, klaffende Gefäßlumina mit zuführenden Gefäßen: AVM. Beim Kavernom liegen die Hohlräume Wand an Wand ohne Hirngewebe dazwischen.",
     marken: [
       { x: 74, y: 32, rx: 17, ry: 25, krank: true, name: "Nidus der arteriovenösen Malformation", text: "Konvolut dilatierter Gefäßlumina, Hemisphäre weitgehend ersetzt." },
       { x: 53, y: 64, rx: 8, ry: 5, krank: true, name: "Dilatierte tiefe Gefäße", text: "Paramedian, zu- und abführend." },
@@ -2177,6 +3267,13 @@ const MARKEN = {
     art: "mrkopf", normalbild: ["normal-t2-semiovale"],
     ort: "MRT Schädel, T2w axial. Schnitthöhe Centrum semiovale.",
     normal: "Marklager homogen hypointens.",
+    kriterien: [
+      "Asymmetrische, konfluierende Marklagerläsionen einschließlich U-Fasern, kein raumfordernder Effekt.",
+      "T1w-hypointens, meist kein Enhancement, Randzone diffusionsrestringiert.",
+      "Liquor: JC-Virus-PCR.",
+      "Immunsuppression: HIV, Natalizumab, hämatologische Neoplasie.",
+    ],
+    schluss: "Subkortikale Läsionen ohne Masseneffekt bei Immunsuppression: PML. Die HIV-Enzephalopathie ist symmetrisch und spart die U-Fasern aus, das PRES bezieht den Kortex ein.",
     marken: [
       { x: 36, y: 42, rx: 7, ry: 9, krank: true, name: "Konfluierende Marklagerhyperintensität rechts", text: "Kein raumfordernder Effekt." },
       { x: 62, y: 42, rx: 5, ry: 10, krank: true, name: "Konfluierende Marklagerhyperintensität links", text: "Beteiligung der U-Fasern, asymmetrisch." },
@@ -2185,9 +3282,17 @@ const MARKEN = {
     ],
   },
   "myelitis-transversa": {
-    art: "mrwirbel",
+    art: "mrwirbel", naeherung: ["normal-lws-mrt"],
+    hinweis: "Lendenwirbelsäule statt Brust- oder Halswirbelsäule, gleiche Wichtung und Ebene. Der Liquorsaum um das Nervengewebe ist frei.",
     ort: "MRT BWS, T2w sagittal, Mittellinie.",
     normal: "Myelon homogen hypointens zum Liquor.",
+    kriterien: [
+      "Bilaterale sensomotorische oder autonome Ausfälle mit sensiblem Niveau, Maximum nach 4 Stunden bis 21 Tagen.",
+      "Entzündungsnachweis: Pleozytose, IgG-Index erhöht oder Enhancement.",
+      "Kompression ausgeschlossen.",
+      "Ab drei Wirbelkörperhöhen: longitudinal extensiv, AQP4- und MOG-Antikörper bestimmen.",
+    ],
+    schluss: "Intramedulläre Hyperintensität ohne Kompression: Myelitis. Die spinale Ischämie beginnt in Minuten und betrifft das ventrale Mark.",
     marken: [
       { x: 63.5, y: 49, rx: 3, ry: 8, krank: true, name: "Intramedulläre Hyperintensität thorakal", text: "Mit geringer Myelonauftreibung." },
       { x: 63, y: 25, rx: 3, ry: 12, name: "Kraniales Thorakalmark", text: "Regelrechtes Signal." },
@@ -2198,6 +3303,13 @@ const MARKEN = {
     art: "mrkopf", normalbild: ["normal-mrt-kopf"],
     ort: "MRT Schädel, T2w axial. Schnitthöhe Stammganglien.",
     normal: "Parietookzipitales Marklager hypointens.",
+    kriterien: [
+      "Symmetrische parietookzipitale Leukenzephalopathie mit Spleniumbefall.",
+      "Randständiges Enhancement: aktive Demyelinisierung.",
+      "Loes-Score: Ausmaß und Transplantationsindikation.",
+      "Labor: überlangkettige Fettsäuren erhöht. Genetik: ABCD1. Nebennierenfunktion prüfen.",
+    ],
+    schluss: "Dorsal betonte, symmetrische Demyelinisierung mit Splenium: zerebrale Adrenoleukodystrophie. Die metachromatische Leukodystrophie beginnt frontal und ist tigroid gestreift.",
     marken: [
       { x: 32, y: 68, rx: 7, ry: 11, krank: true, name: "Parietookzipitale Marklagerhyperintensität rechts", text: "Konfluierende Demyelinisierung." },
       { x: 67, y: 68, rx: 7, ry: 11, krank: true, name: "Parietookzipitale Marklagerhyperintensität links", text: "Symmetrisch, dorsal betont." },
@@ -2210,6 +3322,13 @@ const MARKEN = {
     art: "mrkopf", normalbild: ["normal-flair-cella"],
     ort: "MRT Schädel, FLAIR axial. Schnitthöhe Seitenventrikel.",
     normal: "Okzipitales Marklager ohne Signalanhebung.",
+    kriterien: [
+      "Multiple ringförmig enhancende Läsionen in Stammganglien und an der Mark-Rinden-Grenze.",
+      "Exzentrisches Target-Zeichen.",
+      "CD4-Zellen unter 100/µl, Toxoplasma-IgG positiv.",
+      "Ansprechen auf Pyrimethamin und Sulfadiazin nach 10 bis 14 Tagen.",
+    ],
+    schluss: "Rundlicher Herd mit deutlichem Ödem bei Immunsuppression: Toxoplasmose. Das ZNS-Lymphom ist eher solitär, periventrikulär und EBV-positiv. Ohne Therapieansprechen Biopsie.",
     marken: [
       { x: 42.5, y: 79, rx: 3, ry: 3, krank: true, name: "Noduläre Läsion okzipital rechts", text: "Rundlich, nach Kontrastmittel typischerweise ringförmiges Enhancement." },
       { x: 37, y: 73, rx: 5, ry: 8, krank: true, name: "Perifokales Ödem", text: "Hyperintens, fingerförmig entlang des Marklagers." },
@@ -2221,6 +3340,12 @@ const MARKEN = {
     art: "mrkopf", normalbild: ["normal-t1-axial"],
     ort: "MRT Schädel, T1w axial. Schnitthöhe Seitenventrikel.",
     normal: "Regelrechte Gyrierung, Kortexdicke 2 bis 4 mm.",
+    kriterien: [
+      "Agyrie oder Pachygyrie mit Kortexdicke über 10 mm, normal 2,5 bis 4 mm.",
+      "Vertikal gestellte, flache Fissura Sylvii: Achterform des Gehirns.",
+      "Gradient: posterior betont bei LIS1, anterior betont bei DCX.",
+    ],
+    schluss: "Glatte Oberfläche mit dickem Kortex und Achterfigur: klassische Lissenzephalie. Bis etwa zur 26. bis 28. Schwangerschaftswoche ist ein glattes Gehirn physiologisch.",
     marken: [
       { x: 22, y: 26, rx: 10, ry: 12, krank: true, name: "Frontaler Kortex rechts", text: "Agyrie-Pachygyrie, verstrichene Sulci." },
       { x: 78, y: 53, rx: 5, ry: 9, krank: true, name: "Fissura Sylvii links", text: "Flach und unvollständig operkularisiert, Achterfigur." },
@@ -2232,6 +3357,12 @@ const MARKEN = {
     art: "ctkopf", normalbild: ["normal-ct-cella"],
     ort: "CT Schädel nativ, axial. Schnitthöhe Seitenventrikel.",
     normal: "Keine transmantische Verbindung zum Subarachnoidalraum.",
+    kriterien: [
+      "Spalt vom Ventrikel bis zur Pia, ausgekleidet mit grauer Substanz.",
+      "Closed-lip: Spaltlippen liegen an. Open-lip: liquorgefüllter Spalt.",
+      "Assoziation: septooptische Dysplasie, Fehlen des Septum pellucidum.",
+    ],
+    schluss: "Transmantischer, liquorisodenser Spalt: Schizenzephalie vom Open-lip-Typ. Die Porenzephalie ist von weißer Substanz oder Gliose begrenzt. Den sicheren Nachweis grauer Substanz liefert das MRT.",
     marken: [
       { x: 80, y: 42, rx: 12, ry: 22, krank: true, name: "Transmantischer Spalt links", text: "Liquorisodens, vom Ventrikel bis zur Pia, „open-lip“-Typ." },
       { x: 48, y: 47, rx: 9, ry: 12, krank: true, name: "Kommunikation mit dem Seitenventrikel", text: "Ventrikel deformiert." },
@@ -2239,9 +3370,17 @@ const MARKEN = {
     ],
   },
   "polymikrogyrie": {
-    art: "mrkopf",
+    art: "mrkopf", naeherung: ["normal-t2-koronar-1"],
+    hinweis: "T2w statt T1w beziehungsweise Inversion Recovery, gleiche Ebene.",
     ort: "MRT Schädel, Inversion Recovery koronar, Kind. Marklager hyperintens.",
     normal: "Kortexdicke 2 bis 4 mm, glatte Mark-Rinden-Grenze.",
+    kriterien: [
+      "Zahlreiche kleine Gyri mit unregelmäßiger, scheinbar verdickter Rinde.",
+      "Gezackte Mark-Rinden-Grenze.",
+      "Häufig perisylvisch. Ursachen: CMV, Ischämie, genetisch.",
+      "Dünnschicht-T1w, sonst Verwechslung mit Pachygyrie.",
+    ],
+    schluss: "Irregulär gefältelte Rinde mit unscharfer Grenze: Polymikrogyrie. Bei Pachygyrie ist die Grenze glatt und die Windungen sind breit.",
     marken: [
       { x: 42, y: 31, rx: 6, ry: 5, krank: true, name: "Verdickter Kortex parasagittal rechts", text: "Pfeil. Unscharfe, irreguläre Mark-Rinden-Grenze." },
       { x: 57, y: 39, rx: 5, ry: 6, name: "Seitenventrikel links", text: "Schlank." },
@@ -2249,9 +3388,16 @@ const MARKEN = {
     ],
   },
   "dai": {
-    art: "mrkopf", normalbild: ["normal-flair-stammganglien"],
+    art: "mrkopf", normalbild: ["normal-flair-stammganglien","normal-dwi"],
     ort: "MRT Schädel axial. T1w, FLAIR, DWI und T2*w derselben Schnitthöhe.",
     normal: "Corpus callosum und Mark-Rinden-Grenze ohne Signalauslöschung.",
+    kriterien: [
+      "Adams: I Mark-Rinden-Grenze, II zusätzlich Balken, III zusätzlich dorsolateraler Hirnstamm.",
+      "SWI oder T2*w: punktförmige Suszeptibilitätsartefakte.",
+      "DWI: nicht hämorrhagische Scherverletzung.",
+      "Missverhältnis zwischen schwerer Bewusstseinsstörung und unauffälligem CT.",
+    ],
+    schluss: "Mikroblutung im Balken nach Trauma: diffuse axonale Schädigung, Grad II nach Adams, sofern der Hirnstamm frei ist.",
     marken: [
       { x: 73, y: 68, rx: 3.5, ry: 3, krank: true, name: "Signalauslöschung am Balkenknie in T2*w", text: "Suszeptibilitätsartefakt, hämorrhagische Scherverletzung." },
       { x: 75, y: 25, rx: 9, ry: 9, name: "Seitenventrikel in FLAIR", text: "Liquorsignal supprimiert." },
@@ -2259,9 +3405,16 @@ const MARKEN = {
     ],
   },
   "moyamoya": {
-    art: "angio",
+    art: "angio", normalbild: ["normal-mra"],
     ort: "TOF-MR-Angiographie, axiale MIP. Links Patient, rechts regelrechter Vergleich.",
     normal: "Aa. cerebri media und anterior kräftig kontrastiert.",
+    kriterien: [
+      "Stenose oder Verschluss der terminalen A. carotis interna, der proximalen A. cerebri media und anterior.",
+      "Basale Kollateralen im Bereich der Stammganglien.",
+      "Suzuki-Stadien I bis VI.",
+      "Moyamoya-Syndrom: gleiche Morphologie mit Grunderkrankung wie Sichelzellkrankheit, NF1 oder Trisomie 21.",
+    ],
+    schluss: "Fehlende Hauptstämme mit Kollateralnetz bei erhaltener A. basilaris: Moyamoya. Arteriosklerose bildet kein solches Netz, die Vaskulitis zeigt Wandenhancement.",
     marken: [
       { x: 24, y: 27, rx: 14, ry: 15, krank: true, name: "Territorium der Aa. cerebri media und anterior", text: "Fehlendes Flusssignal der proximalen Hauptstämme, basale Kollateralen („puff of smoke“)." },
       { x: 25, y: 55, rx: 4, ry: 9, name: "A. basilaris", text: "Erhaltenes Flusssignal." },
@@ -2273,6 +3426,13 @@ const MARKEN = {
     art: "mrkopf", normalbild: ["normal-t2-koronar-2"],
     ort: "MRT Schädel, T2w koronar, senkrecht zur Hippocampusachse.",
     normal: "Hippocampi volumen- und signalgleich.",
+    kriterien: [
+      "Hippocampusatrophie, T2w- oder FLAIR-Hyperintensität, Verlust der Binnenstruktur.",
+      "Sekundär: Atrophie von Fornix und Corpus mammillare, erweitertes Temporalhorn.",
+      "ILAE Typ 1 bis 3 nach Zellverlust in CA1 und CA4.",
+      "Klinik: mesiale Temporallappenepilepsie, Fieberkrampf in der Anamnese.",
+    ],
+    schluss: "Kleiner und heller Hippocampus: Sklerose. Beim Gliom ist er vergrößert. Bei Pharmakoresistenz nach zwei Medikamenten Epilepsiechirurgie prüfen.",
     marken: [
       { x: 57.5, y: 55, rx: 5, ry: 5, krank: true, name: "Hippocampus links", text: "Volumenminderung und T2w-Hyperintensität, Verlust der Binnenstruktur." },
       { x: 41.5, y: 54, rx: 6, ry: 6, name: "Hippocampus rechts", text: "Volumen und Binnenstruktur erhalten." },
@@ -2280,9 +3440,17 @@ const MARKEN = {
     ],
   },
   "schaedelbasisfraktur": {
-    art: "ctkopf",
+    art: "ctkopf", naeherung: ["normal-ct-zisternen"],
+    hinweis: "Hirnfenster statt Knochenfenster, Schnitt kranial der Felsenbeine.",
     ort: "CT Schädel nativ, axial, Knochenfenster. Schnitthöhe Felsenbein.",
     normal: "Mastoidzellen lufthaltig, Kortikalis durchgehend.",
+    kriterien: [
+      "Frakturlinie durch das Felsenbein. Otische Kapsel verletzt oder ausgespart: wichtigste prognostische Einteilung.",
+      "Längsfraktur: Schallleitungsstörung, Ohrblutung. Querfraktur: Innenohrschaden, Fazialisparese.",
+      "Klinik: Battle-Zeichen, Brillenhämatom, Otoliquorrhö (Beta-2-Transferrin).",
+      "Verlauf durch den Karotiskanal: CT-Angiographie.",
+    ],
+    schluss: "Kortikale Unterbrechung mit verschatteten Mastoidzellen nach Trauma: Felsenbeinfraktur. Suturen sind gezähnelt und symmetrisch. Keine nasale Magensonde.",
     marken: [
       { x: 85, y: 65, rx: 3.5, ry: 6, krank: true, name: "Fraktur der Pars petrosa und mastoidea links", text: "Kortikale Unterbrechung (Pfeil), Längs- oder Querverlauf im Dünnschicht-CT bestimmen." },
       { x: 79, y: 62, rx: 6, ry: 10, krank: true, name: "Mastoidzellen links", text: "Partiell verschattet, Hämatomastoid." },
@@ -2293,6 +3461,12 @@ const MARKEN = {
     art: "ctkopf", normalbild: ["normal-ct-kopf"],
     ort: "CT Schädel nativ, axial.",
     normal: "Frontalpole isodens, keine Hyperdensität.",
+    kriterien: [
+      "Fleckige Hyperdensitäten in Hypodensität, kortikal und subkortikal.",
+      "Prädilektion: frontobasal und temporopolar, Coup und Contrecoup.",
+      "Zunahme in den ersten 24 bis 48 Stunden („blossoming“), Kontroll-CT.",
+    ],
+    schluss: "Bifrontale, oberflächennahe Einblutungen nach Trauma: Hirnkontusionen. Die hypertensive Blutung liegt in den Stammganglien.",
     marken: [
       { x: 68, y: 22, rx: 10, ry: 10, krank: true, name: "Hämorrhagische Kontusionen frontal links", text: "Fleckige Hyperdensitäten kortikosubkortikal, „salt and pepper“." },
       { x: 53, y: 14, rx: 5, ry: 6, krank: true, name: "Kontusion frontobasal paramedian", text: "Typische Lokalisation durch die Schädelbasis." },
@@ -2304,6 +3478,12 @@ const MARKEN = {
     art: "mrkopf", normalbild: ["normal-mrt-kopf"],
     ort: "MRT Schädel, T2w axial. Schnitthöhe Globus pallidus.",
     normal: "Globus pallidus gering hypointens, homogen.",
+    kriterien: [
+      "Eye-of-the-Tiger-Zeichen: T2w-hyperintenses Zentrum in hypointensem Globus pallidus.",
+      "Genetik: PANK2. Gruppe der NBIA.",
+      "Klinik: Beginn meist vor dem sechsten Lebensjahr, Dystonie, Dysarthrie, Retinopathie.",
+    ],
+    schluss: "Tigerauge beidseits: PKAN. Bei Kohlenmonoxidvergiftung ist das Pallidum hyperintens ohne dunklen Saum, beim Morbus Wilson sind Putamen und Thalamus betroffen.",
     marken: [
       { x: 35, y: 44, rx: 4, ry: 5, krank: true, name: "Globus pallidus rechts", text: "Hypointensität durch Eisen mit zentraler Hyperintensität, „eye of the tiger“." },
       { x: 55.5, y: 44, rx: 4, ry: 5, krank: true, name: "Globus pallidus links", text: "Symmetrischer Befund." },
@@ -2312,9 +3492,17 @@ const MARKEN = {
     ],
   },
   "zervikale-myelopathie": {
-    art: "mrwirbel",
+    art: "mrwirbel", naeherung: ["normal-lws-mrt"],
+    hinweis: "Lendenwirbelsäule statt Brust- oder Halswirbelsäule, gleiche Wichtung und Ebene. Der Liquorsaum um das Nervengewebe ist frei.",
     ort: "MRT HWS, T2w sagittal, Mittellinie.",
     normal: "Myelon allseits von Liquor umgeben.",
+    kriterien: [
+      "Myelonkompression mit aufgehobenem Liquorraum, Spinalkanal sagittal unter 10 mm.",
+      "T2w-Hyperintensität: Ödem oder Gliose. Zusätzliche T1w-Hypointensität: ungünstige Prognose.",
+      "Klinik: Gangataxie, Feinmotorikstörung, Hyperreflexie, Hoffmann-Zeichen.",
+      "mJOA-Score: Schweregrad und Operationsindikation ab mittelgradig.",
+    ],
+    schluss: "Stenose mit Signalveränderung auf gleicher Höhe: zervikale Myelopathie. Ein MS-Herd liegt meist dorsolateral und ohne Stenose.",
     marken: [
       { x: 59, y: 59, rx: 4, ry: 6, krank: true, name: "Spinalkanalstenose HWK 6/7", text: "Aufgehobener Liquorsaum, Myelonkompression." },
       { x: 60, y: 61, rx: 2.5, ry: 3, krank: true, name: "Intramedulläre Hyperintensität", text: "Myelopathiesignal, Ödem oder Gliose." },
@@ -2326,6 +3514,13 @@ const MARKEN = {
     art: "ctkopf", normalbild: ["normal-ct-ventrikel"],
     ort: "CT Schädel nativ, axial. Schnitthöhe Stammganglien.",
     normal: "Stammganglien seitengleich isodens.",
+    kriterien: [
+      "Rundliche Läsion von 3 bis 15 mm in Stammganglien, Thalamus, Capsula interna oder Pons.",
+      "Ursache: Lipohyalinose perforierender Arterien.",
+      "Klinische Syndrome: rein motorisch, rein sensibel, ataktische Hemiparese, Dysarthria-Clumsy-Hand.",
+      "Frisch: Diffusionsrestriktion im MRT.",
+    ],
+    schluss: "Kleine, tief liegende Hypodensitäten: lakunäre Infarkte durch Mikroangiopathie. Virchow-Robin-Räume sind liquorisodens und glatt, meist unter 3 mm. Der Defekt an der Insel ist territorial, also auch Emboliequelle suchen.",
     marken: [
       { x: 57, y: 47, rx: 5, ry: 4, krank: true, name: "Lakune im Thalamusbereich links", text: "Hypodens, unter 15 mm, mikroangiopathisch." },
       { x: 68, y: 43.5, rx: 5.5, ry: 4.5, krank: true, name: "Lakune im Stammganglienbereich links", text: "Lentikulostriatales Stromgebiet." },
@@ -2334,9 +3529,17 @@ const MARKEN = {
     ],
   },
   "tarlov": {
-    art: "mrwirbel",
+    art: "mrwirbel", naeherung: ["normal-lws-mrt"],
+    hinweis: "Lendenwirbelsäule statt Brust- oder Halswirbelsäule, gleiche Wichtung und Ebene. Der Liquorsaum um das Nervengewebe ist frei.",
     ort: "MRT LWS, T2w sagittal, paramedian.",
     normal: "Keine zystischen Läsionen an den Nervenwurzeln.",
+    kriterien: [
+      "Liquorisointense Zyste an der Hinterwurzel zwischen Endo- und Perineurium, Nervenfasern in Wand oder Lumen.",
+      "Lage meist S2 und S3, Druckusur des Os sacrum möglich.",
+      "Kein Enhancement.",
+      "Prävalenz etwa 1 bis 5 %, meist asymptomatisch.",
+    ],
+    schluss: "Multiple liquorisointense Zysten an den Nervenwurzeln: Tarlov-Zysten. Schwannome sind solide und enhancend. Behandlung nur bei gesicherter Symptomatik.",
     marken: [
       { x: 75, y: 79, rx: 5, ry: 5, krank: true, name: "Perineurale Zyste sakral", text: "Liquorisointens, glatt begrenzt." },
       { x: 71, y: 35, rx: 3, ry: 3, krank: true, name: "Perineurale Zyste neuroforaminal lumbal", text: "Multiple Zysten." },
@@ -2345,9 +3548,16 @@ const MARKEN = {
     ],
   },
   "kavernom": {
-    art: "mrkopf",
+    art: "mrkopf", normalbild: ["normal-t2-semiovale","normal-swi"],
     ort: "MRT Schädel. Obere Reihe T2w, DWI, FLAIR sagittal; untere Reihe T1w, T1w nach Gadolinium, SWI.",
     normal: "Keine fokale Signalauslöschung.",
+    kriterien: [
+      "Zabramski II: Popcornmuster mit Hämosiderinsaum.",
+      "Blooming in T2*w oder SWI.",
+      "Kein Nidus, angiographisch okkult.",
+      "Multipel: familiär (KRIT1, CCM2, PDCD10), DVA oft begleitend.",
+    ],
+    schluss: "Popcorn mit dunklem Rand: Kavernom. Flow Voids und Drainagevenen sprächen für eine AVM. Eine frische Blutung kann die Struktur verdecken, dann Verlaufskontrolle.",
     marken: [
       { x: 12, y: 32, rx: 3, ry: 4, krank: true, name: "Läsion parietal rechts in T2w", text: "Popcornartig heterogenes Zentrum, hypointenser Hämosiderinsaum." },
       { x: 79.5, y: 83, rx: 4, ry: 5, krank: true, name: "Läsion in SWI", text: "Blooming-Artefakt, Läsion wirkt größer." },
@@ -2356,9 +3566,17 @@ const MARKEN = {
     ],
   },
   "dva": {
-    art: "mrkopf",
+    art: "mrkopf", naeherung: ["normal-t2-semiovale"],
+    hinweis: "T2w statt T1w mit Kontrastmittel, gleiche Schnitthöhe.",
     ort: "MRT Schädel, T1w nach Gadolinium, axial. Schnitthöhe Centrum semiovale.",
     normal: "Im Marklager keine erweiterten Venen.",
+    kriterien: [
+      "Radiär zulaufende Medullarvenen mit transzerebraler Sammelvene: Caput medusae.",
+      "Darstellung in T1w nach Gadolinium oder SWI.",
+      "Häufigste Gefäßvariante, etwa 3 %.",
+      "Assoziiertes Kavernom suchen.",
+    ],
+    schluss: "Sammelvene ohne Nidus und ohne Ödem: DVA. Sie drainiert normales Hirngewebe, eine Resektion führt zum venösen Infarkt.",
     marken: [
       { x: 59, y: 51, rx: 3.5, ry: 3.5, krank: true, name: "Drainierende Sammelvene im Marklager links", text: "Enhancement, radiär zulaufende Medullarvenen („caput medusae“). Normvariante, keine Resektion." },
       { x: 50, y: 30, rx: 2.5, ry: 14, name: "Interhemisphärenspalt", text: "Mittelständig." },
@@ -2873,7 +4091,8 @@ const MARKEN = {
     ],
   },
   "barrett-oesophagus": {
-    art: "histo",
+    art: "histo", naeherung: ["antrum-schleimhaut","kolonschleimhaut"],
+    hinweis: "HE statt Alcianblau. Magenmukosa enthält normal keine Becherzellen, Kolonmukosa zeigt, wie sie aussehen.",
     ort: "Ösophagusbiopsie, Alcianblau-Färbung mit Gegenfärbung, starke Vergrößerung. Saures Muzin färbt sich blau.",
     normal: "Mehrschichtiges unverhorntes Plattenepithel.",
     gewebe: [
@@ -2926,7 +4145,8 @@ const MARKEN = {
     ],
   },
   "kimmelstiel-wilson": {
-    art: "histo",
+    art: "histo", naeherung: ["normal-glomerulus"],
+    hinweis: "PAS statt der im Fall verwendeten Färbung. Achte auf zartes Mesangium und offene Kapillaren.",
     ort: "Nierenrinde, Routinefärbung.",
     normal: "Mesangiale Matrix schmal, Kapillaren offen.",
     gewebe: [
@@ -2953,7 +4173,7 @@ const MARKEN = {
     ],
   },
   "rpgn-halbmond": {
-    art: "histo",
+    art: "histo", normalbild: ["normal-niere-he"],
     ort: "Nierenbiopsie, HE-Färbung.",
     normal: "Bowman-Kapselraum frei, parietales Epithel einschichtig.",
     gewebe: [
@@ -2978,7 +4198,7 @@ const MARKEN = {
     ],
   },
   "klarzelliges-nzk": {
-    art: "histo",
+    art: "histo", normalbild: ["normal-niere-he"],
     ort: "Nierentumor, HE-Färbung.",
     normal: "Glomeruli und eosinophile Tubuli.",
     gewebe: [
@@ -3003,7 +4223,8 @@ const MARKEN = {
     ],
   },
   "papillaeres-sd-karzinom": {
-    art: "histo",
+    art: "histo", naeherung: ["normal-schilddruese"],
+    hinweis: "Histologischer Schnitt statt Zytologie. Follikelepithel mit runden, regelmäßigen Kernen.",
     ort: "Zytologischer Ausstrich von der Tumorschnittfläche einer Thyreoidektomie, HE-Schnellfärbung, 1000-fach.",
     normal: "Kohäsive Monolayer mit kleinen runden Kernen und Kolloid.",
     gewebe: [
@@ -3027,7 +4248,7 @@ const MARKEN = {
     ],
   },
   "basedow-histo": {
-    art: "histo",
+    art: "histo", normalbild: ["normal-schilddruese"],
     ort: "Glandula thyroidea, HE-Färbung.",
     normal: "Runde Follikel, isoprismatisches Epithel, dichtes Kolloid.",
     gewebe: [
@@ -3051,7 +4272,7 @@ const MARKEN = {
     ],
   },
   "hashimoto": {
-    art: "histo",
+    art: "histo", normalbild: ["normal-schilddruese"],
     ort: "Glandula thyroidea, HE-Färbung, Übersicht.",
     normal: "Follikel dicht an dicht, nahezu keine Lymphozyten.",
     gewebe: [
@@ -3200,7 +4421,7 @@ const MARKEN = {
     ],
   },
   "mallory-koerperchen": {
-    art: "histo",
+    art: "histo", normalbild: ["normal-leber-he"],
     ort: "Leber, HE-Färbung, starke Vergrößerung.",
     normal: "Polygonale eosinophile Hepatozyten mit zentralem Kern.",
     gewebe: [
@@ -3225,7 +4446,8 @@ const MARKEN = {
     ],
   },
   "haemosiderose-leber": {
-    art: "histo",
+    art: "histo", naeherung: ["normal-leber-he"],
+    hinweis: "HE statt Spezialfärbung. In Berliner-Blau und PAS-Diastase bleiben normale Hepatozyten ungefärbt.",
     ort: "Leber, Berliner-Blau-Färbung (Perls), Eisen blau.",
     normal: "Kein oder minimales anfärbbares Eisen.",
     gewebe: [
@@ -3275,7 +4497,8 @@ const MARKEN = {
     ],
   },
   "conn-adenom": {
-    art: "makro",
+    art: "makro", naeherung: ["normal-nebenniere"],
+    hinweis: "Außenansicht zweier normaler Drüsen statt Schnittfläche.",
     ort: "Glandula suprarenalis, Makropräparat, halbiert.",
     normal: "Nebennierenrinde 1 bis 2 mm dick, gelb.",
     gewebe: [
@@ -3298,7 +4521,8 @@ const MARKEN = {
     ],
   },
   "papillarmuskelinfarkt": {
-    art: "makro",
+    art: "makro", naeherung: ["normal-herz-makro"],
+    hinweis: "Außenansicht, die Herzhöhlen sind nicht eröffnet.",
     ort: "Herz, Kurzachsenschnitt durch den linken Ventrikel, rechts Ausschnittsvergrößerung.",
     normal: "Myokard homogen rotbraun.",
     gewebe: [
@@ -3321,7 +4545,7 @@ const MARKEN = {
     ],
   },
   "psammomkoerper": {
-    art: "histo",
+    art: "histo", normalbild: ["normal-schilddruese"],
     ort: "Papilläres Schilddrüsenkarzinom, HE-Färbung, 400-fach.",
     normal: "Keine konzentrischen Verkalkungen.",
     gewebe: [
@@ -3344,7 +4568,7 @@ const MARKEN = {
     ],
   },
   "negri-koerperchen": {
-    art: "histo",
+    art: "histo", normalbild: ["normal-neuron"],
     ort: "Gehirn, HE-Färbung, starke Vergrößerung.",
     normal: "Neuronales Zytoplasma mit Nissl-Substanz, keine Einschlüsse.",
     gewebe: [
@@ -3392,7 +4616,8 @@ const MARKEN = {
     ],
   },
   "hcc-makro": {
-    art: "makro",
+    art: "makro", naeherung: ["normal-leber-makro"],
+    hinweis: "Kapselseite statt Schnittfläche.",
     ort: "Leber, Makropräparat, Schnittfläche.",
     normal: "Homogen rotbraune, glatte Schnittfläche.",
     gewebe: [
@@ -3415,7 +4640,8 @@ const MARKEN = {
     ],
   },
   "phaeochromozytom": {
-    art: "makro",
+    art: "makro", naeherung: ["normal-nebenniere"],
+    hinweis: "Außenansicht zweier normaler Drüsen statt Schnittfläche.",
     ort: "Nebenniere, Makropräparat, Schnittfläche.",
     normal: "Mark graubraun, wenige Millimeter breit.",
     gewebe: [
@@ -3439,7 +4665,8 @@ const MARKEN = {
     ],
   },
   "alpha-1-antitrypsinmangel": {
-    art: "histo",
+    art: "histo", naeherung: ["normal-leber-he"],
+    hinweis: "HE statt Spezialfärbung. In Berliner-Blau und PAS-Diastase bleiben normale Hepatozyten ungefärbt.",
     ort: "Leber, PAS-Färbung nach Diastaseverdau.",
     normal: "Nach Diastase keine PAS-positiven Granula in Hepatozyten.",
     gewebe: [
@@ -3487,7 +4714,7 @@ const MARKEN = {
     ],
   },
   "lewy-koerperchen": {
-    art: "histo",
+    art: "histo", normalbild: ["normal-nigra"],
     ort: "Mesencephalon, HE-Färbung.",
     normal: "Pigmentierte Neurone ohne Einschlüsse.",
     gewebe: [
@@ -3511,7 +4738,7 @@ const MARKEN = {
     ],
   },
   "neurofibrillen": {
-    art: "histo",
+    art: "histo", normalbild: ["normal-neuron"],
     ort: "Hippocampus, HE-Färbung, starke Vergrößerung.",
     normal: "Zytoplasma der Pyramidenzelle homogen mit Nissl-Schollen.",
     gewebe: [
@@ -3532,7 +4759,8 @@ const MARKEN = {
     ],
   },
   "amyloidose-kongorot": {
-    art: "histo",
+    art: "histo", naeherung: ["normal-duodenum"],
+    hinweis: "HE statt Kongorot. In Kongorot färbt sich normales Duodenum nicht spezifisch an.",
     ort: "Duodenalbiopsie, Kongorotfärbung.",
     normal: "Keine kongorote Ablagerung in Lamina propria und Submukosa.",
     gewebe: [
@@ -3557,7 +4785,8 @@ const MARKEN = {
     ],
   },
   "membranoese-gn": {
-    art: "histo",
+    art: "histo", naeherung: ["normal-glomerulus"],
+    hinweis: "PAS statt der im Fall verwendeten Färbung. Achte auf zartes Mesangium und offene Kapillaren.",
     ort: "Nierenbiopsie, Versilberung nach Jones, Basalmembranen schwarz.",
     normal: "Basalmembran als zarte, glatte Linie.",
     gewebe: [
@@ -3583,7 +4812,8 @@ const MARKEN = {
     ],
   },
   "seminom": {
-    art: "makro",
+    art: "makro", naeherung: ["normal-hoden"],
+    hinweis: "Histologie statt Makropräparat. Makroskopisch ist Hodenparenchym gelbbraun und fein lobuliert.",
     ort: "Hoden, Makropräparat, Schnittfläche.",
     normal: "Gelbbraunes, weiches Parenchym, Tubuli ausziehbar.",
     gewebe: [
@@ -3605,7 +4835,8 @@ const MARKEN = {
     ],
   },
   "aspergillus-histo": {
-    art: "histo",
+    art: "histo", naeherung: ["normal-lunge"],
+    hinweis: "HE statt Versilberung oder Zytologie. Alveolen normal leer, keine Pilzelemente.",
     ort: "Lunge und Bronchialwand, Grocott-Versilberung, Pilze schwarz.",
     normal: "Keine schwarz gefärbten Strukturen.",
     gewebe: [
@@ -3629,7 +4860,8 @@ const MARKEN = {
     ],
   },
   "schwannom-histo": {
-    art: "histo",
+    art: "histo", naeherung: ["spinalganglion"],
+    hinweis: "Ganglion mit Nervenfasern, gleiche Färbung. Kein isolierter peripherer Nerv.",
     ort: "Nerventumor, HE-Färbung.",
     normal: "Peripherer Nerv mit parallelen, welligen Fasern.",
     gewebe: [
@@ -3654,7 +4886,7 @@ const MARKEN = {
     ],
   },
   "oligodendrogliom": {
-    art: "histo",
+    art: "histo", normalbild: ["normal-neuron"],
     ort: "Gehirntumor, HE-Färbung.",
     normal: "Marklager mit wenigen Gliazellen im Neuropil.",
     gewebe: [
@@ -3679,7 +4911,8 @@ const MARKEN = {
     ],
   },
   "uterusmyom-makro": {
-    art: "makro",
+    art: "makro", naeherung: ["normal-ovar-situs"],
+    hinweis: "Anatomischer Situs statt eröffnetem Präparat.",
     ort: "Uterustumor, Makropräparat, halbiert.",
     normal: "Myometrium graurosa, homogen.",
     gewebe: [
@@ -3700,7 +4933,8 @@ const MARKEN = {
     ],
   },
   "teratom-makro": {
-    art: "makro",
+    art: "makro", naeherung: ["corpus-luteum","normal-ovar-situs"],
+    hinweis: "Ovar mit Corpus luteum als physiologischer Struktur, dazu der anatomische Situs.",
     ort: "Ovarialzyste, Makropräparat, aufgeschnitten.",
     normal: "Ovar 3 bis 5 cm mit Follikeln.",
     gewebe: [
@@ -3723,7 +4957,8 @@ const MARKEN = {
     ],
   },
   "wilms-tumor": {
-    art: "makro",
+    art: "makro", naeherung: ["normal-niere-makro"],
+    hinweis: "Außenansicht einer reifen Niere, der Fall zeigt eine Schnittfläche.",
     ort: "Niere, Makropräparat, zwei Hälften.",
     normal: "Rinde und Mark deutlich getrennt.",
     gewebe: [
@@ -3747,7 +4982,8 @@ const MARKEN = {
     ],
   },
   "pneumocystis": {
-    art: "histo",
+    art: "histo", naeherung: ["normal-lunge"],
+    hinweis: "HE statt Versilberung oder Zytologie. Alveolen normal leer, keine Pilzelemente.",
     ort: "Bronchoalveoläre Lavage, Toluidinblau-Färbung, starke Vergrößerung.",
     normal: "Keine angefärbten Zysten.",
     gewebe: [
@@ -3770,7 +5006,8 @@ const MARKEN = {
     ],
   },
   "histoplasmose": {
-    art: "histo",
+    art: "histo", naeherung: ["normal-lunge"],
+    hinweis: "HE statt Versilberung oder Zytologie. Alveolen normal leer, keine Pilzelemente.",
     ort: "Gewebe, Grocott-Versilberung, Pilze schwarzbraun, Hintergrund grün.",
     normal: "Keine angefärbten Erreger.",
     gewebe: [
@@ -3817,7 +5054,8 @@ const MARKEN = {
     ],
   },
   "appendix-carcinoid": {
-    art: "makro",
+    art: "makro", naeherung: ["normal-verdauungstrakt"],
+    hinweis: "Säugling, Außenansicht. Der Fall zeigt das eröffnete Organ.",
     ort: "Appendix vermiformis, Makropräparat, vier Querschnitte.",
     normal: "Lumen offen, Wand dreischichtig.",
     gewebe: [
@@ -3841,7 +5079,7 @@ const MARKEN = {
     ],
   },
   "medulloblastom": {
-    art: "histo",
+    art: "histo", normalbild: ["normal-kleinhirn"],
     ort: "Kleinhirntumor, HE-Färbung.",
     normal: "Kleinhirnrinde mit Molekular-, Purkinje- und Körnerschicht.",
     gewebe: [
@@ -3866,7 +5104,7 @@ const MARKEN = {
     ],
   },
   "haemangioblastom": {
-    art: "histo",
+    art: "histo", normalbild: ["normal-kleinhirn"],
     ort: "Kleinhirntumor, HE-Färbung.",
     normal: "Kleinhirnrinde.",
     gewebe: [
@@ -3890,7 +5128,8 @@ const MARKEN = {
     ],
   },
   "lebermetastasen": {
-    art: "makro",
+    art: "makro", naeherung: ["normal-leber-makro"],
+    hinweis: "Kapselseite statt Schnittfläche.",
     ort: "Leber, Makropräparat, Schnittfläche.",
     normal: "Homogen rotbraun.",
     gewebe: [
@@ -3913,7 +5152,8 @@ const MARKEN = {
     ],
   },
   "pott-gibbus": {
-    art: "makro",
+    art: "makro", naeherung: ["normal-lws-seitlich"],
+    hinweis: "Röntgenbild statt Präparat, lumbale Segmente.",
     ort: "Wirbelsäule, sagittal gesägtes Museumspräparat.",
     normal: "Wirbelkörper rechteckig, Kyphose harmonisch.",
     gewebe: [
@@ -3936,7 +5176,8 @@ const MARKEN = {
     ],
   },
   "osteosarkom": {
-    art: "histo",
+    art: "histo", naeherung: ["normal-knochenmark"],
+    hinweis: "Hämatopoetisches Mark statt Knochentumor. Eine freie HE-Aufnahme von reifem Lamellenknochen wurde nicht gefunden.",
     ort: "Knochentumor, HE-Färbung, starke Vergrößerung.",
     normal: "Lamellenknochen mit Osteozyten und einreihigem Osteoblastensaum.",
     gewebe: [
@@ -3962,7 +5203,7 @@ const MARKEN = {
     ],
   },
   "chondrosarkom": {
-    art: "histo",
+    art: "histo", normalbild: ["normal-knorpel"],
     ort: "Knochentumor, HE-Färbung.",
     normal: "Hyaliner Knorpel zellarm mit kleinen Kernen in Lakunen.",
     gewebe: [
@@ -3987,7 +5228,8 @@ const MARKEN = {
     ],
   },
   "fibroese-dysplasie": {
-    art: "histo",
+    art: "histo", naeherung: ["normal-knochenmark"],
+    hinweis: "Hämatopoetisches Mark statt Knochentumor. Eine freie HE-Aufnahme von reifem Lamellenknochen wurde nicht gefunden.",
     ort: "Knochenläsion, HE-Färbung, Übersicht.",
     normal: "Lamellenknochen mit Fettmark.",
     gewebe: [
@@ -4010,7 +5252,7 @@ const MARKEN = {
     ],
   },
   "de-quervain": {
-    art: "histo",
+    art: "histo", normalbild: ["normal-schilddruese"],
     ort: "Glandula thyroidea, HE-Färbung.",
     normal: "Follikel mit einschichtigem Epithel und Kolloid.",
     gewebe: [
@@ -4033,7 +5275,7 @@ const MARKEN = {
     ],
   },
   "nsd-adenom": {
-    art: "histo",
+    art: "histo", normalbild: ["normal-nebenschilddruese"],
     ort: "Glandula parathyroidea, HE-Färbung, Übersicht.",
     normal: "Hauptzellen mit etwa 30 bis 50 % Fettgewebe beim Erwachsenen.",
     gewebe: [
@@ -4058,7 +5300,8 @@ const MARKEN = {
     ],
   },
   "nnr-karzinom": {
-    art: "makro",
+    art: "makro", naeherung: ["normal-nebenniere"],
+    hinweis: "Außenansicht zweier normaler Drüsen statt Schnittfläche.",
     ort: "Nebennierentumor, Makropräparat.",
     normal: "Nebenniere 4 bis 6 g.",
     gewebe: [
@@ -4080,7 +5323,8 @@ const MARKEN = {
     ],
   },
   "neuroblastom": {
-    art: "histo",
+    art: "histo", naeherung: ["normal-nebenniere"],
+    hinweis: "Makropräparat des Ursprungsorgans statt Histologie.",
     ort: "Tumorgewebe, blaue Kernfärbung.",
     normal: "Nebennierenmark mit chromaffinen Zellen.",
     gewebe: [
@@ -4104,7 +5348,8 @@ const MARKEN = {
     ],
   },
   "paragangliom": {
-    art: "histo",
+    art: "histo", naeherung: ["normal-nebenniere"],
+    hinweis: "Makropräparat des Ursprungsorgans statt Histologie.",
     ort: "Tumor des Glomus caroticum, HE-Färbung.",
     normal: "Glomus caroticum als kleines Zellnest an der Karotisbifurkation.",
     gewebe: [
@@ -4129,7 +5374,8 @@ const MARKEN = {
     ],
   },
   "brenner-tumor": {
-    art: "makro",
+    art: "makro", naeherung: ["corpus-luteum","normal-ovar-situs"],
+    hinweis: "Ovar mit Corpus luteum als physiologischer Struktur, dazu der anatomische Situs.",
     ort: "Ovarialtumor, Makropräparat, Schnittfläche.",
     normal: "Ovar mit Follikeln und Corpora albicantia.",
     gewebe: [
@@ -4151,7 +5397,8 @@ const MARKEN = {
     ],
   },
   "krukenberg": {
-    art: "makro",
+    art: "makro", naeherung: ["corpus-luteum","normal-ovar-situs"],
+    hinweis: "Ovar mit Corpus luteum als physiologischer Struktur, dazu der anatomische Situs.",
     ort: "Ovar, Makropräparat außen und Schnittfläche, darunter HE-Histologie in zwei Vergrößerungen.",
     normal: "Ovarialstroma mit Follikeln.",
     gewebe: [
@@ -4175,7 +5422,7 @@ const MARKEN = {
     ],
   },
   "choriokarzinom": {
-    art: "histo",
+    art: "histo", normalbild: ["normal-zotte"],
     ort: "Tumorgewebe, HE-Färbung.",
     normal: "Plazentazotten mit zweischichtigem Trophoblast.",
     gewebe: [
@@ -4198,7 +5445,8 @@ const MARKEN = {
     ],
   },
   "dottersacktumor": {
-    art: "histo",
+    art: "histo", naeherung: ["normal-hoden"],
+    hinweis: "Hodenbiopsie eines Erwachsenen, gleiche Färbung.",
     ort: "Keimzelltumor, HE-Färbung, vier Ausschnitte, d farbig schematisiert.",
     normal: "Hodentubuli oder Ovarialstroma.",
     gewebe: [
@@ -4244,7 +5492,8 @@ const MARKEN = {
     ],
   },
   "leiomyosarkom": {
-    art: "makro",
+    art: "makro", naeherung: ["normal-ovar-situs"],
+    hinweis: "Anatomischer Situs statt eröffnetem Präparat.",
     ort: "Uterus, Makropräparat, aufgeschnitten.",
     normal: "Myometrium gleichmäßig, Cavum schlitzförmig.",
     gewebe: [
@@ -4365,7 +5614,8 @@ const MARKEN = {
     ],
   },
   "iga-nephropathie": {
-    art: "histo",
+    art: "histo", naeherung: ["normal-glomerulus"],
+    hinweis: "PAS statt der im Fall verwendeten Färbung. Achte auf zartes Mesangium und offene Kapillaren.",
     ort: "Nierenbiopsie, Immunhistochemie gegen IgA, positiv braun. Präparat einer Purpura-Schönlein-Henoch-Nephritis (IgA-Vaskulitis), renal identisch.",
     normal: "Keine mesangiale IgA-Ablagerung.",
     gewebe: [
@@ -4412,7 +5662,8 @@ const MARKEN = {
     ],
   },
   "staublunge": {
-    art: "makro",
+    art: "makro", naeherung: ["normal-lunge"],
+    hinweis: "Histologie statt Makropräparat. Achte auf die zarten, anthrakosefreien Alveolarsepten.",
     ort: "Lungen beidseits, Museumspräparat, frontaler Schnitt.",
     normal: "Lunge graurosa, schwammig.",
     gewebe: [
@@ -4434,7 +5685,7 @@ const MARKEN = {
     ],
   },
   "zylinder": {
-    art: "histo",
+    art: "histo", normalbild: ["normal-glomerulus"],
     ort: "Niere, PAS-Färbung.",
     normal: "Tubuluslumina offen.",
     gewebe: [
@@ -4703,7 +5954,8 @@ const MARKEN = {
     ],
   },
   "meckel-divertikel": {
-    art: "makro",
+    art: "makro", naeherung: ["normal-verdauungstrakt"],
+    hinweis: "Säugling, Präparat statt Situs. Achte auf das Ileum ohne Aussackung.",
     ort: "Ileum, intraoperativer Situs.",
     normal: "Ileum ohne Ausstülpung.",
     gewebe: [
@@ -4729,6 +5981,12 @@ const MARKEN = {
     art: "angio",
     ort: "Digitale Subtraktionsangiographie, vertebrobasiläres Stromgebiet, a.-p. Projektion.",
     normal: "Regelrechter Befund.",
+    kriterien: [
+      "Beide Aa. vertebrales vereinigen sich zur A. basilaris, daraus gehen die Aa. cerebri posteriores ab.",
+      "Aa. cerebri mediae und anteriores fehlen, das grenzt gegen eine Karotisangiographie ab.",
+      "Häufige Varianten: einseitige Hypoplasie der A. vertebralis, fetaler Abgang der A. cerebri posterior.",
+    ],
+    schluss: "Paarige Gefäße, die sich in der Mittellinie vereinigen: vertebrobasiläres Stromgebiet, regelrechter Befund.",
     marken: [
       { x: 26, y: 85, rx: 12, ry: 5, name: "A. vertebralis rechts", text: "V4-Segment." },
       { x: 57, y: 86, rx: 9, ry: 9, name: "A. vertebralis links", text: "V4-Segment." },
@@ -4823,6 +6081,12971 @@ const MARKEN = {
       { x: 57, y: 28, rx: 11, ry: 13, name: "Facies articularis talaris posterior", text: "Unteres Sprunggelenk." },
       { x: 95, y: 60, rx: 4, ry: 16, name: "Facies articularis cuboidea", text: "Calcaneocuboidalgelenk." },
       { x: 67, y: 66, rx: 10, ry: 7, name: "Trochlea fibularis", text: "Rinnen der Peronealsehnen." },
+    ],
+  },
+  "normal-epiglottis": {
+    art: "hals",
+    ort: "Röntgen Hals seitlich, zwei Personen. Linke Spalte unauffällige Epiglottis, rechte Spalte Epiglottitis. Untere Reihe mit eingezeichneter Kontur.",
+    normal: "Epiglottis schlank und bogenförmig, Vallecula lufthaltig.",
+    marken: [
+      { x: 22, y: 72, rx: 5, ry: 7, name: "Unauffällige Epiglottis", text: "Schlank, fingerförmig, freie Vallecula. Kontur in der Quelle nachgezeichnet." },
+      { x: 22, y: 22, rx: 5, ry: 7, name: "Dieselbe Aufnahme ohne Kontur", text: "Zum Üben ohne Hilfslinie." },
+      { x: 58, y: 72, rx: 5, ry: 7, name: "Vergleich: Epiglottitis", text: "Plumpe, daumenförmige Epiglottis, rechte Spalte." },
+    ],
+  },
+  "normal-hws-ct-atlas": {
+    art: "knochen",
+    ort: "CT HWS nativ, axial, Knochenfenster. Schnitthöhe Atlas, 30-jährige Frau. Durch Schrägstellung ist der Bogen rechts und links verschieden angeschnitten.",
+    normal: "Atlasbogen ohne Stufe, atlantodentale Distanz bis 3 mm.",
+    marken: [
+      { x: 50, y: 45, rx: 6, ry: 5, name: "Dens axis", text: "Mittelständig." },
+      { x: 38, y: 45, rx: 7, ry: 6, name: "Massa lateralis rechts", text: "Glatte Kortikalis." },
+      { x: 64, y: 46, rx: 8, ry: 6, name: "Massa lateralis links", text: "Glatte Kortikalis." },
+      { x: 38, y: 55, rx: 9, ry: 6, name: "Arcus posterior rechts", text: "Kortikalis durchgehend, glatte Ränder." },
+    ],
+  },
+  "normal-hws-ct-axis": {
+    art: "knochen",
+    ort: "CT HWS nativ, axial, Knochenfenster. Schnitthöhe Bogen des Axis, 30-jährige Frau.",
+    normal: "Geschlossener Knochenring aus Korpus, Pedikeln und Laminae.",
+    marken: [
+      { x: 50, y: 43, rx: 9, ry: 4, name: "Corpus axis", text: "Intakt." },
+      { x: 36, y: 49, rx: 4, ry: 5, name: "Pedikel und Pars interarticularis rechts", text: "Kortikalis durchgehend." },
+      { x: 63, y: 49, rx: 4, ry: 5, name: "Pedikel und Pars interarticularis links", text: "Kortikalis durchgehend." },
+      { x: 50, y: 51, rx: 9, ry: 6, name: "Spinalkanal", text: "Normal weit." },
+    ],
+  },
+  "normal-hws-ct-sagittal": {
+    art: "knochen",
+    ort: "CT HWS nativ, sagittal, Knochenfenster, Mittellinie. 30-jährige Frau.",
+    normal: "Vordere und hintere Wirbelkörperlinie sowie spinolaminare Linie harmonisch.",
+    marken: [
+      { x: 22, y: 24, rx: 5, ry: 9, name: "Dens axis", text: "Intakt." },
+      { x: 15, y: 19, rx: 4, ry: 4, name: "Arcus anterior atlantis", text: "Schmale atlantodentale Distanz. Etwas kräftig, laut Quelle Normvariante." },
+      { x: 25, y: 38, rx: 5, ry: 5, name: "Corpus HWK 3", text: "Bündig unter HWK 2, kein Ventralgleiten." },
+      { x: 45, y: 36, rx: 5, ry: 4, name: "Processus spinosus HWK 2", text: "Regelrecht." },
+    ],
+  },
+  "normal-huefte-axial": {
+    art: "knochen",
+    ort: "Beckenaufnahme in Lauenstein-Projektion, 22 Monate alter Junge, mit Gonadenschutz.",
+    normal: "Epiphyse sitzt mittig auf der Metaphyse, die Klein-Linie schneidet die Epiphyse.",
+    marken: [
+      { x: 27, y: 58, rx: 4, ry: 5, name: "Femurkopfepiphyse rechts", text: "Zentriert auf dem Schenkelhals." },
+      { x: 73, y: 58, rx: 4, ry: 5, name: "Femurkopfepiphyse links", text: "Zentriert auf dem Schenkelhals." },
+      { x: 22, y: 62, rx: 5, ry: 6, name: "Metaphyse rechts", text: "Glatte Kontur, keine Stufe zur Epiphyse." },
+      { x: 46, y: 88, rx: 14, ry: 12, name: "Gonadenschutz", text: "Bleidicht, kein Befund." },
+    ],
+  },
+  "normal-swi": {
+    art: "mrkopf",
+    ort: "MRT Schädel, SWI axial. Schnitthöhe hochparietal.",
+    normal: "Venen fein hypointens, keine fokalen Suszeptibilitätsartefakte.",
+    marken: [
+      { x: 49, y: 80, rx: 4, ry: 5, name: "Sinus sagittalis superior", text: "Mittellinie." },
+      { x: 38, y: 55, rx: 6, ry: 10, name: "Marklager und Kortex rechts", text: "Homogen, keine Mikroblutung." },
+      { x: 60, y: 55, rx: 6, ry: 10, name: "Marklager und Kortex links", text: "Homogen." },
+    ],
+  },
+  "normal-dwi": {
+    art: "mrkopf",
+    ort: "MRT Schädel, DWI axial. Schnitthöhe Stammganglien.",
+    normal: "Kein Areal deutlich heller als der übrige Kortex, sonst ADC prüfen.",
+    marken: [
+      { x: 44, y: 42, rx: 3, ry: 7, name: "Striatum rechts", text: "Isointens zum Marklager." },
+      { x: 56, y: 42, rx: 3, ry: 7, name: "Striatum links", text: "Isointens zum Marklager." },
+      { x: 32, y: 52, rx: 5, ry: 14, name: "Kortex rechts", text: "Kein Ribboning." },
+      { x: 52, y: 21, rx: 11, ry: 3, name: "Frontobasale Hyperintensität", text: "Suszeptibilitätsartefakt an der Luft der Stirnhöhle, kein Befund." },
+    ],
+  },
+  "normal-schilddruese": {
+    art: "histo",
+    ort: "Menschliche Glandula thyroidea, HE-Färbung, 100-fach.",
+    normal: "Follikel unterschiedlicher Größe, einreihiges Epithel, homogenes Kolloid.",
+    marken: [
+      { x: 21, y: 53, rx: 8, ry: 14, name: "Follikel mit Kolloid", text: "Homogen eosinophil. Weiße Spalten sind Schrumpfungsartefakte." },
+      { x: 38, y: 83, rx: 9, ry: 5, name: "Follikelepithel", text: "Einreihig, flach bis isoprismatisch." },
+      { x: 74, y: 45, rx: 7, ry: 6, name: "Interstitium", text: "Kapillaren und Bindegewebe, keine Lymphfollikel." },
+    ],
+  },
+  "normal-nebenschilddruese": {
+    art: "histo",
+    ort: "Menschliche Glandula parathyroidea, Erwachsener, HE-Färbung, 40-fach.",
+    normal: "Fettgewebe durchsetzt das Parenchym, beim Erwachsenen bis etwa die Hälfte.",
+    marken: [
+      { x: 26, y: 45, rx: 6, ry: 18, name: "Hauptzellen", text: "Dichte Stränge kleiner Zellen." },
+      { x: 52, y: 28, rx: 9, ry: 12, name: "Stromales Fettgewebe", text: "Fehlt im Adenom weitgehend." },
+      { x: 39, y: 87, rx: 5, ry: 7, name: "Blutgefäß", text: "Reiche Vaskularisation." },
+    ],
+  },
+  "normal-kleinhirn": {
+    art: "histo",
+    ort: "Kleinhirnrinde, HE-Färbung, mittlere Vergrößerung.",
+    normal: "Drei Schichten: Stratum moleculare, Purkinje-Zellschicht, Stratum granulosum.",
+    marken: [
+      { x: 42, y: 70, rx: 14, ry: 20, name: "Stratum granulosum", text: "Dicht gelagerte, kleine, monomorphe Körnerzellen." },
+      { x: 14, y: 45, rx: 6, ry: 16, name: "Stratum moleculare", text: "Zellarm, eosinophil." },
+      { x: 21, y: 58, rx: 3, ry: 8, name: "Grenzzone mit Purkinje-Zellen", text: "Einreihige große Neurone." },
+      { x: 45, y: 12, rx: 20, ry: 4, name: "Leptomeninx", text: "Zart, mit Gefäßen." },
+    ],
+  },
+  "normal-knorpel": {
+    art: "histo",
+    ort: "Hyaliner Gelenkknorpel, HE-Färbung, drei Zonen (oberflächlich, mittlere, tiefe).",
+    normal: "Zellarme, homogene Matrix, Chondrozyten einzeln in Lakunen mit kleinen Kernen.",
+    marken: [
+      { x: 55, y: 17, rx: 18, ry: 8, name: "Oberflächenzone", text: "Kleine, abgeflachte Chondrozyten." },
+      { x: 55, y: 50, rx: 18, ry: 8, name: "Mittlere Zone", text: "Einzelne Zellen, viel Matrix." },
+      { x: 60, y: 80, rx: 18, ry: 8, name: "Tiefe Zone", text: "Chondrozyten in Säulen, je Lakune kleiner Kern." },
+    ],
+  },
+  "normal-nigra": {
+    art: "histo",
+    ort: "Substantia nigra, HE-Färbung, Maßstab 20 µm.",
+    normal: "Neuromelanin im Zytoplasma, keine Einschlusskörper.",
+    marken: [
+      { x: 43, y: 34, rx: 11, ry: 6, name: "Neuromelanin", text: "Braunes, granuläres Pigment, physiologisch." },
+      { x: 54, y: 51, rx: 5, ry: 8, name: "Zellkern mit Nukleolus", text: "Groß, hell, zentraler Nukleolus." },
+      { x: 70, y: 18, rx: 10, ry: 9, name: "Neuropil", text: "Homogen, feinfaserig." },
+    ],
+  },
+  "normal-neuron": {
+    art: "histo",
+    ort: "Thalamus, HE-Färbung, starke Vergrößerung.",
+    normal: "Neuron mit homogenem Zytoplasma ohne Fibrillen oder Einschlüsse, umgeben von lockerem Neuropil.",
+    marken: [
+      { x: 52, y: 57, rx: 6, ry: 8, name: "Neuron", text: "Großer Zellleib mit Lipofuszin, kein fibrillärer Einschluss." },
+      { x: 54, y: 23, rx: 3, ry: 4, name: "Astrozyt", text: "Größerer, heller Kern." },
+      { x: 45, y: 33, rx: 3, ry: 3, name: "Oligodendrozyt", text: "Kleiner, runder, dichter Kern." },
+      { x: 20, y: 45, rx: 10, ry: 8, name: "Neuropil", text: "Feinfaserig, zellarm." },
+    ],
+  },
+  "normal-leber-he": {
+    art: "histo",
+    ort: "Lebergewebe aus einem Cholezystektomiepräparat, HE-Färbung.",
+    normal: "Polygonale Hepatozyten mit homogenem Zytoplasma, zentraler runder Kern, keine Verfettung.",
+    marken: [
+      { x: 35, y: 72, rx: 20, ry: 16, name: "Hepatozyten", text: "Gleichförmig, in Platten angeordnet." },
+      { x: 45, y: 25, rx: 20, ry: 12, name: "Bindegewebe des Gallenblasenbetts", text: "Eosinophil, lageabhängig, keine Zirrhose." },
+      { x: 68, y: 60, rx: 8, ry: 10, name: "Zytoplasma", text: "Fein granulär, keine Mallory-Denk-Körper, keine Vakuolen." },
+    ],
+  },
+  "normal-zotte": {
+    art: "histo",
+    ort: "Chorionzotte am Termin, HE-Färbung, starke Vergrößerung.",
+    normal: "Zottenstroma mit fetalen Kapillaren, bedeckt von Synzytiotrophoblast.",
+    marken: [
+      { x: 26, y: 33, rx: 7, ry: 9, name: "Synzytiotrophoblast", text: "Dünne, mehrkernige Schicht ohne Zellgrenzen." },
+      { x: 82, y: 28, rx: 7, ry: 10, name: "Synzytialer Knoten", text: "Kernaggregat, am Termin physiologisch." },
+      { x: 84, y: 66, rx: 5, ry: 9, name: "Fetale Kapillare", text: "Mit Erythrozyten." },
+      { x: 45, y: 50, rx: 12, ry: 14, name: "Zottenstroma", text: "Fibroblasten. Im Choriokarzinom fehlen Zotten." },
+    ],
+  },
+  "normal-niere-he": {
+    art: "histo",
+    ort: "Nierenrinde, HE-Färbung, mittlere Vergrößerung.",
+    normal: "Glomerulus mit offenen Kapillaren, Tubuli mit eosinophilem Epithel.",
+    marken: [
+      { x: 45, y: 43, rx: 15, ry: 23, name: "Glomerulus", text: "Zarte Kapillarschlingen, freier Bowman-Raum." },
+      { x: 77, y: 45, rx: 9, ry: 14, name: "Proximale Tubuli", text: "Isoprismatisches, eosinophiles Epithel. Keine klaren Zellen." },
+      { x: 23, y: 44, rx: 7, ry: 12, name: "Arterie", text: "Zarte Wand." },
+    ],
+  },
+  "normal-sono-leber": {
+    art: "sono",
+    ort: "Abdomensonographie, Longitudinalschnitt in der Medioklavikularlinie, B-Bild. 31-jähriger Mann.",
+    normal: "Homogenes Parenchym, etwa isoechogen zur Nierenrinde, glatte Kontur.",
+    marken: [
+      { x: 35, y: 62, rx: 14, ry: 12, name: "Leberparenchym", text: "Homogen, keine fokale Läsion." },
+      { x: 55, y: 42, rx: 16, ry: 7, name: "Lebervene", text: "Echofrei, geradlinig, ohne echoreiche Wand." },
+      { x: 25, y: 80, rx: 18, ry: 9, name: "Diaphragma", text: "Echoreiche Bogenlinie." },
+    ],
+  },
+  "normal-sono-gallenblase": {
+    art: "sono",
+    ort: "Abdomensonographie, Gallenblase im Längsschnitt, B-Bild. Laut Befund ohne Konkremente und ohne Wandverdickung.",
+    normal: "Echofreies Lumen, Wand bis 3 mm, dorsale Schallverstärkung.",
+    marken: [
+      { x: 59, y: 40, rx: 9, ry: 13, name: "Gallenblasenlumen", text: "Echofrei." },
+      { x: 57, y: 32, rx: 9, ry: 6, name: "Ventrale Gallenblasenwand", text: "Zart, einschichtig." },
+      { x: 40, y: 40, rx: 9, ry: 14, name: "Leber", text: "Homogen." },
+      { x: 67, y: 60, rx: 8, ry: 14, name: "Dorsale Schallverstärkung", text: "Physiologisch hinter Flüssigkeit." },
+    ],
+  },
+  "normal-sono-niere": {
+    art: "sono",
+    ort: "Sonographie der rechten Niere, Longitudinalschnitt durch die Leber, B-Bild. Erwachsener, Länge 13,4 cm.",
+    normal: "Länge 9 bis 13 cm, Parenchym über 1,3 cm, Pyelon nicht dilatiert, kein Flüssigkeitssaum im Recessus hepatorenalis.",
+    marken: [
+      { x: 45, y: 50, rx: 14, ry: 7, name: "Sinus renalis", text: "Echoreich, geschlossenes zentrales Echo, keine Dilatation." },
+      { x: 56, y: 36, rx: 8, ry: 4, name: "Nierenrinde", text: "Homogen, *** in der Quelle." },
+      { x: 40, y: 27, rx: 14, ry: 8, name: "Leber", text: "Schallfenster, Echogenität etwa wie die Rinde." },
+      { x: 46, y: 34, rx: 14, ry: 3, name: "Recessus hepatorenalis", text: "Leber und Niere liegen direkt aneinander." },
+    ],
+  },
+  "normal-sono-hoden": {
+    art: "sono",
+    ort: "Skrotalsonographie, Testis, B-Bild.",
+    normal: "Homogen, mittlere Echogenität, glatt begrenzt, höchstens schmaler Flüssigkeitssaum.",
+    marken: [
+      { x: 50, y: 45, rx: 34, ry: 32, name: "Testis", text: "Homogenes Parenchym, keine fokale Läsion." },
+      { x: 25, y: 50, rx: 7, ry: 6, name: "Mediastinum testis", text: "Echoreicher Bezirk, physiologisch." },
+    ],
+  },
+  "normal-sono-aorta": {
+    art: "sono",
+    ort: "Abdomensonographie, Aorta abdominalis im Longitudinalschnitt, B-Bild. Laut Befund 16 x 15 mm.",
+    normal: "Durchmesser bis 2 cm, parallele Wände, Verjüngung nach kaudal.",
+    marken: [
+      { x: 60, y: 53, rx: 15, ry: 5, name: "Aortenlumen", text: "Echoarmes Band mit parallelen Wänden." },
+      { x: 50, y: 38, rx: 16, ry: 6, name: "Ventrale Weichteile", text: "Bauchwand und Mesenterium." },
+    ],
+  },
+  "normal-sono-huefte": {
+    art: "sono",
+    ort: "Hüftsonographie nach Graf, linke Hüfte, Neugeborenes, mit Messlinien.",
+    normal: "Alpha-Winkel ab 60 Grad, knöchern gut geformtes Pfannendach, Typ I.",
+    marken: [
+      { x: 26, y: 49, rx: 9, ry: 4, name: "Os ilium", text: "Gerade Grundlinie." },
+      { x: 33, y: 50, rx: 4, ry: 5, name: "Knöcherner Erker", text: "Schnittpunkt der drei Messlinien." },
+      { x: 46, y: 55, rx: 9, ry: 12, name: "Femurkopf", text: "Knorpelig, echoarm, in der Pfanne zentriert." },
+      { x: 94, y: 90, rx: 6, ry: 5, name: "Messwerte", text: "Alpha 64 Grad, Beta 41 Grad: Typ Ia." },
+    ],
+  },
+  "normal-sono-nacken": {
+    art: "sono",
+    ort: "Fetale Sonographie, mediosagittal, 13+3 Schwangerschaftswochen.",
+    normal: "Nackentransparenz unter der 95. Perzentile, unter 3,5 mm. Os nasale darstellbar.",
+    marken: [
+      { x: 40, y: 89, rx: 6, ry: 5, name: "Nackentransparenz", text: "2,1 mm." },
+      { x: 59, y: 39, rx: 5, ry: 3, name: "Os nasale", text: "Echoreich, vorhanden." },
+      { x: 40, y: 45, rx: 18, ry: 20, name: "Fetaler Kopf", text: "Mediosagittaler Schnitt." },
+    ],
+  },
+  "normal-ekg": {
+    art: "ekg",
+    ort: "12-Kanal-EKG, 25 mm/s, 26-jähriger Mann. Frequenz 62/min.",
+    normal: "Sinusrhythmus, PQ 120 bis 200 ms, QRS unter 120 ms, QTc bis 450 ms (Mann) oder 460 ms (Frau), isoelektrische ST-Strecke.",
+    marken: [
+      { x: 14, y: 57, rx: 4, ry: 12, name: "Ableitung II", text: "P positiv vor jedem QRS, ST isoelektrisch, T positiv." },
+      { x: 59, y: 60, rx: 5, ry: 18, name: "Ableitung V2", text: "rS-Komplex, bis 0,2 mV konkave ST-Hebung beim jungen Mann physiologisch." },
+      { x: 77, y: 75, rx: 5, ry: 14, name: "Ableitung V6", text: "qR-Komplex, keine ST-Senkung." },
+      { x: 32, y: 35, rx: 5, ry: 7, name: "Ableitung aVR", text: "Physiologisch negativ." },
+    ],
+  },
+  "normal-ekg-streifen": {
+    art: "ekg",
+    ort: "Rhythmusstreifen, Sinusrhythmus.",
+    normal: "Regelmäßige RR-Abstände, 60 bis 100/min, vor jedem QRS eine P-Welle mit konstanter PQ-Zeit.",
+    marken: [
+      { x: 26, y: 71, rx: 2.5, ry: 8, name: "P-Welle", text: "Vor jedem QRS." },
+      { x: 29.5, y: 58, rx: 2, ry: 24, name: "QRS-Komplex", text: "Schmal." },
+      { x: 36, y: 68, rx: 3.5, ry: 9, name: "T-Welle", text: "Konkordant zum QRS." },
+    ],
+  },
+  "normal-blut": {
+    art: "ausstrich",
+    ort: "Peripherer Blutausstrich, Giemsa-Färbung, gesunder Erwachsener.",
+    normal: "Erythrozyten rund, 7 bis 8 µm, zentrale Aufhellung ein Drittel. Leukozyten reif, Thrombozyten 5 bis 20 je Gesichtsfeld bei 1000-facher Vergrößerung.",
+    marken: [
+      { x: 20, y: 35, rx: 10, ry: 10, name: "Normozytäre, normochrome Erythrozyten", text: "Gleiche Größe und Form." },
+      { x: 41, y: 87, rx: 4, ry: 4, name: "Segmentkerniger Granulozyt", text: "Drei bis fünf Segmente." },
+      { x: 85, y: 87, rx: 4, ry: 4, name: "Segmentkerniger Granulozyt", text: "Schmale Kernbrücken." },
+      { x: 37, y: 51, rx: 4, ry: 6, name: "Monozyt", text: "Gebuchteter Kern, blaugraues Zytoplasma." },
+    ],
+  },
+  "normal-knochenmark": {
+    art: "histo",
+    ort: "Knochenmark, HE-Färbung, starke Vergrößerung.",
+    normal: "Alle drei Reihen vorhanden, Fettanteil in Prozent etwa gleich dem Lebensalter.",
+    marken: [
+      { x: 50, y: 43, rx: 8, ry: 9, name: "Megakaryozyt", text: "Groß, gelappter Kern." },
+      { x: 14, y: 74, rx: 7, ry: 6, name: "Megakaryozyt", text: "Reichlich eosinophiles Zytoplasma." },
+      { x: 70, y: 73, rx: 11, ry: 14, name: "Fettvakuole", text: "Physiologisch." },
+      { x: 78, y: 30, rx: 7, ry: 10, name: "Erythropoese und Granulopoese", text: "Gemischt, alle Reifestufen." },
+    ],
+  },
+  "blasenmole": {
+    art: "sono", naeherung: ["normal-sono-uterus"],
+    hinweis: "Uterus sagittal mit leerem Cavum, nicht gravide.",
+    ort: "Transvaginale Sonographie, Uterus, B-Bild.",
+    normal: "Echofreie Fruchthöhle mit Dottersack ab etwa 5+0, Embryo mit Herzaktion ab etwa 6+0 Schwangerschaftswochen.",
+    kriterien: [
+      "Heterogene echoreiche intrakavitäre Masse mit multiplen kleinen echofreien Vesikeln.",
+      "Kein Embryo, kein Fruchtwasser bei kompletter Mole. Partialmole: fetale Anteile möglich.",
+      "Beta-hCG oft über 100 000 IU/l, Uterus größer als erwartet, Thekaluteinzysten.",
+      "Sicherung: Histologie nach Saugkürettage, p57 negativ bei kompletter Mole.",
+    ],
+    schluss: "Vesikuläre Durchsetzung ohne Embryo: Blasenmole. Ein verhaltener Abort hat ein niedriges oder fallendes hCG und keine Vesikel. Nach Kürettage hCG-Kontrollen bis zur Normalisierung.",
+    marken: [
+      { x: 48, y: 56, rx: 34, ry: 18, krank: true, name: "Intrakavitäre Raumforderung", text: "Heterogen echoreich, füllt das Cavum uteri aus." },
+      { x: 63, y: 53, rx: 5, ry: 6, krank: true, name: "Hydropische Zotten", text: "Multiple echofreie Vesikel, „Schneegestöber“." },
+      { x: 70, y: 76, rx: 6, ry: 5, krank: true, name: "Größere Vesikel", text: "Echofrei, glatt begrenzt." },
+      { x: 50, y: 94, rx: 10, ry: 5, name: "Schallkopf", text: "Transvaginale Applikation." },
+    ],
+  },
+  "gallenstein": {
+    art: "sono", normalbild: ["normal-sono-gallenblase"],
+    ort: "Abdomensonographie, Gallenblase im Längsschnitt, B-Bild.",
+    normal: "Echofreies Lumen, Wand bis 3 mm.",
+    kriterien: [
+      "Echoreicher intraluminaler Reflex, dorsaler Schallschatten, Lageverschieblichkeit.",
+      "Schallschatten ab etwa 3 bis 5 mm Größe.",
+      "Begleitbefunde der Cholezystitis suchen: Wand über 3 mm, Dreischichtung, pericholezystische Flüssigkeit, sonographisches Murphy-Zeichen.",
+    ],
+    schluss: "Reflex mit Schallschatten: Cholezystolithiasis. Der Polyp haftet an der Wand und wirft keinen Schatten, Sludge ist lagevariabel ohne Schatten. Asymptomatische Steine nicht operieren.",
+    marken: [
+      { x: 59, y: 50, rx: 6, ry: 6, krank: true, name: "Konkrement", text: "Echoreicher, bogenförmiger Reflex im Lumen." },
+      { x: 60, y: 77, rx: 5, ry: 14, krank: true, name: "Dorsaler Schallschatten", text: "Totalreflexion am Konkrement, beweisend." },
+      { x: 50, y: 43, rx: 12, ry: 8, name: "Gallenblasenlumen", text: "Echofrei." },
+      { x: 40, y: 25, rx: 14, ry: 9, name: "Leberparenchym", text: "Homogen, Schallfenster." },
+    ],
+  },
+  "hydronephrose": {
+    art: "sono", normalbild: ["normal-sono-niere"],
+    ort: "Nierensonographie, Longitudinalschnitt, B-Bild.",
+    normal: "Geschlossener echoreicher Sinus renalis, Pyelon nicht dilatiert.",
+    kriterien: [
+      "Grad I: Pyelon dilatiert. Grad II: zusätzlich Kelchhälse. Grad III: verplumpte Kelche, Parenchym verschmälert. Grad IV: Parenchymverlust.",
+      "Dilatierte Räume kommunizieren miteinander.",
+      "Obstruktionsort suchen: prävesikaler Ureter, Harnblase, ureteraler Jet im Farbdoppler.",
+      "Resistance-Index über 0,7 stützt die Obstruktion.",
+    ],
+    schluss: "Kommunizierende echofreie Räume im Sinus: Harnstau. Parapelvine Zysten kommunizieren nicht, Gefäße zeigen Fluss im Farbdoppler. Mit Fieber: infizierte Harnstauungsniere, sofortige Entlastung.",
+    marken: [
+      { x: 58, y: 43, rx: 14, ry: 8, krank: true, name: "Dilatiertes Nierenbecken", text: "Echofrei, ohne Binnenechos." },
+      { x: 34, y: 39, rx: 5, ry: 9, krank: true, name: "Dilatierter Calix", text: "Kommuniziert mit dem Pyelon." },
+      { x: 46, y: 68, rx: 9, ry: 9, krank: true, name: "Kaudaler Anteil des Hohlsystems", text: "Kontinuierlich echofrei." },
+      { x: 50, y: 26, rx: 18, ry: 4, name: "Nierenparenchym", text: "Erhalten, spricht gegen eine lange bestehende Obstruktion." },
+    ],
+  },
+  "hydrozele": {
+    art: "sono", normalbild: ["normal-sono-hoden"],
+    ort: "Skrotalsonographie, B-Bild, linksseitig nach Piktogramm.",
+    normal: "Höchstens schmaler Flüssigkeitssaum in der Tunica vaginalis.",
+    kriterien: [
+      "Echofreie Flüssigkeit zwischen viszeralem und parietalem Blatt der Tunica vaginalis testis.",
+      "Testis vollständig darstellen: Tumor als Ursache ausschließen.",
+      "Beim Kind: offener Processus vaginalis, Größe wechselt.",
+    ],
+    schluss: "Echofreie Flüssigkeit um einen unauffälligen Testis: Hydrozele. Septen und Binnenechos sprechen für Hämatozele oder Pyozele, die Spermatozele liegt am Nebenhodenkopf.",
+    marken: [
+      { x: 72, y: 42, rx: 20, ry: 26, krank: true, name: "Hydrozele", text: "Echofreie Flüssigkeit, umgibt den Testis." },
+      { x: 43, y: 27, rx: 12, ry: 18, name: "Testis", text: "Homogen, normal groß, keine fokale Läsion." },
+      { x: 60, y: 84, rx: 25, ry: 6, name: "Skrotalwand", text: "Nicht verdickt, dorsale Schallverstärkung." },
+    ],
+  },
+  "cholezystitis-sono": {
+    art: "sono", normalbild: ["normal-sono-gallenblase"],
+    ort: "Abdomensonographie, Gallenblase vergrößert dargestellt, B-Bild.",
+    normal: "Wand bis 3 mm, einschichtig, kein pericholezystischer Saum.",
+    kriterien: [
+      "Tokyo-Kriterien 2018: A lokale Zeichen (Murphy, Druckschmerz), B systemische Zeichen (Fieber, CRP, Leukozyten), C Bildgebung.",
+      "Verdacht: A plus B. Gesichert: A plus B plus C.",
+      "Sonographie: Wand ab 4 mm, Hydrops über 8 x 4 cm, pericholezystische Flüssigkeit, Konkrement, sonographisches Murphy-Zeichen.",
+    ],
+    schluss: "Wandödem, Saum und Konkremente: akute Cholezystitis. Isolierte Wandverdickung kommt auch bei Aszites, Herzinsuffizienz, Hepatitis und postprandial vor.",
+    marken: [
+      { x: 30, y: 47, rx: 5, ry: 20, krank: true, name: "Verdickte, geschichtete Wand", text: "Dreischichtung durch subseröses Ödem." },
+      { x: 55, y: 20, rx: 18, ry: 5, krank: true, name: "Pericholezystischer Saum", text: "Echoarm, zwischen Wand und Leberbett." },
+      { x: 38, y: 74, rx: 7, ry: 6, krank: true, name: "Konkremente", text: "Echoreich am Boden der Gallenblase." },
+      { x: 62, y: 42, rx: 16, ry: 15, name: "Gallenblasenlumen", text: "Echofrei." },
+    ],
+  },
+  "choledocholithiasis": {
+    art: "sono", naeherung: ["normal-sono-gallenblase"],
+    hinweis: "Gallenblase im Längsschnitt, der Fall zeigt den Ductus hepatocholedochus.",
+    ort: "Abdomensonographie, Schrägschnitt rechter Oberbauch, B-Bild mit Farbdopplerfenster.",
+    normal: "Ductus choledochus bis 6 mm, nach Cholezystektomie bis 10 mm.",
+    kriterien: [
+      "Echoreicher Reflex im Ductus choledochus, Schallschatten kann fehlen.",
+      "Dilatation über 6 mm, intrahepatisch „Doppelflinten-Phänomen“.",
+      "Farbdoppler grenzt die V. portae und A. hepatica ab.",
+      "Sensitiver: Endosonographie oder MRCP. ERCP nur zur Therapie.",
+    ],
+    schluss: "Reflex in einer tubulären Struktur ohne Fluss: Choledocholithiasis. Mit Fieber und Ikterus: akute Cholangitis, Antibiose und ERCP.",
+    marken: [
+      { x: 66, y: 87, rx: 7, ry: 3, krank: true, name: "Konkrement im Gallengang", text: "Echoreich (Pfeil)." },
+      { x: 74, y: 80, rx: 13, ry: 4, krank: true, name: "Gallengang", text: "Tubulär, echoarm, ohne Flusssignal." },
+      { x: 43, y: 74, rx: 13, ry: 10, name: "Echofreie rundliche Struktur", text: "Am ehesten Gallenblase im Anschnitt." },
+      { x: 60, y: 45, rx: 16, ry: 14, name: "Leberparenchym", text: "Homogen." },
+    ],
+  },
+  "gallenblasenpolyp": {
+    art: "sono", normalbild: ["normal-sono-gallenblase"],
+    ort: "Abdomensonographie, Gallenblase im Längsschnitt, B-Bild.",
+    normal: "Glatte Wand ohne Vorwölbung.",
+    kriterien: [
+      "Wandadhärent, nicht lageverschieblich, kein dorsaler Schallschatten.",
+      "Cholesterinpolyp: multipel, gestielt, unter 10 mm. Adenom: solitär, breitbasig, vaskularisiert.",
+      "Cholezystektomie ab 10 mm oder bei Wachstum. Bei Risikofaktoren (über 60 Jahre, PSC, sessil) ab 6 mm.",
+    ],
+    schluss: "Haftender Reflex ohne Schatten: Gallenblasenpolyp. Umlagern unterscheidet ihn vom Konkrement und vom Sludge.",
+    marken: [
+      { x: 38, y: 40, rx: 5, ry: 5, krank: true, name: "Wandständige echoreiche Läsion", text: "Ragt ins Lumen, kein Schallschatten (Pfeil)." },
+      { x: 57, y: 45, rx: 11, ry: 14, name: "Gallenblasenlumen", text: "Echofrei." },
+      { x: 80, y: 40, rx: 10, ry: 14, name: "Leberparenchym", text: "Homogen." },
+    ],
+  },
+  "aszites-sono": {
+    art: "sono", naeherung: ["normal-sono-leber"],
+    hinweis: "Rechter Oberbauch statt linker Unterbauch. Kein echofreier Saum an der Organgrenze.",
+    ort: "Abdomensonographie, linker Unterbauch (LLQ), B-Bild.",
+    normal: "Keine freie Flüssigkeit, bei der Frau geringe Menge im Douglas-Raum physiologisch.",
+    kriterien: [
+      "Echofreie Flüssigkeit in Morison-Pouch, Koller-Pouch, Douglas-Raum und parakolisch.",
+      "Nachweis ab etwa 50 bis 100 ml.",
+      "Serum-Aszites-Albumin-Gradient ab 1,1 g/dl: portale Hypertension.",
+      "Granulozyten ab 250/µl: spontan bakterielle Peritonitis.",
+    ],
+    schluss: "Echofreie Flüssigkeit mit flottierenden Schlingen: Aszites. Binnenechos oder Septen sprechen für Blut, Eiter oder Malignität. Diagnostische Punktion bei Erstmanifestation.",
+    marken: [
+      { x: 50, y: 38, rx: 25, ry: 11, krank: true, name: "Freie intraperitoneale Flüssigkeit", text: "Echofrei (Pfeil)." },
+      { x: 40, y: 65, rx: 16, ry: 9, krank: true, name: "Flottierende Darmschlingen", text: "Echoreich, frei schwimmend." },
+      { x: 46, y: 14, rx: 14, ry: 6, name: "Bauchwand", text: "Distanz für die Punktion mit Messmarken." },
+    ],
+  },
+  "morison-pouch": {
+    art: "sono", normalbild: ["normal-sono-niere"],
+    ort: "Notfallsonographie (FAST), rechter Flankenschnitt in Rückenlage, B-Bild.",
+    normal: "Leber und Niere liegen ohne Zwischenraum aneinander.",
+    kriterien: [
+      "Echofreier Saum zwischen Leber und Niere, tiefster Punkt des Oberbauchs in Rückenlage.",
+      "FAST: perihepatisch, perisplenisch, suprapubisch, perikardial. eFAST zusätzlich beide Lungen.",
+      "Nachweisgrenze etwa 200 bis 500 ml. Negativer Befund schließt keine Organverletzung aus.",
+    ],
+    schluss: "Freie Flüssigkeit nach Trauma: Hämaskos bis zum Gegenbeweis. Instabil: Laparotomie. Stabil: CT mit Kontrastmittel. Im gebärfähigen Alter mit positivem hCG: rupturierte Extrauteringravidität.",
+    marken: [
+      { x: 58, y: 44, rx: 12, ry: 6, krank: true, name: "Flüssigkeitssaum im Recessus hepatorenalis", text: "Echofrei bis echoarm (Pfeil)." },
+      { x: 38, y: 40, rx: 13, ry: 13, name: "Leber", text: "Homogen." },
+      { x: 60, y: 65, rx: 18, ry: 10, name: "Rechte Niere", text: "Echoreicher Sinus renalis." },
+    ],
+  },
+  "bauchaortenaneurysma": {
+    art: "sono", normalbild: ["normal-sono-aorta"],
+    ort: "Abdomensonographie, Aorta abdominalis im Longitudinalschnitt, B-Bild mit eingezeichneten Messstrecken.",
+    normal: "Durchmesser bis 2 cm.",
+    kriterien: [
+      "Aneurysma ab 3,0 cm oder über dem 1,5-Fachen des Normaldurchmessers.",
+      "Messung von Außenwand zu Außenwand, senkrecht zur Gefäßachse, mit Thrombus.",
+      "Elektive Versorgung: Mann ab 5,5 cm, Frau ab 5,0 cm, Wachstum ab 1 cm pro Jahr.",
+      "Screening in Deutschland: Männer ab 65 Jahren einmalig.",
+    ],
+    schluss: "Spindelförmige Dilatation: infrarenales Bauchaortenaneurysma. Schmerz oder Schock mit bekanntem Aneurysma: Ruptur, keine Zeit für weitere Bildgebung bei Instabilität.",
+    marken: [
+      { x: 45, y: 52, rx: 23, ry: 14, krank: true, name: "Fusiformes Aneurysma", text: "Echoarmes, dilatiertes Lumen." },
+      { x: 58, y: 62, rx: 4, ry: 30, krank: true, name: "Korrekter Durchmesser", text: "Rot, senkrecht zur Gefäßachse." },
+      { x: 68, y: 60, rx: 11, ry: 25, krank: true, name: "Falsche Messstrecke", text: "Gelb, schräg zur Achse, überschätzt den Durchmesser." },
+      { x: 36, y: 82, rx: 9, ry: 8, name: "Prävertebrale Region", text: "Echoreich, dorsal der Aorta." },
+    ],
+  },
+  "tvt-sono": {
+    art: "sono", naeherung: ["normal-sono-unterbauch"],
+    hinweis: "Beckengefäße rechts, kranial der Leiste. Die Vene zeigt Farbsignal. Beweisend ist die vollständige Kompressibilität, die ein Standbild nicht zeigt.",
+    ort: "Duplexsonographie der Leiste links, Transversalschnitt, B-Bild. Beschriftung „L CFV“.",
+    normal: "V. femoralis communis echofrei und mit dem Schallkopf vollständig komprimierbar.",
+    kriterien: [
+      "Fehlende oder inkomplette Komprimierbarkeit: beweisend.",
+      "Direkter Thrombusnachweis, Dilatation, fehlender atemmodulierter Fluss.",
+      "Wells-Score: ab 2 Punkten wahrscheinlich, direkt Kompressionssonographie. Unter 2: D-Dimere.",
+    ],
+    schluss: "Binnenechos im dilatierten Lumen: Phlebothrombose. Das Standbild zeigt die Kompression nicht, sie entscheidet die Diagnose. Therapeutische Antikoagulation für mindestens drei Monate.",
+    marken: [
+      { x: 45, y: 42, rx: 14, ry: 17, krank: true, name: "Thrombosierte V. femoralis communis", text: "Echoarmes bis isoechogenes Binnenmaterial (Pfeil), dilatiert." },
+      { x: 78, y: 36, rx: 11, ry: 9, name: "Echoarmes Nachbargefäß", text: "A. femoralis oder einmündende Vene, im Standbild nicht sicher trennbar." },
+      { x: 45, y: 86, rx: 9, ry: 4, name: "Beschriftung", text: "Left common femoral vein." },
+    ],
+  },
+  "baker-zyste": {
+    art: "sono", naeherung: ["normal-knie-seitlich"],
+    hinweis: "Röntgen statt Sonographie. Eine freie Aufnahme einer normalen Fossa poplitea wurde nicht gefunden.",
+    ort: "Sonographie der Fossa poplitea, Linearschallkopf, B-Bild.",
+    normal: "Keine Flüssigkeit zwischen Caput mediale m. gastrocnemii und Semimembranosussehne.",
+    kriterien: [
+      "Flüssigkeitsgefüllte Bursa mit Hals zwischen Caput mediale m. gastrocnemii und M. semimembranosus.",
+      "Kein Flusssignal im Farbdoppler: Abgrenzung zum Aneurysma der A. poplitea.",
+      "Ruptur: Flüssigkeit in der Wade, klinisch wie eine Thrombose.",
+    ],
+    schluss: "Echofreie Formation der Kniekehle ohne Fluss: Baker-Zyste. Beim Erwachsenen die Ursache im Gelenk suchen, etwa Arthrose, Meniskusläsion oder rheumatoide Arthritis.",
+    marken: [
+      { x: 45, y: 18, rx: 38, ry: 12, krank: true, name: "Popliteale Zyste", text: "Echofrei, glatt begrenzt." },
+      { x: 35, y: 45, rx: 25, ry: 10, name: "Muskulatur", text: "Gefiedertes Echomuster, dorsale Schallverstärkung." },
+    ],
+  },
+  "perikarderguss": {
+    art: "sono", naeherung: ["normal-echo"],
+    hinweis: "Apikaler Vierkammerblick, der Fall zeigt eine subkostale Einstellung.",
+    ort: "Transthorakale Echokardiographie, subkostaler Schnitt, B-Bild.",
+    normal: "Höchstens schmaler systolischer Spalt.",
+    kriterien: [
+      "Enddiastolisch: gering unter 10 mm, mäßig 10 bis 20 mm, groß über 20 mm.",
+      "Tamponade: diastolischer Kollaps von rechtem Vorhof und Ventrikel, dilatierte V. cava inferior ohne Atemvariabilität.",
+      "Klinik: Pulsus paradoxus, Hypotonie, gestaute Halsvenen, leise Herztöne.",
+    ],
+    schluss: "Echofreier Saum um das Herz: Perikarderguss. Epikardiales Fett ist echoreicher und liegt nur ventral. Bei Tamponade zählt die Klinik, Punktion sofort.",
+    marken: [
+      { x: 32, y: 72, rx: 12, ry: 9, krank: true, name: "Perikarderguss", text: "Echofreier Saum zwischen Epikard und Perikard (Pfeil)." },
+      { x: 55, y: 81, rx: 15, ry: 3, krank: true, name: "Fortsetzung des Ergusses", text: "Zirkumferente Ausdehnung." },
+      { x: 60, y: 50, rx: 17, ry: 10, name: "Herzhöhlen", text: "Echoarm." },
+      { x: 45, y: 25, rx: 14, ry: 7, name: "Leber und Bauchwand", text: "Subkostales Schallfenster." },
+    ],
+  },
+  "seashore-zeichen": {
+    art: "sono",
+    ort: "Lungensonographie, B-Bild oben, M-Mode unten.",
+    normal: "Dieses Bild zeigt den Normalbefund.",
+    kriterien: [
+      "Seashore-Zeichen: Lungengleiten vorhanden, Pneumothorax an dieser Stelle ausgeschlossen.",
+      "Barcode- oder Stratosphären-Zeichen: nur horizontale Linien, kein Gleiten.",
+      "Beweis des Pneumothorax: Lung Point.",
+      "Fehlendes Gleiten auch bei Pleurodese, Apnoe, einseitiger Intubation.",
+    ],
+    schluss: "Granuläres Muster unter der Pleuralinie: Lungengleiten, Normalbefund. Mehrere Interkostalräume ventral untersuchen, in Rückenlage sammelt sich Luft dort zuerst.",
+    marken: [
+      { x: 45, y: 62, rx: 40, ry: 4, name: "Thoraxwand im M-Mode", text: "Horizontale Linien, unbewegt („Meer“)." },
+      { x: 45, y: 84, rx: 40, ry: 9, name: "Lunge unterhalb der Pleuralinie", text: "Granuläres Muster durch Lungengleiten („Strand“)." },
+      { x: 50, y: 33, rx: 12, ry: 12, name: "B-Bild", text: "Interkostales Schallfenster." },
+    ],
+  },
+  "invagination": {
+    art: "sono", naeherung: ["normal-sono-unterbauch"],
+    hinweis: "Unterbauch eines 13-Jährigen, Linearschallkopf.",
+    ort: "Abdomensonographie, Linearschallkopf, Darm im Transversalschnitt, B-Bild.",
+    normal: "Darmwand bis 2 mm, fünfschichtig, komprimierbar.",
+    kriterien: [
+      "Target- oder Kokardenzeichen transversal, Pseudokidney-Zeichen longitudinal.",
+      "Durchmesser ileokolisch meist über 2,5 bis 3 cm, ileoileal kleiner und oft spontan reversibel.",
+      "Farbdoppler: Perfusion der Darmwand. Leitstruktur suchen, etwa Lymphknoten, Meckel-Divertikel.",
+      "Alter 3 Monate bis 3 Jahre.",
+    ],
+    schluss: "Kokarde mit zentralem Mesenterialfett: Invagination. Hydrostatische oder pneumatische Reposition, bei Peritonitis oder Perforation Operation.",
+    marken: [
+      { x: 48, y: 45, rx: 32, ry: 32, krank: true, name: "Kokarde", text: "Konzentrische Darmwandschichten, Schießscheibenzeichen." },
+      { x: 45, y: 45, rx: 17, ry: 16, krank: true, name: "Invaginat", text: "Echoreiches Mesenterialfett mit eingestülptem Darm." },
+      { x: 73, y: 32, rx: 4, ry: 7, krank: true, name: "Flüssigkeit zwischen den Wandschichten", text: "Echoarm. Größere Mengen erschweren die Reposition." },
+      { x: 45, y: 5, rx: 35, ry: 4, name: "Bauchwand", text: "Ventral." },
+    ],
+  },
+  "hodentorsion-sono": {
+    art: "sono", naeherung: ["normal-sono-hoden"],
+    hinweis: "B-Bild ohne Farbdoppler.",
+    ort: "Skrotalsonographie, Farbdoppler über dem Testis.",
+    normal: "Seitengleiches intratestikuläres Flusssignal.",
+    kriterien: [
+      "Fehlende oder verminderte zentrale Perfusion im Seitenvergleich.",
+      "Whirlpool-Zeichen: verdrehter Funiculus spermaticus.",
+      "TWIST-Score: Schwellung 2, harter Testis 2, fehlender Kremasterreflex 1, Übelkeit 1, Hochstand 1. Ab 5 bis 6 Punkten sofortige Exploration.",
+      "Inkomplette Torsion: Restfluss möglich, normaler Befund schließt nicht aus.",
+    ],
+    schluss: "Avaskulärer Testis im akuten Skrotum: Hodentorsion. Bei Epididymitis ist die Perfusion gesteigert. Exploration innerhalb von sechs Stunden, die Sonographie darf sie nicht verzögern.",
+    marken: [
+      { x: 49, y: 46, rx: 25, ry: 34, krank: true, name: "Fehlendes Flusssignal", text: "Keine intratestikuläre Perfusion im gesamten Farbfenster." },
+      { x: 50, y: 70, rx: 20, ry: 12, krank: true, name: "Testisparenchym", text: "Inhomogen." },
+      { x: 50, y: 95, rx: 30, ry: 4, name: "Skrotalwand", text: "Dorsal." },
+    ],
+  },
+  "epididymitis-sono": {
+    art: "sono", naeherung: ["normal-sono-hoden"],
+    hinweis: "B-Bild ohne Farbdoppler.",
+    ort: "Skrotalsonographie, Farbdoppler. Oben links, unten rechts zum Vergleich.",
+    normal: "Wenige Flusssignale im Nebenhoden, untere Bildhälfte.",
+    kriterien: [
+      "Vergrößerter, echoarmer Nebenhoden mit Hypervaskularisation.",
+      "Mitbeteiligung des Testis: Epididymoorchitis.",
+      "Erreger: unter 35 Jahren Chlamydien und Gonokokken, darüber Enterobakterien. Urin-PCR und Kultur.",
+      "Prehn-Zeichen unzuverlässig.",
+    ],
+    schluss: "Seitendifferente Hyperämie: Epididymitis. Fehlender Fluss wäre eine Torsion. Abszess bei echofreien, avaskulären Arealen.",
+    marken: [
+      { x: 85, y: 22, rx: 11, ry: 18, krank: true, name: "Hyperämie des linken Nebenhodens", text: "Massiv vermehrte Vaskularisation." },
+      { x: 48, y: 15, rx: 12, ry: 6, krank: true, name: "Verdickter Nebenhoden", text: "Echoarm, zwischen den Messkreuzen." },
+      { x: 60, y: 78, rx: 12, ry: 8, name: "Rechte Seite", text: "Regelrechtes Flusssignal, Vergleich im selben Bild." },
+      { x: 60, y: 34, rx: 14, ry: 9, name: "Testis links", text: "Perfusion erhalten." },
+    ],
+  },
+  "varikozele-sono": {
+    art: "sono", naeherung: ["normal-sono-hoden"],
+    hinweis: "B-Bild ohne Farbdoppler.",
+    ort: "Skrotalsonographie. (a) B-Bild, (b) Farbdoppler.",
+    normal: "Venen des Plexus pampiniformis bis 2 mm, kein Reflux.",
+    kriterien: [
+      "Venendurchmesser über 3 mm, Zunahme im Stehen und unter Valsalva.",
+      "Reflux über 2 Sekunden im Valsalva-Manöver.",
+      "Klinisch: Grad I nur bei Valsalva tastbar, II tastbar, III sichtbar.",
+      "Hodenvolumen im Seitenvergleich, Spermiogramm.",
+    ],
+    schluss: "Dilatierte Venen mit Reflux: Varikozele, meist links. Isoliert rechts, akut oder im Liegen nicht kollabierend: retroperitoneale Raumforderung ausschließen.",
+    marken: [
+      { x: 25, y: 52, rx: 11, ry: 16, krank: true, name: "Dilatierter Plexus pampiniformis", text: "Tubuläre, echoarme Strukturen neben dem Testis." },
+      { x: 70, y: 28, rx: 24, ry: 17, krank: true, name: "Venöser Reflux", text: "Kräftiges, alternierendes Farbsignal." },
+      { x: 12, y: 25, rx: 9, ry: 14, name: "Testis", text: "Homogen." },
+    ],
+  },
+  "haematozele": {
+    art: "sono", naeherung: ["normal-sono-hoden"],
+    hinweis: "B-Bild ohne Farbdoppler.",
+    ort: "Skrotalsonographie, Farbdoppler.",
+    normal: "Keine oder echofreie Flüssigkeit in der Tunica vaginalis.",
+    kriterien: [
+      "Kollektion in der Tunica vaginalis mit Binnenechos und Septen.",
+      "Avaskulär im Farbdoppler.",
+      "Anamnese: Trauma, Operation, Antikoagulation.",
+      "Kontur der Tunica albuginea prüfen: Unterbrechung bedeutet Hodenruptur.",
+    ],
+    schluss: "Septierte, avaskuläre Kollektion nach Trauma: Hämatozele. Mit Fieber und Wandhyperämie: Pyozele. Bei Hodenruptur Exploration innerhalb von 72 Stunden.",
+    marken: [
+      { x: 60, y: 52, rx: 28, ry: 34, krank: true, name: "Septierte Flüssigkeitskollektion", text: "Netzartige Fibrinsepten, ohne internes Flusssignal." },
+      { x: 20, y: 22, rx: 14, ry: 15, name: "Testis", text: "Homogen, an den Rand verlagert, Perfusion erhalten." },
+      { x: 48, y: 97, rx: 30, ry: 3, name: "Skrotalwand", text: "Hyperämisch." },
+    ],
+  },
+  "hodenmikrolithiasis": {
+    art: "sono", normalbild: ["normal-sono-hoden"],
+    ort: "Skrotalsonographie, Testis im Longitudinalschnitt, B-Bild.",
+    normal: "Homogenes Parenchym ohne Reflexe.",
+    kriterien: [
+      "Mindestens fünf Reflexe je Schnittebene, 1 bis 3 mm, ohne dorsalen Schallschatten.",
+      "Risikofaktoren: Hodenhochstand, Atrophie, Infertilität, Keimzelltumor in der eigenen oder Familienanamnese.",
+      "Ohne Risikofaktoren keine Kontrollen. Mit Risikofaktoren Biopsie erwägen, regelmäßige Selbstuntersuchung.",
+    ],
+    schluss: "Disseminierte Mikroreflexe: testikuläre Mikrolithiasis. Grobe Verkalkungen mit Schallschatten sprechen für einen ausgebrannten Tumor oder ein altes Trauma.",
+    marken: [
+      { x: 55, y: 50, rx: 28, ry: 25, krank: true, name: "Multiple punktförmige Reflexe", text: "1 bis 3 mm, echoreich, ohne Schallschatten, „starry sky“." },
+      { x: 50, y: 12, rx: 40, ry: 7, name: "Skrotalwand", text: "Ventral." },
+    ],
+  },
+  "nierenzyste": {
+    art: "sono", normalbild: ["normal-sono-niere"],
+    ort: "Nierensonographie, Longitudinalschnitt, B-Bild.",
+    normal: "Homogenes Parenchym ohne Raumforderung.",
+    kriterien: [
+      "Echofrei, glatt begrenzt, dünne Wand, dorsale Schallverstärkung.",
+      "Bosniak 2019: I einfach, II minimal kompliziert, IIF Verlaufskontrolle, III unklar, IV enhancende Knoten.",
+      "Bosniak I und II: keine Kontrolle nötig.",
+    ],
+    schluss: "Alle Kriterien einer einfachen Zyste sind erfüllt: Bosniak I. Septen, Verkalkung oder solide Anteile erfordern CT oder MRT mit Kontrastmittel. Multipel und bilateral: ADPKD.",
+    marken: [
+      { x: 53, y: 44, rx: 8, ry: 13, krank: true, name: "Kortikale Zyste", text: "Echofrei, rund, glatte dünne Wand." },
+      { x: 53, y: 72, rx: 9, ry: 12, krank: true, name: "Dorsale Schallverstärkung", text: "Beweist den flüssigen Inhalt." },
+      { x: 32, y: 50, rx: 10, ry: 7, name: "Nierenparenchym", text: "Regelrecht." },
+    ],
+  },
+  "angiomyolipom": {
+    art: "sono", normalbild: ["normal-sono-niere"],
+    ort: "Nierensonographie, Schrägschnitt nach Piktogramm, B-Bild.",
+    normal: "Rinde echoärmer als der Sinus renalis.",
+    kriterien: [
+      "Homogen echoreich, scharf begrenzt, teils Schallschatten ohne Verkalkung.",
+      "CT nativ: makroskopisches Fett unter −10 HE, beweisend.",
+      "Blutungsrisiko ab 4 cm oder intratumoralem Aneurysma ab 5 mm: Embolisation oder Resektion.",
+      "Multipel und bilateral: tuberöse Sklerose, Lymphangioleiomyomatose.",
+    ],
+    schluss: "Echoreicher Herd: Angiomyolipom wahrscheinlich, aber auch ein Drittel der kleinen Nierenzellkarzinome ist echoreich. Fettnachweis in CT oder MRT führen.",
+    marken: [
+      { x: 47, y: 39, rx: 5, ry: 8, krank: true, name: "Echoreiche Raumforderung", text: "Homogen, scharf begrenzt, so echoreich wie Sinusfett." },
+      { x: 60, y: 38, rx: 9, ry: 8, name: "Angrenzendes Nierenparenchym", text: "Echoarm." },
+      { x: 30, y: 38, rx: 9, ry: 12, name: "Leber", text: "Homogen." },
+    ],
+  },
+  "nierenzellkarzinom-sono": {
+    art: "sono", normalbild: ["normal-sono-niere"],
+    ort: "Nierensonographie, B-Bild, Messstrecke 3,61 cm.",
+    normal: "Glatte Nierenkontur.",
+    kriterien: [
+      "Solide Raumforderung, isoechogen, echoarm oder echoreich, Vaskularisation im Farbdoppler.",
+      "CT triphasisch: Enhancement über 15 bis 20 HE.",
+      "Tumorthrombus in V. renalis und V. cava inferior suchen.",
+      "T1a bis 4 cm: Nierenteilresektion.",
+    ],
+    schluss: "Solide Raumforderung der Niere: Nierenzellkarzinom bis zum Gegenbeweis. Bertin-Säule und Pseudotumor sind isoechogen mit normaler Gefäßarchitektur.",
+    marken: [
+      { x: 42, y: 41, rx: 11, ry: 11, krank: true, name: "Solide kortikale Raumforderung", text: "Annähernd isoechogen, wölbt die Kontur vor." },
+      { x: 65, y: 45, rx: 6, ry: 14, name: "Angrenzendes Gewebe", text: "Echoreich." },
+      { x: 50, y: 12, rx: 14, ry: 5, name: "Bauchwand", text: "Ventral." },
+    ],
+  },
+  "nierenstein-sono": {
+    art: "sono", normalbild: ["normal-sono-niere"],
+    ort: "Nierensonographie, Longitudinalschnitt, B-Bild.",
+    normal: "Sinus renalis echoreich ohne Schallschatten.",
+    kriterien: [
+      "Echoreicher Reflex mit dorsalem Schallschatten.",
+      "Twinkling-Artefakt im Farbdoppler, hilfreich ab etwa 3 mm.",
+      "Goldstandard bei Kolik: Low-Dose-CT nativ. Schwangere und Kinder: Sonographie.",
+      "Spontanabgang wahrscheinlich bis 5 mm.",
+    ],
+    schluss: "Reflex mit Schatten ohne Stauung: nicht obstruierende Nephrolithiasis. Gefäßverkalkungen liegen an der Mark-Rinden-Grenze entlang der Arterien.",
+    marken: [
+      { x: 46, y: 34, rx: 4, ry: 4, krank: true, name: "Konkrement", text: "Echoreicher Reflex zentral im Sinus renalis." },
+      { x: 46, y: 62, rx: 3, ry: 22, krank: true, name: "Dorsaler Schallschatten", text: "Schmal, echofrei." },
+      { x: 65, y: 45, rx: 12, ry: 9, name: "Nierenparenchym und Sinus", text: "Keine Dilatation des Hohlsystems." },
+    ],
+  },
+  "leberhaemangiom": {
+    art: "sono", normalbild: ["normal-sono-leber"],
+    ort: "Abdomensonographie, Leber, B-Bild.",
+    normal: "Homogenes Parenchym.",
+    kriterien: [
+      "Homogen echoreich, scharf begrenzt, unter 3 cm, kein Halo, geringe Schallverstärkung.",
+      "Kontrastmittelsonographie: peripher noduläres Enhancement mit zentripetalem Irisblendenphänomen, kein Washout.",
+      "Große Hämangiome: inhomogen durch Thrombose und Fibrose.",
+    ],
+    schluss: "Typisches Hämangiom ohne Halo. Bei Leberzirrhose oder Tumoranamnese reicht das B-Bild nicht, dann CEUS oder MRT.",
+    marken: [
+      { x: 46, y: 46, rx: 5, ry: 5, krank: true, name: "Echoreiche Läsion", text: "Rund, homogen, ohne Halo (Pfeil)." },
+      { x: 73, y: 53, rx: 12, ry: 6, name: "Lebervene", text: "Echofrei." },
+      { x: 50, y: 95, rx: 22, ry: 4, name: "Diaphragma", text: "Echoreich." },
+    ],
+  },
+  "nackentransparenz": {
+    art: "sono", normalbild: ["normal-sono-nacken"],
+    ort: "Fetale Sonographie, mediosagittal, 11+6 Schwangerschaftswochen.",
+    normal: "Nackentransparenz unter der 95. Perzentile, Os nasale vorhanden.",
+    kriterien: [
+      "Messung zwischen 11+0 und 13+6 Wochen, Scheitel-Steiß-Länge 45 bis 84 mm.",
+      "Auffällig über der 95. Perzentile, ab 3,5 mm über der 99. Perzentile.",
+      "Assoziation: Trisomie 21, 18, 13, Monosomie X, Herzfehler.",
+      "Beweis: Chorionzottenbiopsie oder Amniozentese mit Karyotyp und Microarray.",
+    ],
+    schluss: "Verdickter Nacken und fehlendes Os nasale: hohes Risiko für Trisomie 21, kein Beweis. Bei Nackentransparenz ab 3,5 mm fetale Echokardiographie auch bei normalem Karyotyp.",
+    marken: [
+      { x: 29, y: 71, rx: 7, ry: 6, krank: true, name: "Verdickte Nackentransparenz", text: "Breiter echofreier Saum zwischen Haut und Weichteilen (Messkreuze)." },
+      { x: 42, y: 32, rx: 9, ry: 9, krank: true, name: "Profil", text: "Os nasale nicht dargestellt." },
+      { x: 70, y: 50, rx: 14, ry: 18, name: "Fetaler Kopf", text: "Mediosagittal." },
+    ],
+  },
+  "endometriom": {
+    art: "sono", naeherung: ["normal-sono-uterus"],
+    hinweis: "Normaler Uterus. Eine freie Aufnahme eines normalen Ovars wurde nicht gefunden: normal sind bis 3 cm Länge und mehrere anechogene Follikel unter 10 mm.",
+    ort: "Transvaginale Sonographie, Ovar, B-Bild mit Messstrecken.",
+    normal: "Ovar mit Follikeln bis etwa 25 mm.",
+    kriterien: [
+      "Uni- bis paucilokuläre Zyste mit homogenen echoarmen Binnenechos.",
+      "Keine papillären, vaskularisierten Anteile, Color-Score niedrig.",
+      "MRT: T1w-hyperintens, T2w-Shading.",
+      "Tiefe Endometriose mitsuchen: Sacrouterinligamente, Rektum, Sliding-Zeichen.",
+    ],
+    schluss: "Milchglaszyste in der Prämenopause: Endometriom. Die hämorrhagische Zyste zeigt ein Netzmuster und bildet sich zurück. Vaskularisierte solide Anteile: Karzinomverdacht.",
+    marken: [
+      { x: 48, y: 45, rx: 32, ry: 26, krank: true, name: "Zystische Raumforderung", text: "Unilokulär, homogene feine Binnenechos, „ground glass“." },
+      { x: 25, y: 25, rx: 12, ry: 10, name: "Umgebendes Gewebe", text: "Echoreich." },
+      { x: 48, y: 96, rx: 12, ry: 5, name: "Schallkopf", text: "Transvaginal." },
+    ],
+  },
+  "haemorrhagische-ovarialzyste": {
+    art: "sono", naeherung: ["normal-sono-uterus"],
+    hinweis: "Normaler Uterus. Eine freie Aufnahme eines normalen Ovars wurde nicht gefunden: normal sind bis 3 cm Länge und mehrere anechogene Follikel unter 10 mm.",
+    ort: "Transvaginale Sonographie, Ovar, B-Bild, Durchmesser 50 mm.",
+    normal: "Ovar mit Follikeln bis etwa 25 mm.",
+    kriterien: [
+      "Feine, netzartige, avaskuläre Binnensepten oder retrahierter Thrombus mit konkavem Rand.",
+      "Dorsale Schallverstärkung, ringförmige Randvaskularisation.",
+      "Rückbildung innerhalb von sechs bis zwölf Wochen. Kontrolle ab 5 cm.",
+    ],
+    schluss: "Netzmuster ohne Durchblutung: eingeblutete Corpus-luteum-Zyste. hCG bestimmen. Bei Peritonismus und freier Flüssigkeit: Ruptur, bei Kolik mit Erbrechen: Torsion.",
+    marken: [
+      { x: 50, y: 45, rx: 38, ry: 30, krank: true, name: "Zystische Raumforderung", text: "Retikuläre Fibrinfäden, „fishnet pattern“." },
+      { x: 50, y: 8, rx: 30, ry: 5, name: "Zystenwand", text: "Dünn, glatt." },
+      { x: 50, y: 90, rx: 15, ry: 6, name: "Schallkopf", text: "Transvaginal." },
+    ],
+  },
+  "dermoid-ovar": {
+    art: "sono", naeherung: ["normal-sono-uterus"],
+    hinweis: "Normaler Uterus. Eine freie Aufnahme eines normalen Ovars wurde nicht gefunden: normal sind bis 3 cm Länge und mehrere anechogene Follikel unter 10 mm.",
+    ort: "Transvaginale Sonographie, Ovar, B-Bild, 23,9 x 30,7 mm.",
+    normal: "Ovar mit Follikeln bis etwa 25 mm.",
+    kriterien: [
+      "Echoreicher Knoten mit Schallschatten („tip of the iceberg“).",
+      "Echoreiche Linien und Punkte, Fett-Flüssigkeits-Spiegel.",
+      "Keine interne Vaskularisation.",
+      "MRT oder CT: Fettnachweis, Zahnanlagen.",
+    ],
+    schluss: "Haarlinien mit Rokitansky-Knoten: reifes Teratom. Hauptkomplikation Ovarialtorsion. Struma ovarii und NMDA-Rezeptor-Enzephalitis als seltene Folgen.",
+    marken: [
+      { x: 43, y: 40, rx: 28, ry: 28, krank: true, name: "Zystische Raumforderung", text: "Echoreiche Linien und Punkte, Haare im Talg („dermoid mesh“)." },
+      { x: 26, y: 40, rx: 6, ry: 10, krank: true, name: "Rokitansky-Knoten", text: "Echoreicher, wandständiger Knoten." },
+      { x: 50, y: 90, rx: 16, ry: 6, name: "Schallkopf", text: "Transvaginal." },
+    ],
+  },
+  "uterusmyom": {
+    art: "sono", naeherung: ["normal-sono-uterus"],
+    hinweis: "Uterus sagittal, transvaginal.",
+    ort: "Transabdominale Sonographie, Uterus, B-Bild mit Messmarken.",
+    normal: "Homogenes Myometrium, glatte Kontur.",
+    kriterien: [
+      "Gut begrenzte, runde, echoarme Raumforderung mit streifiger Schallauslöschung.",
+      "Zirkumferente Randvaskularisation im Farbdoppler.",
+      "FIGO: 0 bis 2 submukös, 3 bis 5 intramural, 6 bis 7 subserös.",
+      "Sarkomverdacht: rasches Wachstum postmenopausal, Nekrose, unregelmäßige zentrale Vaskularisation.",
+    ],
+    schluss: "Echoarme, konzentrisch strukturierte Raumforderung: Leiomyom. Die Adenomyose ist unscharf begrenzt mit zystischen Einschlüssen und fächerförmigen Schatten.",
+    marken: [
+      { x: 48, y: 45, rx: 30, ry: 28, krank: true, name: "Myometrane Raumforderung", text: "Rund, echoarm bis heterogen, gut begrenzt." },
+      { x: 45, y: 55, rx: 12, ry: 12, krank: true, name: "Wirbelige Binnenstruktur", text: "Streifige Schallschatten." },
+      { x: 50, y: 85, rx: 30, ry: 7, name: "Dorsales Gewebe", text: "Echoreich." },
+    ],
+  },
+  "mammakarzinom-sono": {
+    art: "sono", naeherung: ["normal-mamma"],
+    hinweis: "Histologie statt Sonographie. Eine Mammasonographie mit gesichertem Normalbefund wurde nicht gefunden.",
+    ort: "Mammasonographie, Linearschallkopf, B-Bild mit Messstrecke.",
+    normal: "Echoreicher Drüsenkörper, echoarme Fettläppchen, parallele Schichtung.",
+    kriterien: [
+      "BI-RADS-Kriterien: irreguläre Form, nicht parallele Orientierung, spikulierter oder unscharfer Rand, dorsaler Schallschatten.",
+      "BI-RADS 4 oder 5: Stanzbiopsie.",
+      "Triple-Diagnostik: Palpation, Mammographie, Sonographie. Axilla mituntersuchen.",
+      "Immunhistochemie: ER, PR, HER2, Ki-67.",
+    ],
+    schluss: "Irreguläre, echoarme Raumforderung mit Architekturstörung: malignitätsverdächtig. Das Fibroadenom ist oval, glatt und parallel zur Haut. Gesichert wird histologisch.",
+    marken: [
+      { x: 36, y: 42, rx: 22, ry: 20, krank: true, name: "Echoarme Raumforderung", text: "Unscharf, irregulär begrenzt." },
+      { x: 38, y: 26, rx: 8, ry: 8, krank: true, name: "Durchbrochene Architektur", text: "Unterbrechung der Cooper-Ligamente." },
+      { x: 60, y: 78, rx: 30, ry: 8, name: "Drüsenkörper und Pektoralisregion", text: "Horizontale Schichtung erhalten." },
+    ],
+  },
+  "pleomorphes-adenom": {
+    art: "sono", naeherung: ["parotis-histo"],
+    hinweis: "Histologie statt Sonographie. Sonographisch ist die normale Parotis homogen echoreich.",
+    ort: "Sonographie der Glandula parotidea, Transversalschnitt, B-Bild.",
+    normal: "Homogenes, echoreiches Drüsenparenchym.",
+    kriterien: [
+      "Echoarm, lobuliert, scharf begrenzt, dorsale Schallverstärkung, geringe Vaskularisation.",
+      "Malignitätszeichen: unscharfer Rand, Lymphknoten, Fazialisparese, Schmerz.",
+      "Feinnadelpunktion, MRT bei tiefer Lage.",
+      "Histologie: epitheliale und myoepitheliale Zellen in chondromyxoidem Stroma.",
+    ],
+    schluss: "Lobulierte Raumforderung mit Schallverstärkung: pleomorphes Adenom. Der Warthin-Tumor ist zystisch, oft bilateral und bei Rauchern. Wegen Rezidiv und Entartung Parotidektomie statt Enukleation.",
+    marken: [
+      { x: 58, y: 28, rx: 15, ry: 18, krank: true, name: "Raumforderung", text: "Echoarm, lobuliert, scharf begrenzt." },
+      { x: 60, y: 66, rx: 10, ry: 14, krank: true, name: "Dorsale Schallverstärkung", text: "Typisch trotz soliden Aufbaus." },
+      { x: 22, y: 30, rx: 14, ry: 10, name: "Glandula parotidea", text: "Homogen." },
+    ],
+  },
+  "medullaeres-sd-karzinom": {
+    art: "sono", naeherung: ["normal-schilddruesenszinti"],
+    hinweis: "Szintigraphie statt Sonographie, nur Feld A ist normal. Sonographisch ist die normale Schilddrüse homogen und echoreicher als die Halsmuskulatur.",
+    ort: "Schilddrüsensonographie, Linearschallkopf, B-Bild mit Messstrecken.",
+    normal: "Homogen echoreiches Parenchym.",
+    kriterien: [
+      "TIRADS-Kriterien: solide, echoarm, unscharfer Rand, höher als breit, echoreiche Foci.",
+      "Calcitonin basal erhöht. Zytologie: Amyloid, Immunhistochemie Calcitonin und CEA positiv, Thyreoglobulin negativ.",
+      "RET-Genetik bei jedem Patienten: MEN 2.",
+      "Vor Operation Phäochromozytom ausschließen.",
+    ],
+    schluss: "Solider Knoten mit Kalk: malignitätsverdächtig. Papilläres und medulläres Karzinom sind sonographisch nicht zu trennen, Calcitonin entscheidet.",
+    marken: [
+      { x: 41, y: 41, rx: 21, ry: 20, krank: true, name: "Solider Knoten", text: "Echoarm bis isoechogen, vermessen." },
+      { x: 58, y: 30, rx: 5, ry: 4, krank: true, name: "Mikrokalzifikation", text: "Punktförmiger Reflex (Pfeil)." },
+      { x: 61, y: 52, rx: 4, ry: 4, krank: true, name: "Mikrokalzifikation", text: "Weiterer Reflex am Knotenrand (Pfeil)." },
+      { x: 45, y: 70, rx: 25, ry: 5, name: "Prävertebrale Muskulatur und Faszie", text: "Echoreich begrenzt." },
+    ],
+  },
+  "hueftsono": {
+    art: "sono", normalbild: ["normal-sono-huefte"],
+    ort: "Hüftsonographie des Säuglings nach Graf, koronarer Schnitt, um 90 Grad gedreht dargestellt.",
+    normal: "Alpha-Winkel ab 60 Grad, Typ I.",
+    kriterien: [
+      "Standardebene: Unterrand des Os ilium, gerades Os ilium, Labrum acetabulare.",
+      "Typ I: Alpha ab 60 Grad. Typ II: 43 bis 59 Grad. Typ D: dezentriert, Alpha 43 bis 49 Grad, Beta über 77 Grad. Typ III und IV: Alpha unter 43 Grad, luxiert.",
+      "Screening in Deutschland: bei Risikofaktoren zur U2, sonst alle zur U3.",
+    ],
+    schluss: "Erst die anatomische Identifizierung, dann die Winkel. Fehlt eine der drei Landmarken, ist das Bild nicht auswertbar. Ab Typ IIc Therapie mit Abspreizung.",
+    marken: [
+      { x: 22, y: 49, rx: 20, ry: 4, name: "Os ilium", text: "Gerade, echoreiche Linie parallel zum Schallkopf." },
+      { x: 45, y: 48, rx: 4, ry: 5, name: "Knöcherner Erker", text: "Übergang von konkav zu konvex." },
+      { x: 60, y: 47, rx: 13, ry: 16, name: "Femurkopf", text: "Hyaliner Knorpel, echoarm." },
+      { x: 52, y: 36, rx: 7, ry: 8, name: "Knorpeliges Pfannendach und Labrum", text: "Überdacht den Femurkopf." },
+      { x: 53, y: 66, rx: 8, ry: 8, name: "Knöchernes Pfannendach bis Os-ilium-Unterrand", text: "Untere Begrenzung der Pfanne." },
+    ],
+  },
+  "anaplastisch-sono": {
+    art: "sono", naeherung: ["normal-schilddruesenszinti"],
+    hinweis: "Szintigraphie statt Sonographie, nur Feld A ist normal. Sonographisch ist die normale Schilddrüse homogen und echoreicher als die Halsmuskulatur.",
+    ort: "Halssonographie, Transversalschnitt, B-Bild mit Messmarken.",
+    normal: "Homogen echoreiche Schilddrüse, A. carotis communis lateral.",
+    kriterien: [
+      "Große, echoarme, unscharf begrenzte Raumforderung, extrathyreoidales Wachstum.",
+      "Infiltration von Trachea, Ösophagus, N. laryngeus recurrens, Gefäßen.",
+      "Stanzbiopsie, sofort BRAF V600E bestimmen.",
+      "Immer TNM-Stadium IV.",
+    ],
+    schluss: "Rasch wachsende, infiltrierende Masse im höheren Alter: anaplastisches Karzinom. Das Lymphom wächst ebenso schnell, spricht aber auf Chemotherapie an, deshalb Stanze statt Feinnadel.",
+    marken: [
+      { x: 44, y: 42, rx: 24, ry: 24, krank: true, name: "Raumforderung der Schilddrüse", text: "Groß, echoarm, inhomogen, lobuliert." },
+      { x: 63, y: 32, rx: 12, ry: 10, krank: true, name: "Zweiter Tumorknoten", text: "Echoarm, konfluierend." },
+      { x: 46, y: 75, rx: 7, ry: 7, name: "A. carotis communis", text: "Echofrei, von der Raumforderung nach dorsal verlagert." },
+    ],
+  },
+  "vorhofflimmern": {
+    art: "ekg", normalbild: ["normal-ekg"],
+    ort: "12-Kanal-EKG mit Rhythmusstreifen II.",
+    normal: "Sinusrhythmus mit P-Welle vor jedem QRS und regelmäßigen RR-Abständen.",
+    kriterien: [
+      "Absolute Arrhythmie der RR-Intervalle.",
+      "Keine abgrenzbaren P-Wellen, Flimmerwellen über 300/min, am besten in V1.",
+      "Dokumentation im 12-Kanal-EKG oder mindestens 30 Sekunden im Rhythmusstreifen.",
+      "CHA2DS2-VA-Score: Antikoagulation ab 2 empfohlen, ab 1 erwägen.",
+    ],
+    schluss: "Absolute Arrhythmie ohne P-Wellen: Vorhofflimmern. Bei der multifokalen atrialen Tachykardie sind mindestens drei P-Formen vorhanden, beim Vorhofflattern regelmäßige Flatterwellen.",
+    marken: [
+      { x: 27, y: 88, rx: 22, ry: 8, krank: true, name: "Absolute Arrhythmie", text: "RR-Abstände ohne Muster." },
+      { x: 54, y: 91, rx: 5, ry: 4, krank: true, name: "Flimmerwellen statt P-Wellen", text: "Niederamplitudige, unregelmäßige Grundlinie." },
+      { x: 87, y: 87, rx: 2.5, ry: 9, name: "QRS-Komplex", text: "Schmal, supraventrikuläre Überleitung." },
+    ],
+  },
+  "wpw": {
+    art: "ekg", normalbild: ["normal-ekg"],
+    ort: "12-Kanal-EKG mit Rhythmusstreifen II.",
+    normal: "PQ 120 bis 200 ms, steiler QRS-Beginn.",
+    kriterien: [
+      "PQ-Zeit unter 120 ms, Deltawelle, QRS über 110 ms, sekundäre Repolarisationsstörung.",
+      "WPW-Syndrom: Präexzitation plus Tachykardie.",
+      "Lokalisation der Bahn über die Polarität der Deltawelle.",
+      "Risiko: kürzestes präexzitiertes RR-Intervall bei Vorhofflimmern bis 250 ms.",
+    ],
+    schluss: "Kurze PQ-Zeit mit Deltawelle: Präexzitation. Bei Vorhofflimmern mit Präexzitation sind AV-Knoten-blockierende Medikamente kontraindiziert, Kardioversion bei Instabilität. Kurativ: Ablation.",
+    marken: [
+      { x: 71.5, y: 17, rx: 2.5, ry: 9, krank: true, name: "Deltawelle in V4", text: "Träger Anstieg am Beginn des QRS." },
+      { x: 21.5, y: 17, rx: 2.5, ry: 7, krank: true, name: "Kurze PQ-Zeit und Deltawelle in I", text: "Präexzitation über akzessorische Bahn." },
+      { x: 14, y: 66, rx: 3, ry: 9, krank: true, name: "Negativer Komplex in III", text: "Pseudo-Q, kein alter Infarkt." },
+      { x: 50, y: 83, rx: 30, ry: 5, name: "Rhythmusstreifen II", text: "Regelmäßiger Sinusrhythmus." },
+    ],
+  },
+  "av-block-3": {
+    art: "ekg", normalbild: ["normal-ekg-streifen"],
+    ort: "Zwei Ableitungen, Rhythmusstreifen mit Markierungen der Quelle.",
+    normal: "Jeder P-Welle folgt nach konstanter PQ-Zeit ein QRS.",
+    kriterien: [
+      "Komplette AV-Dissoziation: PP und RR jeweils regelmäßig, ohne Beziehung zueinander.",
+      "Vorhoffrequenz höher als Kammerfrequenz.",
+      "Ersatzrhythmus: junktional schmal, 40 bis 60/min. Ventrikulär breit, 20 bis 40/min, instabil.",
+    ],
+    schluss: "Unabhängige P-Wellen und QRS-Komplexe: AV-Block III. Grades. Breiter Ersatzrhythmus: infrahisäre Blockierung, Schrittmacher. Reversible Ursachen prüfen: Ischämie, Borreliose, Medikamente, Hyperkaliämie.",
+    marken: [
+      { x: 39, y: 57, rx: 4, ry: 18, krank: true, name: "P-Welle ohne Überleitung", text: "Doppelpfeil, regelmäßiges PP-Intervall." },
+      { x: 55, y: 57, rx: 4, ry: 18, krank: true, name: "P-Welle ohne Überleitung", text: "PQ-Zeit wechselt ständig." },
+      { x: 51, y: 52, rx: 3, ry: 20, krank: true, name: "Ersatzrhythmus", text: "Breiter QRS-Komplex, bradykard und regelmäßig." },
+    ],
+  },
+  "torsade": {
+    art: "ekg", normalbild: ["normal-ekg"],
+    ort: "12-Kanal-EKG mit Rhythmusstreifen II.",
+    normal: "QTc bis 450 ms (Mann) oder 460 ms (Frau).",
+    kriterien: [
+      "Polymorphe ventrikuläre Tachykardie bei verlängerter QT-Zeit.",
+      "Pausenabhängige Initiierung.",
+      "Auslöser: QT-verlängernde Medikamente, Hypokaliämie, Hypomagnesiämie, Bradykardie, kongenitales Long-QT.",
+    ],
+    schluss: "Spindelförmig drehende Achse nach langer Pause: Torsade de pointes. Magnesiumsulfat 2 g i.v., Kalium hochnormal, Overdrive-Stimulation. Kein Amiodaron. Pulslos: Defibrillation.",
+    marken: [
+      { x: 62, y: 91, rx: 27, ry: 6, krank: true, name: "Polymorphe Breitkomplextachykardie", text: "Achse rotiert um die isoelektrische Linie." },
+      { x: 52, y: 38, rx: 8, ry: 14, krank: true, name: "Spindelförmige Amplitude", text: "Zu- und Abnahme der QRS-Amplitude." },
+      { x: 29, y: 89, rx: 5, ry: 6, krank: true, name: "Initiierung", text: "Pause und früh einfallende Extrasystole (Short-Long-Short)." },
+      { x: 10, y: 89, rx: 9, ry: 5, name: "Grundrhythmus", text: "Mit Extrasystolen und deutlicher Repolarisationsstörung." },
+    ],
+  },
+  "vorderwandinfarkt": {
+    art: "ekg", normalbild: ["normal-ekg"],
+    ort: "12-Kanal-EKG mit Rhythmusstreifen II.",
+    normal: "ST-Strecke isoelektrisch, in V2 und V3 geringe Hebung physiologisch.",
+    kriterien: [
+      "STEMI: neue ST-Hebung am J-Punkt in zwei benachbarten Ableitungen ab 0,1 mV.",
+      "V2 und V3: ab 0,25 mV Männer unter 40 Jahren, 0,2 mV Männer ab 40, 0,15 mV Frauen.",
+      "Lokalisation: V1 bis V4 anteroseptal, I, aVL, V5, V6 lateral.",
+      "Troponin nicht abwarten.",
+    ],
+    schluss: "Hebungen V2 bis V5 mit I und aVL und reziproken Senkungen inferior: proximaler RIVA-Verschluss. PCI innerhalb von 120 Minuten ab EKG-Diagnose.",
+    marken: [
+      { x: 86, y: 17, rx: 11, ry: 8, krank: true, name: "ST-Hebung V4", text: "Monophasische Deformierung." },
+      { x: 61, y: 42, rx: 11, ry: 8, krank: true, name: "ST-Hebung V2", text: "Aus dem S aufsteigend, konvex." },
+      { x: 61, y: 71, rx: 11, ry: 8, krank: true, name: "ST-Hebung V3", text: "Anteroseptal." },
+      { x: 12, y: 70, rx: 10, ry: 7, krank: true, name: "ST-Senkung III", text: "Reziprok." },
+    ],
+  },
+  "brugada": {
+    art: "ekg", normalbild: ["normal-ekg"],
+    ort: "Ausschnitte V1 bis V3 für die drei Brugada-Muster.",
+    normal: "V1 und V2 mit rS-Komplex, isoelektrischer ST-Strecke.",
+    kriterien: [
+      "Typ-1-Muster in mindestens einer Ableitung V1 oder V2, spontan oder unter Ajmalin.",
+      "Ableitung im zweiten bis vierten Interkostalraum.",
+      "Typ 2 und 3: nicht diagnostisch, Provokationstest erwägen.",
+      "Genetik: SCN5A in etwa 20 %.",
+    ],
+    schluss: "Nur Typ 1 ist beweisend. ICD nach überlebtem Kreislaufstillstand oder arrhythmogener Synkope. Fieber sofort senken, auslösende Medikamente meiden.",
+    marken: [
+      { x: 20, y: 20, rx: 9, ry: 6, krank: true, name: "Typ 1 in V1", text: "Gewölbte („coved“) ST-Hebung mit deszendierendem Verlauf." },
+      { x: 20, y: 50, rx: 9, ry: 7, krank: true, name: "Typ 1 in V2", text: "ST-Hebung ab 0,2 mV, danach negative T-Welle." },
+      { x: 54, y: 78, rx: 9, ry: 9, krank: true, name: "Typ 2 in V3", text: "Sattelförmige ST-Hebung." },
+      { x: 87, y: 77, rx: 9, ry: 10, krank: true, name: "Typ 3 in V3", text: "Geringe Hebung unter 0,1 mV." },
+    ],
+  },
+  "vorhofflattern": {
+    art: "ekg", normalbild: ["normal-ekg"],
+    ort: "12-Kanal-EKG mit zusätzlichen Ableitungen und Rhythmusstreifen V1.",
+    normal: "P-Welle, isoelektrische Linie, QRS im festen Verhältnis.",
+    kriterien: [
+      "Regelmäßige Vorhoffrequenz von 240 bis 340/min.",
+      "Typisch, isthmusabhängig: Sägezahn in II, III, aVF, positiv in V1.",
+      "Überleitung meist 2:1, Kammerfrequenz dann etwa 150/min.",
+      "Demaskierung: Vagusmanöver oder Adenosin.",
+    ],
+    schluss: "Uniforme, schnelle Vorhofwellen: Vorhofflattern. Antikoagulation wie bei Vorhofflimmern, Therapie der Wahl ist die Ablation des kavotrikuspidalen Isthmus.",
+    marken: [
+      { x: 32, y: 90, rx: 26, ry: 3, krank: true, name: "Flatterwellen im Rhythmusstreifen V1", text: "Regelmäßige Vorhofaktionen, keine isoelektrische Linie." },
+      { x: 60, y: 15, rx: 9, ry: 4, krank: true, name: "Flatterwellen in V1", text: "Uniforme, positive Wellen." },
+      { x: 49, y: 94, rx: 2, ry: 5, name: "QRS-Komplex", text: "Schmal, wechselnde Überleitung." },
+    ],
+  },
+  "kammertachykardie": {
+    art: "ekg", normalbild: ["normal-ekg"],
+    ort: "12-Kanal-EKG mit Rhythmusstreifen II.",
+    normal: "Schmale QRS-Komplexe unter 120 ms.",
+    kriterien: [
+      "QRS über 120 ms, Frequenz über 100/min, mindestens drei Schläge. Anhaltend ab 30 Sekunden.",
+      "Für VT: AV-Dissoziation, Capture Beats, Fusionsschläge, Konkordanz V1 bis V6, QRS über 160 ms.",
+      "Brugada-Algorithmus oder Vereckei-Algorithmus.",
+      "Im Zweifel als VT behandeln.",
+    ],
+    schluss: "Regelmäßige Breitkomplextachykardie mit Konkordanz: monomorphe Kammertachykardie. Instabil: synchronisierte Kardioversion. Stabil: Amiodaron oder Ajmalin. Kein Verapamil.",
+    marken: [
+      { x: 62, y: 14, rx: 11, ry: 10, krank: true, name: "Breite QRS-Komplexe in V1", text: "Monomorph, positiv." },
+      { x: 62, y: 36, rx: 11, ry: 14, krank: true, name: "V2", text: "Hohe, breite Komplexe, positive Konkordanz der Brustwandableitungen." },
+      { x: 55, y: 92, rx: 42, ry: 6, krank: true, name: "Rhythmusstreifen II", text: "Regelmäßige Tachykardie, keine P-Wellen zuzuordnen." },
+    ],
+  },
+  "kammerflimmern": {
+    art: "ekg", normalbild: ["normal-ekg"],
+    ort: "12-Kanal-EKG mit Rhythmusstreifen V1, II und V6.",
+    normal: "Abgrenzbare P-QRS-T-Komplexe.",
+    kriterien: [
+      "Unkoordinierte Undulationen von 300 bis 500/min ohne QRS.",
+      "Pulslosigkeit.",
+      "Artefakt ausschließen: Patient ansprechen, Puls prüfen.",
+    ],
+    schluss: "Chaotischer Rhythmus ohne QRS: Kammerflimmern, defibrillierbar. Reanimation 30:2, Defibrillation alle zwei Minuten, nach dem dritten Schock Adrenalin 1 mg und Amiodaron 300 mg.",
+    marken: [
+      { x: 50, y: 62, rx: 46, ry: 7, krank: true, name: "Chaotische Kammeraktivität in V1", text: "Keine QRS-Komplexe abgrenzbar." },
+      { x: 56, y: 44, rx: 6, ry: 6, krank: true, name: "V3", text: "Wechselnde Amplitude und Frequenz." },
+      { x: 50, y: 95, rx: 46, ry: 5, krank: true, name: "Rhythmusstreifen V6", text: "Keine isoelektrische Linie, keine P-Wellen." },
+    ],
+  },
+  "linksschenkelblock": {
+    art: "ekg", normalbild: ["normal-ekg"],
+    ort: "12-Kanal-EKG mit Rhythmusstreifen V1.",
+    normal: "QRS unter 120 ms, kleines r und S in V1, R in V6.",
+    kriterien: [
+      "QRS ab 120 ms.",
+      "Breites, gekerbtes R in I, aVL, V5, V6, dort kein Q.",
+      "rS oder QS in V1, Umschlagpunkt über 60 ms in V5, V6.",
+      "Infarkt bei LSB: Sgarbossa-Kriterien, konkordante Hebung ab 1 mm oder diskordante Hebung über 25 % der S-Tiefe.",
+    ],
+    schluss: "Breiter QRS mit tiefem S in V1: kompletter Linksschenkelblock. ST-Strecken sind diskordant und nicht als Ischämie zu werten. Echokardiographie, bei LVEF bis 35 % kardiale Resynchronisation.",
+    marken: [
+      { x: 60, y: 25, rx: 3, ry: 14, krank: true, name: "Tiefes, breites S in V1", text: "rS- oder QS-Komplex." },
+      { x: 60, y: 50, rx: 3, ry: 13, krank: true, name: "Tiefes S in V2", text: "Verspätete linksventrikuläre Erregung." },
+      { x: 62, y: 14, rx: 3, ry: 4, krank: true, name: "Diskordante ST-Hebung in V1", text: "Sekundär, gegensinnig zum QRS." },
+      { x: 80, y: 62, rx: 4, ry: 6, name: "Ableitung V6", text: "Ohne Q-Zacke, positiv." },
+    ],
+  },
+  "rechtsschenkelblock": {
+    art: "ekg", normalbild: ["normal-ekg"],
+    ort: "EKG in zwei Spalten, links Extremitätenableitungen, rechts V1 bis V6.",
+    normal: "rS-Komplex in V1, schmales QRS.",
+    kriterien: [
+      "QRS ab 120 ms.",
+      "rsr', rsR' oder rSR' in V1 oder V2, breites S in I und V6.",
+      "Umschlagpunkt über 50 ms in V1.",
+      "Bifaszikulär mit linksanteriorem Hemiblock. Mit PQ-Verlängerung hohes Risiko für AV-Block III.",
+    ],
+    schluss: "rSR' in V1 mit breitem S in I und V6: kompletter Rechtsschenkelblock, hier mit AV-Block I. Grades und Linkstyp. Bei Synkope elektrophysiologische Untersuchung oder Schrittmacher.",
+    marken: [
+      { x: 58, y: 9, rx: 3, ry: 6, krank: true, name: "rSR-Konfiguration in V1", text: "Verspätete rechtsventrikuläre Erregung." },
+      { x: 65, y: 86, rx: 3, ry: 7, krank: true, name: "Breites S in V6", text: "Plump." },
+      { x: 13, y: 11, rx: 3, ry: 6, krank: true, name: "Breites S in I", text: "Entspricht V6." },
+      { x: 13, y: 44, rx: 3, ry: 8, krank: true, name: "Überwiegend negatives III", text: "Überdrehter Linkstyp: linksanteriorer Hemiblock." },
+    ],
+  },
+  "av-block-1": {
+    art: "ekg", normalbild: ["normal-ekg-streifen"],
+    ort: "Ableitungen V2 und V3, Ausschnitt mit Messstrecke der Quelle.",
+    normal: "PQ-Zeit 120 bis 200 ms.",
+    kriterien: [
+      "PQ-Zeit konstant über 200 ms, 1:1-Überleitung.",
+      "Messung vom P-Beginn bis QRS-Beginn, längste Extremitätenableitung.",
+      "Ab 300 ms möglicherweise symptomatisch durch AV-Desynchronisation.",
+    ],
+    schluss: "Konstante PQ-Verlängerung ohne Ausfall: AV-Block I. Grades. Meist harmlos. Ursachen: Vagotonus, Betablocker, Verapamil, Digitalis, Myokarditis, bei Endokarditis perivalvulärer Abszess.",
+    marken: [
+      { x: 40, y: 76, rx: 9, ry: 3, krank: true, name: "PQ-Zeit 0,38 s", text: "Konstant verlängert (rote Linie)." },
+      { x: 34, y: 69, rx: 4, ry: 4, krank: true, name: "P-Welle", text: "Jede wird übergeleitet (Pfeil)." },
+      { x: 50, y: 76, rx: 3, ry: 19, name: "QRS-Komplex", text: "Folgt auf jede P-Welle." },
+      { x: 58, y: 69, rx: 4, ry: 4, name: "T-Welle", text: "Vor der nächsten P-Welle." },
+    ],
+  },
+  "wenckebach": {
+    art: "ekg", normalbild: ["normal-ekg"],
+    ort: "12-Kanal-EKG mit drei Rhythmusstreifen und Leiterdiagramm.",
+    normal: "Konstante PQ-Zeit ohne Ausfall.",
+    kriterien: [
+      "Progrediente PQ-Verlängerung bis zum Ausfall eines QRS.",
+      "RR-Abstände verkürzen sich innerhalb der Periode, Pause kürzer als zwei PP-Intervalle.",
+      "Lokalisation meist im AV-Knoten, QRS schmal.",
+    ],
+    schluss: "Zunehmende PQ-Zeit und Ausfall: AV-Block II. Grades Typ Mobitz I. Nachts und bei Sportlern physiologisch, Schrittmacher nur bei Symptomen.",
+    marken: [
+      { x: 31, y: 64, rx: 14, ry: 4, krank: true, name: "Zunehmende PQ-Zeit", text: "Von 250 auf 400 ms innerhalb einer Periode (Zahlen der Quelle)." },
+      { x: 50, y: 64, rx: 6, ry: 4, krank: true, name: "Ausgefallener QRS-Komplex", text: "P-Welle ohne Überleitung, danach Pause." },
+      { x: 49, y: 89, rx: 4, ry: 5, krank: true, name: "Leiterdiagramm: Blockierung", text: "Die Linie endet im AV-Knoten, 5:4-Überleitung." },
+      { x: 58, y: 64, rx: 3, ry: 4, name: "Erster Schlag der neuen Periode", text: "Kürzeste PQ-Zeit." },
+    ],
+  },
+  "mobitz-2": {
+    art: "ekg", normalbild: ["normal-ekg"],
+    ort: "12-Kanal-EKG mit drei Rhythmusstreifen und Leiterdiagramm.",
+    normal: "Konstante PQ-Zeit ohne Ausfall.",
+    kriterien: [
+      "Intermittierender Ausfall bei konstanter PQ-Zeit.",
+      "Meist infrahisär, QRS oft breit.",
+      "Eine reine 2:1-Überleitung lässt Typ I und II nicht unterscheiden.",
+      "Hohes Risiko für AV-Block III. Grades.",
+    ],
+    schluss: "Plötzlicher Ausfall bei konstanter PQ-Zeit und breitem QRS: Mobitz II. Schrittmacherindikation auch ohne Symptome. Atropin wirkt infrahisär nicht und kann den Block verstärken.",
+    marken: [
+      { x: 30, y: 65, rx: 4, ry: 4, krank: true, name: "P-Welle ohne QRS", text: "Ausfall ohne vorherige PQ-Verlängerung." },
+      { x: 30, y: 89, rx: 4, ry: 5, krank: true, name: "Leiterdiagramm: Blockierung", text: "Unterhalb des AV-Knotens, 3:2 und 2:1." },
+      { x: 25, y: 48, rx: 3, ry: 6, krank: true, name: "Breiter QRS in V1", text: "Rechtsschenkelblock, spricht für infrahisären Sitz." },
+      { x: 42, y: 64, rx: 3, ry: 6, name: "Übergeleiteter Schlag", text: "PQ-Zeit konstant." },
+    ],
+  },
+  "hyperkaliaemie-ekg": {
+    art: "ekg", normalbild: ["normal-ekg"],
+    ort: "12-Kanal-EKG mit Rhythmusstreifen II.",
+    normal: "T-Welle asymmetrisch, unter zwei Drittel der R-Zacke.",
+    kriterien: [
+      "Ab etwa 5,5 mmol/l: zeltförmige T-Wellen.",
+      "Ab etwa 6,5: PQ-Verlängerung, P-Abflachung. Ab etwa 7: QRS-Verbreiterung, Sinuswelle, Kammerflimmern.",
+      "EKG und Kaliumwert korrelieren schlecht, normales EKG schließt nicht aus.",
+      "Pseudohyperkaliämie durch Hämolyse ausschließen.",
+    ],
+    schluss: "Spitze, schmalbasige T-Wellen: Hyperkaliämie. Hyperakute T-Wellen des Infarkts sind breitbasig und auf ein Stromgebiet begrenzt. Therapie: Calciumgluconat, Insulin mit Glukose, Salbutamol, Elimination.",
+    marken: [
+      { x: 57, y: 60, rx: 3, ry: 9, krank: true, name: "T-Welle in V3", text: "Hoch, spitz, schmalbasig, symmetrisch." },
+      { x: 81, y: 13, rx: 3, ry: 9, krank: true, name: "T-Welle in V4", text: "Zeltförmig." },
+      { x: 57, y: 36, rx: 3, ry: 6, krank: true, name: "T-Welle in V2", text: "Gleiche Morphologie." },
+      { x: 40, y: 92, rx: 5, ry: 6, name: "Rhythmusstreifen II", text: "P-Wellen noch vorhanden, QRS schmal." },
+    ],
+  },
+  "hypokaliaemie-ekg": {
+    art: "ekg", normalbild: ["normal-ekg"],
+    ort: "12-Kanal-EKG mit Rhythmusstreifen II.",
+    normal: "U-Welle klein, unter 25 % der T-Welle.",
+    kriterien: [
+      "T-Abflachung, ST-Senkung, U-Welle über 0,1 mV oder größer als T.",
+      "Scheinbar verlängerte QT-Zeit durch QU-Messung.",
+      "Arrhythmien: Extrasystolen, Torsade de pointes, verstärkte Digitaliswirkung.",
+      "Magnesium mitbestimmen und mitsubstituieren.",
+    ],
+    schluss: "TU-Verschmelzung mit ST-Senkung: Hypokaliämie. Ursachen: Diuretika, Diarrhö, Erbrechen, Hyperaldosteronismus. Peripher höchstens 10 mmol/h, zentral 20 mmol/h unter Monitor.",
+    marken: [
+      { x: 62, y: 40, rx: 9, ry: 8, krank: true, name: "TU-Verschmelzung in V2", text: "Breite, positive Welle nach dem QRS." },
+      { x: 61, y: 66, rx: 9, ry: 6, krank: true, name: "ST-Senkung und TU-Welle in V3", text: "Muldenförmig." },
+      { x: 86, y: 12, rx: 6, ry: 7, krank: true, name: "Prominente U-Welle in V4", text: "Größer als die T-Welle." },
+      { x: 35, y: 92, rx: 15, ry: 5, name: "Rhythmusstreifen II", text: "Regelmäßiger Rhythmus." },
+    ],
+  },
+  "perikarditis-ekg": {
+    art: "ekg", normalbild: ["normal-ekg"],
+    ort: "12-Kanal-EKG mit Rhythmusstreifen II.",
+    normal: "ST- und PQ-Strecke isoelektrisch.",
+    kriterien: [
+      "Zwei von vier Kriterien: typischer Thoraxschmerz, Perikardreiben, EKG-Veränderungen, neuer Perikarderguss.",
+      "EKG-Stadien: I ST-Hebung und PQ-Senkung, II Normalisierung, III T-Negativierung, IV Normalisierung.",
+      "ST/T-Quotient in V6 über 0,25 spricht gegen frühe Repolarisation.",
+      "Troponin erhöht: Perimyokarditis.",
+    ],
+    schluss: "Diffuse konkave Hebungen ohne reziproke Senkung außer aVR: akute Perikarditis. Beim STEMI sind die Hebungen konvex, territorial und mit Spiegelbild. Therapie: NSAR und Colchicin für drei Monate.",
+    marken: [
+      { x: 62, y: 40, rx: 11, ry: 7, krank: true, name: "ST-Hebung V2", text: "Konkav, aus dem S aufsteigend." },
+      { x: 12, y: 40, rx: 9, ry: 5, krank: true, name: "ST-Hebung II", text: "Außerhalb eines einzelnen Koronarterritoriums." },
+      { x: 88, y: 40, rx: 9, ry: 7, krank: true, name: "ST-Hebung V5", text: "Diffuse Verteilung." },
+      { x: 36, y: 14, rx: 9, ry: 6, krank: true, name: "aVR", text: "Reziproke ST-Senkung, PQ-Hebung möglich." },
+    ],
+  },
+  "hinterwandinfarkt": {
+    art: "ekg", normalbild: ["normal-ekg"],
+    ort: "12-Kanal-EKG mit Rhythmusstreifen II.",
+    normal: "ST-Strecke in II, III und aVF isoelektrisch.",
+    kriterien: [
+      "ST-Hebung ab 0,1 mV in mindestens zwei der Ableitungen II, III, aVF.",
+      "Hebung III über II und Senkung in aVL: RCA. Hebung II ab III: RCX.",
+      "V4R ab 0,05 mV: Rechtsherzinfarkt.",
+      "V7 bis V9 bei Senkung in V1 bis V3: posteriorer Infarkt.",
+    ],
+    schluss: "Inferiore Hebungen mit reziprokem aVL: STEMI der Hinterwand durch RCA-Verschluss. Rechtsherzbeteiligung prüfen, dann Volumen statt Nitraten. AV-Blockierungen häufig.",
+    marken: [
+      { x: 12, y: 57, rx: 9, ry: 6, krank: true, name: "ST-Hebung III", text: "Ausgeprägter als in II: RCA." },
+      { x: 36, y: 57, rx: 10, ry: 6, krank: true, name: "ST-Hebung aVF", text: "Inferiores Territorium." },
+      { x: 12, y: 34, rx: 9, ry: 6, krank: true, name: "ST-Hebung II", text: "Inferiores Territorium." },
+      { x: 36, y: 35, rx: 10, ry: 6, krank: true, name: "ST-Senkung aVL", text: "Reziprok, frühes Zeichen." },
+    ],
+  },
+  "long-qt": {
+    art: "ekg", normalbild: ["normal-ekg"],
+    ort: "EKG, links Extremitätenableitungen, rechts V1 bis V6, darunter Rhythmusstreifen.",
+    normal: "QTc bis 450 ms (Mann) oder 460 ms (Frau).",
+    kriterien: [
+      "QTc nach Bazett oder Fridericia, Messung in II oder V5, Tangentenmethode.",
+      "Ab 480 ms wahrscheinlich, ab 500 ms hohes Risiko.",
+      "Schwartz-Score ab 3,5 Punkten: kongenitales Long-QT-Syndrom.",
+      "LQT1 breite T-Welle, Auslöser Schwimmen. LQT2 gekerbte T-Welle, Auslöser Geräusch. LQT3 späte T-Welle, Auslöser Schlaf.",
+    ],
+    schluss: "Verlängerte Repolarisation: Long-QT, laut Quelle erworben. Auslösende Medikamente absetzen, Kalium und Magnesium ausgleichen. Kongenital: Betablocker, vorzugsweise Nadolol.",
+    marken: [
+      { x: 15.5, y: 90, rx: 5, ry: 5, krank: true, name: "QT-Intervall", text: "T-Ende jenseits der Mitte des RR-Intervalls." },
+      { x: 58, y: 36, rx: 4, ry: 6, krank: true, name: "T-Welle in V3", text: "Breitbasig und verspätet." },
+      { x: 53, y: 90, rx: 2, ry: 7, name: "QRS-Komplex", text: "Schmal, die Verlängerung betrifft die Repolarisation." },
+    ],
+  },
+  "osborn-welle": {
+    art: "ekg", normalbild: ["normal-ekg"],
+    ort: "12-Kanal-EKG.",
+    normal: "Steiler Übergang vom QRS zur ST-Strecke am J-Punkt.",
+    kriterien: [
+      "Kuppelförmige Welle am Übergang von QRS zu ST, am deutlichsten in V2 bis V5.",
+      "Meist unter 32 °C Kerntemperatur, Amplitude nimmt mit der Hypothermie zu.",
+      "Begleitend: Bradykardie, verlängerte PQ-, QRS- und QT-Zeit, Muskelzittern, Vorhofflimmern.",
+    ],
+    schluss: "J-Welle mit Bradykardie: Hypothermie. Weitere Ursachen: Hyperkalzämie, Subarachnoidalblutung. Unter 30 °C Medikamente zurückhalten, schonende Lagerung, aktive Wiedererwärmung.",
+    marken: [
+      { x: 60.5, y: 50, rx: 3, ry: 9, krank: true, name: "Osborn-Welle in V2", text: "Positive Zacke am J-Punkt." },
+      { x: 60.5, y: 82, rx: 3, ry: 10, krank: true, name: "Osborn-Welle in V3", text: "Größer bei tieferer Temperatur." },
+      { x: 76, y: 82, rx: 3, ry: 12, krank: true, name: "Osborn-Welle, nächster Schlag", text: "Konstant reproduzierbar." },
+      { x: 68, y: 62, rx: 9, ry: 4, krank: true, name: "Langes RR-Intervall", text: "Bradykardie." },
+    ],
+  },
+  "linksherzhypertrophie": {
+    art: "ekg", normalbild: ["normal-ekg"],
+    ort: "12-Kanal-EKG mit Rhythmusstreifen II.",
+    normal: "Sokolow-Lyon-Index unter 3,5 mV.",
+    kriterien: [
+      "Sokolow-Lyon: S in V1 plus R in V5 oder V6 ab 3,5 mV.",
+      "Cornell: R in aVL plus S in V3 über 2,8 mV beim Mann, über 2,0 mV bei der Frau.",
+      "Spezifisch, aber wenig sensitiv. Echokardiographie: LV-Massenindex über 115 g/m² beim Mann, 95 g/m² bei der Frau.",
+    ],
+    schluss: "Hohe Voltage mit Strain: linksventrikuläre Hypertrophie. Ischämische T-Negativierungen sind symmetrisch. Ursachen: Hypertonie, Aortenklappenstenose, HCM. Niedervoltage trotz dicker Wand: Amyloidose.",
+    marken: [
+      { x: 58, y: 77, rx: 2.5, ry: 14, krank: true, name: "Tiefe S-Zacke in V3", text: "Zeichen der linksventrikulären Potenziale." },
+      { x: 83.5, y: 38, rx: 2.5, ry: 13, krank: true, name: "Hohe R-Zacke in V5", text: "Vergrößerte Muskelmasse." },
+      { x: 87, y: 46, rx: 4, ry: 5, krank: true, name: "ST-Senkung und T-Negativierung in V5", text: "Deszendierend, asymmetrisch: Strain-Muster." },
+      { x: 30, y: 91, rx: 20, ry: 4, name: "Rhythmusstreifen II", text: "Sinusrhythmus." },
+    ],
+  },
+  "avnrt": {
+    art: "ekg", normalbild: ["normal-ekg"],
+    ort: "Ableitungen I, II, III, V1, V2 und V6. Beginn in der Tachykardie, danach Sinusrhythmus.",
+    normal: "P-Welle vor jedem QRS mit PQ 120 bis 200 ms.",
+    kriterien: [
+      "Regelmäßige Tachykardie von 140 bis 250/min, QRS schmal.",
+      "Typisch (Slow-Fast): retrograde P-Welle im oder direkt nach dem QRS, RP unter 90 ms, Pseudo-r' in V1, Pseudo-S inferior.",
+      "Terminierung durch Vagusmanöver oder Adenosin.",
+    ],
+    schluss: "Schmal, regelmäßig, abruptes Ende: AVNRT. Bei der orthodromen AVRT liegt die P-Welle deutlich hinter dem QRS (RP über 90 ms). Modifiziertes Valsalva-Manöver, Adenosin 6 mg, kurativ Slow-Pathway-Ablation.",
+    marken: [
+      { x: 26, y: 20, rx: 25, ry: 6, krank: true, name: "Regelmäßige Schmalkomplextachykardie", text: "Keine P-Wellen vor dem QRS." },
+      { x: 26, y: 60, rx: 25, ry: 4, krank: true, name: "V1 während der Tachykardie", text: "Auf ein Pseudo-r' durch retrograde P-Wellen achten." },
+      { x: 57, y: 19, rx: 5, ry: 5, krank: true, name: "Abrupte Terminierung", text: "Kurze Pause." },
+      { x: 73, y: 18, rx: 4, ry: 7, name: "Sinusrhythmus", text: "P-Welle vor dem QRS." },
+    ],
+  },
+  "wellens-syndrom": {
+    art: "ekg", normalbild: ["normal-ekg"],
+    ort: "12-Kanal-EKG mit drei Rhythmusstreifen.",
+    normal: "Positive T-Wellen in V2 und V3.",
+    kriterien: [
+      "Typ A: biphasisch, etwa 25 %. Typ B: tief symmetrisch negativ, etwa 75 %.",
+      "Im schmerzfreien Intervall nach Angina pectoris.",
+      "Kaum ST-Hebung unter 1 mm, keine Q-Zacken, R-Progression erhalten, Troponin normal oder gering erhöht.",
+    ],
+    schluss: "Biphasische T-Wellen in V2 und V3 ohne Schmerz: kritische proximale RIVA-Stenose mit Reperfusion. Belastungstest kontraindiziert, frühe Koronarangiographie.",
+    marken: [
+      { x: 61, y: 27, rx: 4, ry: 5, krank: true, name: "Biphasische T-Welle in V2", text: "Initial positiv, terminal negativ: Typ A." },
+      { x: 61, y: 45, rx: 4, ry: 5, krank: true, name: "Biphasische T-Welle in V3", text: "Gleiche Morphologie." },
+      { x: 57, y: 28, rx: 1.5, ry: 9, name: "QRS-Komplex V2", text: "Kein pathologisches Q, keine relevante ST-Hebung." },
+    ],
+  },
+  "de-winter": {
+    art: "ekg", normalbild: ["normal-ekg"],
+    ort: "12-Kanal-EKG mit Rhythmusstreifen II und V2.",
+    normal: "ST-Strecke isoelektrisch, T-Welle asymmetrisch.",
+    kriterien: [
+      "Aszendierende ST-Senkung über 1 mm am J-Punkt in V1 bis V6.",
+      "Hohe, spitze, symmetrische T-Wellen.",
+      "Häufig geringe ST-Hebung in aVR.",
+      "Etwa 2 % der akuten RIVA-Verschlüsse.",
+    ],
+    schluss: "Aufsteigende Senkung in hohe T-Wellen: STEMI-Äquivalent durch proximalen RIVA-Verschluss, sofortige Koronarangiographie. Bei Hyperkaliämie fehlt die ST-Senkung, und die T-Wellen sind schmalbasig.",
+    marken: [
+      { x: 86, y: 12, rx: 11, ry: 8, krank: true, name: "V4", text: "Aszendierende ST-Senkung mit hoher, symmetrischer T-Welle." },
+      { x: 86, y: 31, rx: 11, ry: 6, krank: true, name: "V5", text: "Gleiche Morphologie." },
+      { x: 62, y: 28, rx: 11, ry: 8, krank: true, name: "V2", text: "Hohe T-Welle direkt aus der ST-Senkung." },
+      { x: 50, y: 65, rx: 40, ry: 6, name: "Rhythmusstreifen II", text: "Regelmäßiger Sinusrhythmus." },
+    ],
+  },
+  "elektrischer-alternans": {
+    art: "ekg", normalbild: ["normal-ekg"],
+    ort: "12-Kanal-EKG mit Rhythmusstreifen II.",
+    normal: "Konstante QRS-Amplitude, Extremitätenableitungen über 0,5 mV.",
+    kriterien: [
+      "Beat-to-beat-Wechsel von QRS-Amplitude oder Achse bei konstantem Rhythmus.",
+      "Ursache: pendelndes Herz im großen Perikarderguss.",
+      "Niedervoltage: Extremitätenableitungen unter 0,5 mV, Brustwandableitungen unter 1,0 mV.",
+    ],
+    schluss: "Alternans, Tachykardie und Niedervoltage: Perikardtamponade bis zum Gegenbeweis, sofortige Echokardiographie. Bei schneller SVT kommt Alternans auch ohne Erguss vor.",
+    marken: [
+      { x: 50, y: 93, rx: 46, ry: 5, krank: true, name: "Alternierende QRS-Amplitude", text: "Wechsel von Schlag zu Schlag im Rhythmusstreifen." },
+      { x: 62, y: 41, rx: 11, ry: 6, krank: true, name: "V2", text: "Wechselnde Amplitude." },
+      { x: 12, y: 39, rx: 10, ry: 6, krank: true, name: "Ableitung II", text: "Niedrige Amplituden, Tachykardie." },
+    ],
+  },
+  "multifokale-vorhoftachykardie": {
+    art: "ekg", normalbild: ["normal-ekg"],
+    ort: "12-Kanal-EKG mit drei Rhythmusstreifen, Pfeile der Quelle.",
+    normal: "Uniforme P-Wellen, konstante PQ-Zeit.",
+    kriterien: [
+      "Mindestens drei verschiedene P-Wellen-Morphologien in einer Ableitung.",
+      "Vorhoffrequenz über 100/min, isoelektrische Linie dazwischen.",
+      "Unregelmäßige PP-, PQ- und RR-Intervalle.",
+    ],
+    schluss: "Drei P-Formen mit absoluter Arrhythmie: multifokale atriale Tachykardie. Beim Vorhofflimmern fehlen P-Wellen. Therapie der Grunderkrankung (COPD, Hypoxie, Hypomagnesiämie), keine Kardioversion.",
+    marken: [
+      { x: 5.5, y: 79, rx: 2.5, ry: 5, krank: true, name: "P-Welle, Form 1", text: "Pfeil." },
+      { x: 18, y: 79, rx: 2.5, ry: 5, krank: true, name: "P-Welle, andere Form", text: "Anderer atrialer Ursprung." },
+      { x: 62, y: 79, rx: 2.5, ry: 5, krank: true, name: "P-Welle, weitere Form", text: "Wechselnde PQ-Zeit." },
+      { x: 50, y: 95, rx: 44, ry: 4, krank: true, name: "Unregelmäßige RR-Abstände", text: "Tachykardie über 100/min." },
+    ],
+  },
+  "digitalisintoxikation": {
+    art: "ekg", normalbild: ["normal-ekg"],
+    ort: "12-Kanal-EKG mit Rhythmusstreifen II.",
+    normal: "ST-Strecke isoelektrisch, P-Welle vor jedem QRS.",
+    kriterien: [
+      "Digitaliseffekt: muldenförmige ST-Senkung, flache T-Welle, kurze QT-Zeit, PQ-Verlängerung. Kein Vergiftungszeichen.",
+      "Intoxikation: gesteigerte Automatie plus AV-Blockierung, Vorhoftachykardie mit Block, bidirektionale VT, regelmäßiger Rhythmus bei Vorhofflimmern.",
+      "Digoxinspiegel sechs Stunden nach Einnahme, Kalium, Kreatinin.",
+    ],
+    schluss: "Mulden plus regelmäßige Bradykardie ohne P-Wellen: Verdacht auf Digitalisintoxikation. Digitalis-Antidot (Fab) bei Kalium über 5 mmol/l oder bedrohlicher Arrhythmie.",
+    marken: [
+      { x: 12, y: 93, rx: 4, ry: 4, krank: true, name: "Muldenförmige ST-Senkung in II", text: "Digitaliseffekt." },
+      { x: 38, y: 67, rx: 4, ry: 5, krank: true, name: "Muldenförmige ST-Senkung in aVF", text: "Gleiche Morphologie." },
+      { x: 17, y: 90, rx: 4, ry: 4, krank: true, name: "Fehlende P-Welle", text: "Junktionaler oder ventrikulärer Ersatzrhythmus." },
+      { x: 35, y: 90, rx: 12, ry: 6, krank: true, name: "Bradykardie", text: "Langes, regelmäßiges RR-Intervall." },
+    ],
+  },
+  "arvc-epsilon": {
+    art: "ekg", normalbild: ["normal-ekg"],
+    ort: "Ableitung V3, vergrößerter Ausschnitt mit Pfeilen der Quelle.",
+    normal: "Glatter Übergang vom QRS zur ST-Strecke, T-Welle in V3 positiv.",
+    kriterien: [
+      "Task-Force- und Padua-Kriterien: Struktur, Gewebe, Repolarisation, Depolarisation, Arrhythmie, Familie und Genetik.",
+      "T-Negativierung V1 bis V3 ab 14 Jahren ohne kompletten RSB: Hauptkriterium.",
+      "Epsilon-Welle: verzögerte rechtsventrikuläre Erregung, spät im Verlauf.",
+      "Kardio-MRT: Dyskinesie, RV-Dilatation, Late Enhancement. Genetik: Plakophilin-2.",
+    ],
+    schluss: "Epsilon-Welle mit T-Negativierung rechtspräkordial: arrhythmogene Kardiomyopathie. Sportverbot, Betablocker, ICD nach Risiko, Familienscreening.",
+    marken: [
+      { x: 9, y: 52, rx: 3.5, ry: 9, krank: true, name: "Epsilon-Welle", text: "Kleine Zacke nach dem QRS (Pfeil)." },
+      { x: 37.5, y: 52, rx: 3.5, ry: 9, krank: true, name: "Epsilon-Welle, nächster Schlag", text: "Reproduzierbar." },
+      { x: 15, y: 58, rx: 3, ry: 8, krank: true, name: "T-Negativierung", text: "In V1 bis V3 Repolarisationskriterium." },
+      { x: 6, y: 30, rx: 2, ry: 25, name: "QRS-Komplex", text: "Ohne Rechtsschenkelblock." },
+    ],
+  },
+  "idioventrikulaerer-rhythmus": {
+    art: "ekg", normalbild: ["normal-ekg"],
+    ort: "12-Kanal-EKG mit drei Rhythmusstreifen.",
+    normal: "Schmale QRS-Komplexe mit vorangehender P-Welle.",
+    kriterien: [
+      "Mindestens drei konsekutive breite Komplexe, 50 bis 110/min.",
+      "Beginn und Ende allmählich, Fusionsschläge.",
+      "Abgrenzung: Kammertachykardie über 110 bis 120/min, ventrikulärer Ersatzrhythmus unter 40/min.",
+    ],
+    schluss: "Breit, regelmäßig, langsam: akzelerierter idioventrikulärer Rhythmus, typische Reperfusionsarrhythmie. Selbstlimitierend. Antiarrhythmika vermeiden, sie können den Rhythmus ganz unterdrücken.",
+    marken: [
+      { x: 28, y: 61, rx: 3, ry: 7, krank: true, name: "Breiter QRS-Komplex in V1", text: "Positiv, rechtsschenkelblockartig: Ursprung linksventrikulär." },
+      { x: 24.5, y: 61, rx: 2, ry: 4, krank: true, name: "Fehlende P-Welle", text: "Kein vorangehender Vorhofimpuls." },
+      { x: 60, y: 60, rx: 38, ry: 7, krank: true, name: "Rhythmusstreifen V1", text: "Regelmäßig, 55/min." },
+    ],
+  },
+  "bigeminus": {
+    art: "ekg", normalbild: ["normal-ekg-streifen"],
+    ort: "Rhythmusstreifen, eine Ableitung.",
+    normal: "Regelmäßiger Sinusrhythmus ohne Extrasystolen.",
+    kriterien: [
+      "Jedem Normalschlag folgt eine Extrasystole.",
+      "VES: QRS ab 120 ms, vorzeitig, ohne P-Welle, meist volle kompensatorische Pause.",
+      "Langzeit-EKG: Last über 10 bis 15 % kann eine Kardiomyopathie auslösen.",
+      "Echokardiographie, Kalium, Magnesium, TSH.",
+    ],
+    schluss: "Regelmäßiger Wechsel von Normalschlag und VES: ventrikulärer Bigeminus. Strukturell gesundes Herz: meist harmlos. Belastungsinduzierte Zunahme: Ischämie oder CPVT ausschließen.",
+    marken: [
+      { x: 13, y: 42, rx: 3, ry: 30, krank: true, name: "Ventrikuläre Extrasystole", text: "Breit, vorzeitig, ohne P-Welle." },
+      { x: 17, y: 74, rx: 3, ry: 12, krank: true, name: "Diskordante T-Welle", text: "Gegensinnig zum QRS." },
+      { x: 24, y: 63, rx: 5, ry: 6, krank: true, name: "Kompensatorische Pause", text: "Bis zum nächsten Normalschlag." },
+      { x: 5, y: 63, rx: 2, ry: 13, name: "Normalschlag", text: "Schmaler QRS-Komplex." },
+    ],
+  },
+  "sinuspause": {
+    art: "ekg", normalbild: ["normal-ekg-streifen"],
+    ort: "Monitorstreifen, mehrere Ableitungen, 25 mm/s.",
+    normal: "Regelmäßige P-Wellen, 60 bis 100/min.",
+    kriterien: [
+      "Pause ohne P-Welle, kein ganzzahliges Vielfaches des PP-Intervalls.",
+      "SA-Block II. Grades Typ 2: Pause genau zwei oder mehr PP-Intervalle.",
+      "Relevant ab 3 Sekunden im Wachzustand mit Symptomen oder ab 6 Sekunden asymptomatisch.",
+    ],
+    schluss: "Pause ohne P-Welle: Sinusknotenstillstand. Beim AV-Block laufen die P-Wellen weiter. Mit Synkope: Schrittmacher. Tachykardie-Bradykardie-Syndrom bedenken.",
+    marken: [
+      { x: 58, y: 21, rx: 14, ry: 4, krank: true, name: "Sinusarrest", text: "Isoelektrische Linie ohne P-Welle." },
+      { x: 26, y: 21, rx: 11, ry: 4, krank: true, name: "Vorangehendes langes Intervall", text: "Ausgeprägte Bradykardie." },
+      { x: 39.5, y: 20, rx: 3, ry: 5, name: "P-Welle und QRS", text: "Reguläre Überleitung." },
+      { x: 74, y: 20, rx: 3, ry: 5, name: "Nächster Schlag", text: "Ende der Pause." },
+    ],
+  },
+  "sinusbradykardie": {
+    art: "ekg", normalbild: ["normal-ekg"],
+    ort: "12-Kanal-EKG mit Rhythmusstreifen II.",
+    normal: "Frequenz 60 bis 100/min.",
+    kriterien: [
+      "Sinusrhythmus unter 60/min, klinisch relevant meist unter 50/min.",
+      "P-Welle positiv in II, III, aVF, konstante PQ-Zeit.",
+      "Ursachen: Training, Schlaf, Betablocker, Verapamil, Ivabradin, Hypothyreose, Hinterwandinfarkt, Hirndruck.",
+    ],
+    schluss: "Regelmäßig, P vor jedem QRS, langsam: Sinusbradykardie. Therapie nur bei Instabilität: Atropin 0,5 mg i.v., bis 3 mg. Beim AV-Block II mit 2:1-Überleitung ist jede zweite P-Welle in der T-Welle versteckt, deshalb gezielt suchen.",
+    marken: [
+      { x: 28, y: 92, rx: 6, ry: 4, krank: true, name: "Langes RR-Intervall", text: "Frequenz 43/min, regelmäßig." },
+      { x: 20.3, y: 91, rx: 1.5, ry: 4, name: "P-Welle", text: "Positiv in II, konstant vor jedem QRS." },
+      { x: 62, y: 90, rx: 2, ry: 6, name: "QRS-Komplex", text: "Schmal." },
+    ],
+  },
+  "aml-auerstaebchen": {
+    art: "ausstrich", normalbild: ["normal-blut"],
+    ort: "Peripherer Blutausstrich, Färbung nach Romanowsky.",
+    normal: "Keine Blasten im peripheren Blut.",
+    gewebe: [
+      "Zellgröße: deutlich über dem doppelten Erythrozytendurchmesser.",
+      "Kern: feines, retikuläres Chromatin und Nukleolen, also Blast.",
+      "Reihe: Granula und Auerstäbchen beweisen die myeloische Differenzierung.",
+    ],
+    atypien: [
+      "Kern-Plasma-Relation hoch, Nukleolen prominent, Zytoplasma basophil.",
+      "Auerstäbchen: azurophile, nadelförmige Kristalle aus Primärgranula, bei dieser Vergrößerung nur einzeln erkennbar.",
+    ],
+    kriterien: [
+      "Blasten ab 20 % im Blut oder Knochenmark. Bei definierenden Aberrationen wie t(8;21), inv(16) oder NPM1 auch darunter.",
+      "Zytochemie: Myeloperoxidase positiv. Immunphänotyp: CD13, CD33, CD117.",
+      "ELN-Risikogruppe nach Zytogenetik und Molekulargenetik (FLT3-ITD, NPM1, TP53).",
+    ],
+    schluss: "Myeloische Blasten mit Auerstäbchen: AML. ALL-Blasten haben keine Granula und keine Auerstäbchen, Faggot-Zellen sprechen für die APL.",
+    marken: [
+      { x: 37, y: 21, rx: 6, ry: 8, krank: true, name: "Myeloblast", text: "Hohe Kern-Plasma-Relation, feines Chromatin." },
+      { x: 45, y: 67, rx: 7, ry: 8, krank: true, name: "Myeloblast", text: "Basophiles Zytoplasma mit Granula." },
+      { x: 66, y: 30, rx: 8, ry: 12, krank: true, name: "Blastengruppe", text: "Pleomorphe Kernformen." },
+      { x: 58, y: 51, rx: 3, ry: 4, name: "Erythrozyt", text: "Größenvergleich." },
+    ],
+  },
+  "sichelzellen": {
+    art: "ausstrich", normalbild: ["normal-blut"],
+    ort: "Peripherer Blutausstrich, Färbung nach Romanowsky.",
+    normal: "Runde, bikonkave Erythrozyten.",
+    gewebe: [
+      "Kernlose, eosinophile Zellen: Erythrozyten.",
+      "Leitmerkmal: längliche Form mit zwei spitzen Enden.",
+    ],
+    atypien: [
+      "Poikilozytose mit Drepanozyten und Targetzellen. Howell-Jolly-Körperchen bei funktioneller Asplenie suchen.",
+    ],
+    kriterien: [
+      "Hämoglobinanalyse (HPLC oder Elektrophorese): HbS, bei HbSS kein HbA.",
+      "Genetik: HBB c.20A>T, Glu6Val (neue Zählung Glu7Val).",
+      "Hämolyse: LDH und indirektes Bilirubin erhöht, Haptoglobin vermindert, Retikulozytose.",
+      "Komplikationen: Schmerzkrise, akutes Thoraxsyndrom, Schlaganfall, Milzsequestration.",
+    ],
+    schluss: "Beidseits zugespitzte Erythrozyten: Sichelzellkrankheit. Elliptozyten haben runde Enden, Dakryozyten nur eine Spitze. Heterozygote zeigen im normalen Ausstrich keine Sichelzellen.",
+    marken: [
+      { x: 75, y: 60, rx: 5, ry: 8, krank: true, name: "Drepanozyten", text: "Sichelförmig, beidseits spitz, ohne zentrale Aufhellung." },
+      { x: 52, y: 91, rx: 4, ry: 5, krank: true, name: "Drepanozyt", text: "Schmale Form." },
+      { x: 91, y: 19, rx: 4, ry: 6, name: "Neutrophiler Granulozyt", text: "Segmentiert." },
+      { x: 61.5, y: 33.5, rx: 3, ry: 4, name: "Normal geformter Erythrozyt", text: "Rund." },
+    ],
+  },
+  "fragmentozyten": {
+    art: "ausstrich", normalbild: ["normal-blut"],
+    ort: "Peripherer Blutausstrich, Markierungen der Quelle in Blau.",
+    normal: "Fragmentozyten unter 1 % der Erythrozyten.",
+    gewebe: [
+      "Kernlose Zellen mit Hämoglobin: Erythrozyten.",
+      "Leitmerkmal: Fragment, kleiner als ein Erythrozyt, mit geradem Rand und spitzen Winkeln.",
+    ],
+    atypien: [
+      "Keine zentrale Aufhellung in den Fragmenten. Thrombozyten im Gesichtsfeld nicht erkennbar.",
+    ],
+    kriterien: [
+      "ICSH: Fragmentozyten ab 1 % beim Erwachsenen sprechen für eine thrombotische Mikroangiopathie.",
+      "Coombs-negative Hämolyse plus Thrombozytopenie.",
+      "PLASMIC-Score, ADAMTS13-Aktivität unter 10 %: TTP.",
+      "STEC-Nachweis: HUS. Weitere Ursachen: DIC, HELLP, maligne Hypertonie, mechanische Herzklappe.",
+    ],
+    schluss: "Fragmente mit Thrombozytopenie: thrombotische Mikroangiopathie. Bei TTP-Verdacht sofort Plasmapherese, Glukokortikoid und Caplacizumab. Mikrosphärozyten sind rund und ohne Ecken.",
+    marken: [
+      { x: 46, y: 27, rx: 7, ry: 11, krank: true, name: "Dreiecksform", text: "Zwei spitze Ausläufer." },
+      { x: 66, y: 15, rx: 7, ry: 10, krank: true, name: "Helmzelle", text: "Gerade Abrisskante." },
+      { x: 90, y: 55, rx: 6, ry: 10, krank: true, name: "Halbmondform", text: "Ohne zentrale Aufhellung." },
+      { x: 56.5, y: 65, rx: 4, ry: 6, name: "Normaler Erythrozyt", text: "Rund, zentral aufgehellt." },
+    ],
+  },
+  "howell-jolly": {
+    art: "ausstrich", normalbild: ["normal-blut"],
+    ort: "Peripherer Blutausstrich, starke Vergrößerung, Färbung nach Romanowsky.",
+    normal: "Erythrozyten ohne Einschlüsse, die Milz entfernt Kernreste.",
+    gewebe: [
+      "Kernlose Zelle mit Hämoglobin: Erythrozyt.",
+      "Einschluss: ein einzelner, runder, dichter Punkt mit der Farbe von Chromatin.",
+    ],
+    atypien: [
+      "Solitär, scharf begrenzt, exzentrisch.",
+    ],
+    kriterien: [
+      "Asplenie oder funktionelle Hyposplenie: Splenektomie, Sichelzellkrankheit, Zöliakie, Amyloidose.",
+      "Sensitiver: Pitted Erythrocytes über 4 %.",
+      "Konsequenz: Impfung gegen Pneumokokken, Meningokokken ACWY und B, Hib, Influenza. Notfallantibiotikum.",
+    ],
+    schluss: "Solitärer DNA-Rest: Howell-Jolly-Körperchen, die Milzfunktion fehlt. Basophile Tüpfelung ist multipel und fein, Pappenheimer-Körperchen sind eisenpositiv, Heinz-Körper nur supravital sichtbar.",
+    marken: [
+      { x: 24, y: 34, rx: 4, ry: 5, krank: true, name: "Howell-Jolly-Körperchen", text: "DNA-Rest, basophil, etwa 1 µm (Pfeil)." },
+      { x: 29, y: 36, rx: 13, ry: 14, name: "Tragender Erythrozyt", text: "Sonst unauffällig." },
+      { x: 71, y: 15, rx: 13, ry: 13, name: "Erythrozyt ohne Einschluss", text: "Vergleich." },
+    ],
+  },
+  "hodgkin": {
+    art: "histo", normalbild: ["normal-lymphknoten"],
+    ort: "Lymphknoten, HE-Färbung, starke Vergrößerung.",
+    normal: "Follikel mit Keimzentren, Parakortex, Sinus. Keine mehrkernigen Riesenzellen.",
+    gewebe: [
+      "Dichte Population kleiner Lymphozyten mit rundem, hyperchromatischem Kern: lymphatisches Gewebe.",
+      "Follikuläre Architektur im Ausschnitt nicht erkennbar.",
+      "Kein Epithel, keine Drüsen: kein solides Organ und keine Schleimhaut.",
+    ],
+    atypien: [
+      "Tumorzellen über 20 µm, vesikuläres Chromatin, inklusionsartige Nukleolen.",
+      "Unter 1 bis 5 % der Zellen sind neoplastisch, der Rest ist reaktiv.",
+    ],
+    kriterien: [
+      "Hodgkin- und Reed-Sternberg-Zellen in passendem reaktivem Hintergrund.",
+      "Immunhistochemie: CD30 positiv, CD15 meist positiv, PAX5 schwach positiv, CD20 und CD45 meist negativ.",
+      "EBV-Nachweis (LMP1, EBER) vor allem beim Mischtyp.",
+      "Ganze Lymphknotenexstirpation statt Feinnadel. Stadium nach Ann Arbor/Lugano mit PET-CT.",
+    ],
+    schluss: "Doppelkernige Riesenzelle mit Eulenaugen im lymphozytären Infiltrat: klassisches Hodgkin-Lymphom. Beim nodulären lymphozytenprädominanten Typ sind die Zellen CD20-positiv und CD30-negativ.",
+    marken: [
+      { x: 55, y: 42, rx: 5, ry: 9, krank: true, name: "Reed-Sternberg-Zelle", text: "Zweikernig, je ein prominenter eosinophiler Nukleolus, „Eulenaugen“." },
+      { x: 86, y: 73, rx: 4, ry: 5, krank: true, name: "Mononukleäre Hodgkin-Zelle", text: "Großer, vesikulärer Kern mit Nukleolus." },
+      { x: 25, y: 45, rx: 14, ry: 14, name: "Reaktives Begleitinfiltrat", text: "Kleine Lymphozyten." },
+    ],
+  },
+  "haarzellleukaemie": {
+    art: "ausstrich", normalbild: ["normal-blut"],
+    ort: "Peripherer Blutausstrich, Färbung nach Romanowsky.",
+    normal: "Kleine Lymphozyten mit glattem Zytoplasmasaum.",
+    gewebe: [
+      "Mononukleär ohne Granula: lymphatische Reihe.",
+      "Leitmerkmal: zirkumferente, feine Zytoplasmaausläufer.",
+    ],
+    atypien: [
+      "Zelle mittelgroß, Kern oval bis nierenförmig, Nukleolus unauffällig, Zytoplasma reichlich und blassblau.",
+    ],
+    kriterien: [
+      "Durchflusszytometrie: CD19, CD20, CD11c, CD25, CD103, CD123 positiv.",
+      "BRAF V600E in nahezu allen klassischen Fällen.",
+      "Panzytopenie mit Monozytopenie, Splenomegalie, Punctio sicca durch Retikulinfibrose.",
+    ],
+    schluss: "Haarförmige Ausläufer rundum: Haarzellleukämie. Beim splenischen Marginalzonenlymphom sind sie polar. Therapie: Cladribin.",
+    marken: [
+      { x: 39, y: 37, rx: 5, ry: 7, krank: true, name: "Haarzelle", text: "Feine Projektionen um die gesamte Zirkumferenz." },
+      { x: 50, y: 44, rx: 5, ry: 7, krank: true, name: "Haarzelle", text: "Ovaler Kern, aufgelockertes Chromatin." },
+      { x: 13, y: 64, rx: 5, ry: 6, krank: true, name: "Haarzelle", text: "Gekerbter Kern, blassblaues Zytoplasma." },
+      { x: 53, y: 56, rx: 5, ry: 6, name: "Erythrozyten", text: "Größenvergleich." },
+    ],
+  },
+  "cll": {
+    art: "ausstrich", normalbild: ["normal-blut"],
+    ort: "Peripherer Blutausstrich, Färbung nach Romanowsky.",
+    normal: "Lymphozyten 1000 bis 4000/µl.",
+    gewebe: [
+      "Kleine Zelle, Kern etwa erythrozytengroß, schmaler Saum: Lymphozyt.",
+      "Chromatin schollig verdichtet, keine Nukleolen: reif, kein Blast.",
+    ],
+    atypien: [
+      "Monomorph, hohe Kern-Plasma-Relation, „Schildkrötenpanzer“-Chromatin.",
+    ],
+    kriterien: [
+      "Mindestens 5000 klonale B-Lymphozyten/µl über drei Monate.",
+      "Durchflusszytometrie: CD5, CD19, CD23, CD200 positiv, CD20 und Oberflächenimmunglobulin schwach, Leichtkettenrestriktion.",
+      "Prognose: del(17p), TP53, IGHV-Status. Stadium nach Binet oder Rai.",
+    ],
+    schluss: "Reife Lymphozytose: CLL, gesichert durch den Immunphänotyp. Das Mantelzelllymphom ist CD5-positiv, aber CD23-negativ mit Cyclin D1. Ohne Beschwerden oder Zytopenie wird beobachtet.",
+    marken: [
+      { x: 19, y: 33, rx: 7, ry: 9, krank: true, name: "Reifer kleiner Lymphozyt", text: "Dichtes, scholliges Chromatin, schmaler Zytoplasmasaum." },
+      { x: 25, y: 49, rx: 7, ry: 8, krank: true, name: "Reifer kleiner Lymphozyt", text: "Monomorphe Population." },
+      { x: 64, y: 88, rx: 6, ry: 8, krank: true, name: "Reifer kleiner Lymphozyt", text: "Kein Nukleolus." },
+      { x: 55, y: 38, rx: 4, ry: 5, name: "Erythrozyt", text: "Größenvergleich." },
+    ],
+  },
+  "gumprecht": {
+    art: "ausstrich", normalbild: ["normal-blut"],
+    ort: "Peripherer Blutausstrich, starke Vergrößerung, Färbung nach Romanowsky.",
+    normal: "Einzelne zerstörte Leukozyten durch das Ausstreichen möglich.",
+    gewebe: [
+      "Violette Struktur ohne Zellgrenze: freigesetztes Chromatin, keine intakte Zelle.",
+      "Erythrozyten daneben intakt: kein allgemeiner Färbefehler.",
+    ],
+    atypien: [
+      "Kein Zytoplasma, keine Kernmembran.",
+    ],
+    kriterien: [
+      "Ausstrichartefakt durch fragile Lymphozyten mit wenig Vimentin.",
+      "Häufig bei CLL, dort Teil des typischen Bildes, aber nicht beweisend.",
+      "Mit Albuminzusatz zum Blut verschwinden sie.",
+    ],
+    schluss: "Kernschatten weisen auf fragile Lymphozyten hin. Zusammen mit reifer Lymphozytose CLL, Durchflusszytometrie anschließen.",
+    marken: [
+      { x: 57, y: 45, rx: 21, ry: 21, krank: true, name: "Gumprecht-Kernschatten", text: "Zerquetschter Lymphozytenkern, netzig ausgezogen." },
+      { x: 32, y: 70, rx: 15, ry: 13, krank: true, name: "Ausgezogene Chromatinfäden", text: "Mechanisch entstanden." },
+      { x: 85, y: 30, rx: 9, ry: 11, name: "Erythrozyt", text: "Intakt." },
+    ],
+  },
+  "cml": {
+    art: "ausstrich", normalbild: ["normal-blut"],
+    ort: "Ausstrich bei chronischer myeloischer Leukämie, Färbung nach Romanowsky.",
+    normal: "Nur stab- und segmentkernige Granulozyten im Blut.",
+    gewebe: [
+      "Granula im Zytoplasma: granulopoetische Reihe.",
+      "Alle Reifestufen nebeneinander: kontinuierliche Linksverschiebung.",
+    ],
+    atypien: [
+      "Leukozytose mit Gipfeln bei Myelozyten und Segmentkernigen. Basophilie als Leitbefund mitzählen.",
+    ],
+    kriterien: [
+      "BCR::ABL1-Nachweis durch PCR oder FISH, Philadelphia-Chromosom t(9;22): beweisend.",
+      "Phasen: chronisch, Blastenkrise ab 20 % Blasten. Die akzelerierte Phase führt die WHO 2022 nicht mehr.",
+      "Splenomegalie, LDH und Harnsäure erhöht, alkalische Leukozytenphosphatase vermindert.",
+    ],
+    schluss: "Alle Reifestufen im Blut: CML. Beim Hiatus leucaemicus der AML fehlen Zwischenstufen, bei der leukämoiden Reaktion fehlt die Basophilie und BCR::ABL1. Therapie: Tyrosinkinaseinhibitor.",
+    marken: [
+      { x: 30, y: 36, rx: 5, ry: 6, krank: true, name: "Unreife Vorstufe", text: "Großer Kern, basophiles Zytoplasma." },
+      { x: 19, y: 13, rx: 5, ry: 6, krank: true, name: "Promyelozyt oder Myelozyt", text: "Granuliert." },
+      { x: 48, y: 48, rx: 4, ry: 5, krank: true, name: "Metamyelozyt", text: "Nierenförmiger Kern." },
+      { x: 43, y: 66, rx: 4, ry: 5, name: "Segmentkerniger Granulozyt", text: "Ausgereift." },
+    ],
+  },
+  "all-blasten": {
+    art: "ausstrich", normalbild: ["normal-blut"],
+    ort: "Peripherer Blutausstrich, starke Vergrößerung, Färbung nach Romanowsky.",
+    normal: "Keine Blasten im peripheren Blut.",
+    gewebe: [
+      "Zellgröße: über dem Erythrozytendurchmesser, Kern füllt die Zelle nahezu aus.",
+      "Chromatin fein und homogen: Blast.",
+      "Keine Granula, keine Auerstäbchen: spricht für lymphatische Reihe, beweist sie nicht.",
+    ],
+    atypien: [
+      "Runder Kern, Nukleolen klein oder nicht sichtbar, agranuläres Zytoplasma.",
+    ],
+    kriterien: [
+      "Blasten ab 20 bis 25 % im Knochenmark. Darunter mit Tumormasse: lymphoblastisches Lymphom.",
+      "B-Vorläufer: CD19, CD79a, CD10, TdT. T-Vorläufer: cCD3, CD7, TdT. Myeloperoxidase negativ.",
+      "Genetik: ETV6::RUNX1 günstig, BCR::ABL1 und KMT2A ungünstig.",
+      "Liquorpunktion, Mediastinum bildgebend prüfen.",
+    ],
+    schluss: "Agranuläre Blasten mit schmalem Saum: ALL. Die Linie sichert erst die Durchflusszytometrie. Reife CLL-Zellen haben scholliges Chromatin.",
+    marken: [
+      { x: 48, y: 31, rx: 9, ry: 11, krank: true, name: "Lymphoblast", text: "Kern-Plasma-Relation sehr hoch." },
+      { x: 71, y: 41, rx: 10, ry: 13, krank: true, name: "Lymphoblast", text: "Homogenes Chromatin." },
+      { x: 26, y: 57, rx: 11, ry: 14, krank: true, name: "Lymphoblast", text: "Schmaler basophiler Saum." },
+      { x: 50, y: 73, rx: 5, ry: 7, name: "Erythrozyt", text: "Größenvergleich." },
+    ],
+  },
+  "multiples-myelom": {
+    art: "ausstrich", naeherung: ["normal-knochenmark"],
+    hinweis: "HE-Schnitt statt Ausstrich.",
+    ort: "Knochenmarkausstrich, May-Grünwald-Giemsa-Färbung.",
+    normal: "Plasmazellen unter 5 % der kernhaltigen Zellen.",
+    gewebe: [
+      "Dichtes Nebeneinander kernhaltiger Zellen ohne Dominanz der Erythrozyten: Knochenmark.",
+      "Exzentrischer Kern, basophiles Zytoplasma, perinukleärer Hof: Plasmazelle.",
+    ],
+    atypien: [
+      "Anisozytose, unreifes Chromatin und Nukleolen sprechen für plasmablastische Differenzierung.",
+    ],
+    kriterien: [
+      "Klonale Plasmazellen ab 10 % oder histologisch gesichertes Plasmozytom, plus ein myelomdefinierendes Ereignis.",
+      "CRAB: Calcium über 2,75 mmol/l, Niereninsuffizienz (Kreatinin über 2 mg/dl oder Clearance unter 40 ml/min), Hämoglobin unter 10 g/dl, Osteolyse.",
+      "SLiM: Plasmazellen ab 60 %, Freie-Leichtketten-Quotient ab 100, mehr als eine fokale Läsion im MRT.",
+      "Immunfixation, freie Leichtketten, Ganzkörper-CT. Immunphänotyp CD38, CD138, CD56.",
+    ],
+    schluss: "Markinfiltration durch Plasmazellen: Myelom, wenn klonal und ein CRAB- oder SLiM-Kriterium erfüllt ist. Reaktive Plasmozytose ist polyklonal. Unter 10 % ohne Organschaden: MGUS.",
+    marken: [
+      { x: 25, y: 30, rx: 5, ry: 7, krank: true, name: "Plasmazelle", text: "Exzentrischer Kern, tiefblaues Zytoplasma." },
+      { x: 42, y: 93, rx: 5, ry: 6, krank: true, name: "Plasmazelle", text: "Perinukleäre Aufhellung (Golgi-Apparat)." },
+      { x: 63, y: 85, rx: 5, ry: 6, krank: true, name: "Atypische Plasmazelle", text: "Großer Kern, aufgelockertes Chromatin." },
+      { x: 47, y: 7, rx: 6, ry: 6, name: "Übrige Zellen", text: "Plasmazellen und Reste der Hämatopoese." },
+    ],
+  },
+  "kugelzellen": {
+    art: "ausstrich", normalbild: ["normal-blut"],
+    ort: "Peripherer Blutausstrich, Übersicht, Färbung nach Romanowsky.",
+    normal: "Zentrale Aufhellung ein Drittel des Durchmessers.",
+    gewebe: [
+      "Kernlose Zellen: Erythrozyten.",
+      "Leitmerkmal: klein, rund, dicht gefärbt, ohne zentrale Aufhellung.",
+    ],
+    atypien: [
+      "Anisozytose durch Sphärozyten und größere Retikulozyten.",
+    ],
+    kriterien: [
+      "MCHC über 35 g/dl, RDW erhöht, Retikulozytose.",
+      "EMA-Bindungstest vermindert oder Acidified-Glycerol-Lysis-Test verkürzt.",
+      "Direkter Coombs-Test negativ.",
+      "Familienanamnese, Splenomegalie, Bilirubinkonkremente. Gene: ANK1, SPTB, SLC4A1.",
+    ],
+    schluss: "Sphärozyten bei negativem Coombs-Test: hereditäre Sphärozytose. Positiver Coombs-Test: autoimmunhämolytische Anämie vom Wärmetyp, der Ausstrich ist identisch.",
+    marken: [
+      { x: 38, y: 45, rx: 8, ry: 9, krank: true, name: "Sphärozyten", text: "Kleiner Durchmesser, homogene Anfärbung." },
+      { x: 70, y: 73, rx: 8, ry: 9, krank: true, name: "Sphärozyten", text: "Fehlende zentrale Aufhellung." },
+      { x: 90, y: 53, rx: 7, ry: 8, name: "Erythrozyten mit Restaufhellung", text: "Variables Bild." },
+    ],
+  },
+  "targetzellen": {
+    art: "ausstrich", normalbild: ["normal-blut"],
+    ort: "Peripherer Blutausstrich, Übersicht, Färbung nach Romanowsky.",
+    normal: "Zentrale Aufhellung ohne Zentrum.",
+    gewebe: [
+      "Kernlose Zellen: Erythrozyten.",
+      "Leitmerkmal: zentrales Hämoglobin in der Aufhellung, Schießscheibe.",
+    ],
+    atypien: [
+      "Gemischtes Bild aus Kodozyten und Sphärozyten.",
+    ],
+    kriterien: [
+      "Ursachen: Thalassämie, HbC, HbS, Cholestase und Lebererkrankung, Asplenie.",
+      "Mentzer-Index (MCV durch Erythrozytenzahl in Millionen) unter 13: Thalassämie wahrscheinlicher als Eisenmangel.",
+      "HbA2 über 3,5 %: heterozygote Beta-Thalassämie.",
+    ],
+    schluss: "Targetzellen sind ein Muster, keine Diagnose. Hämoglobinanalyse, Ferritin und Leberwerte klären die Ursache. Alle Zellen einer Stelle betroffen: Trocknungsartefakt.",
+    marken: [
+      { x: 70, y: 32, rx: 8, ry: 9, krank: true, name: "Targetzellen", text: "Kodozyten mit zentralem Hämoglobinfleck." },
+      { x: 55, y: 13, rx: 7, ry: 7, krank: true, name: "Targetzellen", text: "Verhältnis von Oberfläche zu Volumen erhöht." },
+      { x: 20, y: 8, rx: 8, ry: 7, krank: true, name: "Sphärozyten", text: "Homogen dicht." },
+      { x: 59, y: 36, rx: 3, ry: 4, name: "Neutrophiler Granulozyt", text: "Segmentiert." },
+    ],
+  },
+  "akanthozyten": {
+    art: "ausstrich", normalbild: ["normal-blut"],
+    ort: "Peripherer Blutausstrich, Färbung nach Romanowsky.",
+    normal: "Glatte Erythrozytenkontur.",
+    gewebe: [
+      "Kernlose Zellen: Erythrozyten.",
+      "Leitmerkmal: wenige, ungleich lange und ungleich verteilte Ausläufer.",
+    ],
+    atypien: [
+      "5 bis 10 Spikulae, unregelmäßig, Zelle dicht.",
+    ],
+    kriterien: [
+      "Fortgeschrittene Leberzirrhose (Spur Cell Anemia), Abetalipoproteinämie, Neuroakanthozytose, Asplenie.",
+      "Lipidstatus mit ApoB, Leberwerte.",
+      "Echinozyt: 10 bis 30 gleichmäßige Spikulae, zentrale Aufhellung erhalten.",
+    ],
+    schluss: "Unregelmäßige Spikulae: Akanthozyten. Im Urin beweisen sie eine glomeruläre Hämaturie, dort als Ringform mit Ausstülpungen.",
+    marken: [
+      { x: 45, y: 36, rx: 3, ry: 4, krank: true, name: "Akanthozyt", text: "Irreguläre Spikulae." },
+      { x: 31, y: 69, rx: 3, ry: 4, krank: true, name: "Akanthozyt", text: "Ungleiche Länge." },
+      { x: 50, y: 79, rx: 3, ry: 4, krank: true, name: "Akanthozyt", text: "Keine zentrale Aufhellung." },
+      { x: 57, y: 26, rx: 3, ry: 3, name: "Normaler Erythrozyt", text: "Rund." },
+    ],
+  },
+  "basophile-tuepfelung": {
+    art: "ausstrich", normalbild: ["normal-blut"],
+    ort: "Peripherer Blutausstrich, Färbung nach Romanowsky.",
+    normal: "Homogenes Zytoplasma.",
+    gewebe: [
+      "Kernlose Zellen: Erythrozyten.",
+      "Leitmerkmal: zahlreiche feine bis grobe blaue Granula, über die ganze Zelle verteilt.",
+    ],
+    atypien: [
+      "Anulozyten daneben: Hypochromie.",
+    ],
+    kriterien: [
+      "Grob: Bleiintoxikation, Pyrimidin-5'-Nukleotidase-Mangel. Fein: Thalassämie, MDS, megaloblastäre Anämie.",
+      "Blutbleispiegel, Zinkprotoporphyrin, Delta-Aminolävulinsäure im Urin.",
+      "Hemmung von ALA-Dehydratase und Ferrochelatase.",
+    ],
+    schluss: "Grobe Tüpfelung mit mikrozytärer Anämie und Koliken: Bleiintoxikation. Pappenheimer-Körperchen liegen randständig in Gruppen und sind eisenpositiv.",
+    marken: [
+      { x: 54, y: 53, rx: 4, ry: 5, krank: true, name: "Basophile Tüpfelung", text: "Aggregierte Ribosomen." },
+      { x: 39, y: 74, rx: 4, ry: 5, krank: true, name: "Basophile Tüpfelung", text: "Grob." },
+      { x: 24, y: 28, rx: 4, ry: 5, krank: true, name: "Basophile Tüpfelung", text: "Mit Polychromasie." },
+      { x: 80, y: 37, rx: 5, ry: 7, name: "Neutrophiler Granulozyt", text: "Segmentiert." },
+    ],
+  },
+  "pseudo-pelger": {
+    art: "ausstrich", normalbild: ["normal-blut"],
+    ort: "Peripherer Blutausstrich, Färbung nach Romanowsky.",
+    normal: "Granulozyten mit drei bis fünf Segmenten und feinen Granula.",
+    gewebe: [
+      "Segmentierter Kern mit dichtem Chromatin: reifer Granulozyt.",
+      "Leitmerkmal: nur zwei runde Segmente, blasses Zytoplasma.",
+    ],
+    atypien: [
+      "Hyperkondensiertes Chromatin, Hyposegmentierung, Hypogranularität.",
+    ],
+    kriterien: [
+      "MDS: Dysplasie in mindestens 10 % der Zellen einer Reihe, Zytopenie, Blasten unter 20 %.",
+      "Knochenmark mit Eisenfärbung, Zytogenetik, NGS. Risiko: IPSS-R oder IPSS-M.",
+      "Pelger-Huët-Anomalie: LBR-Gen, fast alle Granulozyten betroffen, normale Granula, harmlos.",
+    ],
+    schluss: "Erworbene Hyposegmentierung mit Hypogranularität: Pseudo-Pelger-Zelle, MDS-Verdacht. Medikamente wie Mycophenolat oder Valproat ausschließen.",
+    marken: [
+      { x: 47, y: 47, rx: 9, ry: 6, krank: true, name: "Bilobulierter Kern", text: "„Pince-nez“-Form, dünne Brücke." },
+      { x: 47, y: 40, rx: 11, ry: 5, krank: true, name: "Hypogranuliertes Zytoplasma", text: "Dysplasiezeichen." },
+      { x: 37, y: 24, rx: 7, ry: 5, name: "Erythrozyt", text: "Dysmorph, Anisopoikilozytose." },
+    ],
+  },
+  "retikulozyten": {
+    art: "ausstrich", naeherung: ["normal-blut"],
+    hinweis: "Giemsa-Färbung statt Supravitalfärbung. Retikulozyten erscheinen hier nur leicht polychromatisch.",
+    ort: "Blut, Supravitalfärbung (Neumethylenblau oder Brillantkresylblau).",
+    normal: "0,5 bis 2 % der Erythrozyten.",
+    gewebe: [
+      "Kernlose Zellen: rote Reihe nach Kernausstoßung.",
+      "Leitmerkmal: präzipitierte RNA als blaues Netz, nur mit Supravitalfärbung.",
+    ],
+    atypien: [
+      "Mit der Reifung nimmt das Netz ab, Einteilung nach Heilmeyer I bis IV.",
+    ],
+    kriterien: [
+      "Retikulozyten-Produktionsindex: über 2 bis 3 regenerativ (Hämolyse, Blutung), unter 2 hyporegenerativ.",
+      "Ret-He unter 28 bis 29 pg: Eisenmangel der Erythropoese.",
+      "In der Romanowsky-Färbung als polychromatische Erythrozyten sichtbar.",
+    ],
+    schluss: "Netzförmige RNA in der Supravitalfärbung: Retikulozyten. Heinz-Körper färben sich ebenfalls supravital, sind aber rund und randständig.",
+    marken: [
+      { x: 62, y: 18, rx: 5, ry: 9, krank: true, name: "Retikulozyt", text: "Dichte Substantia granulofilamentosa: unreif." },
+      { x: 30, y: 76, rx: 6, ry: 8, krank: true, name: "Retikulozyt", text: "Feingranulär: reifer." },
+      { x: 62, y: 84, rx: 6, ry: 8, krank: true, name: "Retikulozyt", text: "Netzartige RNA-Reste." },
+      { x: 21, y: 20, rx: 5, ry: 7, name: "Reifer Erythrozyt", text: "Homogen." },
+    ],
+  },
+  "burkitt-lymphom": {
+    art: "ausstrich", naeherung: ["normal-lymphknoten"],
+    hinweis: "HE-Schnitt statt Tupfpräparat.",
+    ort: "Tupfpräparat, Wright-Färbung.",
+    normal: "Reife Lymphozyten ohne Vakuolen.",
+    gewebe: [
+      "Einzeln liegende Rundzellen ohne Kohäsion: lymphatisch oder hämatopoetisch, kein Karzinom.",
+      "Tiefbasophiles Zytoplasma ohne Granula: aktivierte B-Zell-Reihe.",
+    ],
+    atypien: [
+      "Monomorph, mittelgroß, grobes Chromatin, zwei bis fünf Nukleolen.",
+    ],
+    kriterien: [
+      "MYC-Translokation, meist t(8;14), seltener t(2;8), t(8;22).",
+      "Immunphänotyp: CD20, CD10, BCL6 positiv, BCL2 negativ, TdT negativ, Ki-67 nahezu 100 %.",
+      "Histologie: Sternenhimmelbild durch Makrophagen mit Apoptosematerial.",
+      "EBV: endemisch fast immer, sporadisch in 20 bis 30 %.",
+    ],
+    schluss: "Vakuolisierte, monomorphe, basophile Zellen: Burkitt-Lymphom. ALL-Blasten sind TdT-positiv. Vor Therapie Tumorlyseprophylaxe mit Hydrierung und Rasburicase.",
+    marken: [
+      { x: 36, y: 24, rx: 10, ry: 11, krank: true, name: "Tumorzelle mit Vakuolen", text: "Scharf begrenzte Lipidvakuolen." },
+      { x: 52, y: 63, rx: 10, ry: 11, krank: true, name: "Tumorzelle", text: "Runder Kern, mehrere Nukleolen." },
+      { x: 48, y: 86, rx: 11, ry: 12, krank: true, name: "Tumorzelle", text: "Tiefblaues Zytoplasma." },
+      { x: 68, y: 61, rx: 5, ry: 4, name: "Erythrozyt", text: "Größenvergleich." },
+    ],
+  },
+  "follikulaeres-lymphom": {
+    art: "histo", normalbild: ["normal-lymphknoten"],
+    ort: "Lymphknoten, HE-Färbung, Übersicht.",
+    normal: "Wenige, subkapsuläre Follikel mit Mantelzone, Parakortex und Sinus offen.",
+    gewebe: [
+      "Dichte, basophile Lymphozytenrasen: lymphatisches Gewebe.",
+      "Kein Epithel: Tonsille und Darm unwahrscheinlich.",
+    ],
+    atypien: [
+      "Follikel gleich groß, keine Polarität, keine Tingible-Body-Makrophagen.",
+      "Zentrozyten und Zentroblasten sind erst bei stärkerer Vergrößerung zu zählen.",
+    ],
+    kriterien: [
+      "Immunhistochemie: CD20, CD10, BCL6 positiv, BCL2 in den Follikeln positiv.",
+      "Genetik: t(14;18), IGH::BCL2 in etwa 85 %.",
+      "Grad nach Zentroblasten je Gesichtsfeld: 1 bis 2 bis 15, 3 darüber.",
+      "Prognose: FLIPI.",
+    ],
+    schluss: "Dicht gepackte, monotone Follikel: follikuläres Lymphom. Bei reaktiver Hyperplasie sind die Keimzentren BCL2-negativ, polarisiert und verschieden groß.",
+    marken: [
+      { x: 25, y: 45, rx: 12, ry: 15, krank: true, name: "Neoplastischer Follikel", text: "Rundlich, monoton, ohne deutliche Mantelzone." },
+      { x: 55, y: 65, rx: 12, ry: 15, krank: true, name: "Dicht benachbarter Follikel", text: "„Back-to-back“-Lagerung." },
+      { x: 70, y: 17, rx: 10, ry: 7, name: "Interfollikuläres Gewebe", text: "Schmaler Streifen." },
+    ],
+  },
+  "tropfenzellen": {
+    art: "ausstrich", normalbild: ["normal-blut"],
+    ort: "Peripherer Blutausstrich, Färbung nach Romanowsky.",
+    normal: "Runde Erythrozyten.",
+    gewebe: [
+      "Kernlose Zellen: Erythrozyten.",
+      "Leitmerkmal: ein einzelner, ausgezogener Fortsatz.",
+    ],
+    atypien: [
+      "Fortsätze weisen in verschiedene Richtungen.",
+    ],
+    kriterien: [
+      "Leukoerythroblastisches Blutbild: kernhaltige Vorstufen und unreife Granulozyten.",
+      "Knochenmarkbiopsie: Megakaryozytencluster, Retikulin- oder Kollagenfibrose Grad 2 bis 3.",
+      "JAK2, CALR oder MPL. Splenomegalie, LDH erhöht.",
+      "Weitere Ursachen: Knochenmarkmetastasen, Thalassämie.",
+    ],
+    schluss: "Dakryozyten mit Splenomegalie: primäre Myelofibrose oder andere Markverdrängung. Zeigen alle Spitzen in eine Richtung, liegt ein Artefakt vor.",
+    marken: [
+      { x: 69, y: 43, rx: 3, ry: 7, krank: true, name: "Dakryozyt", text: "Einseitig spitz ausgezogen." },
+      { x: 42, y: 62, rx: 3, ry: 6, krank: true, name: "Dakryozyt", text: "Andere Ausrichtung: kein Ausstrichartefakt." },
+      { x: 63, y: 48, rx: 4, ry: 6, krank: true, name: "Dakryozyt", text: "Tropfenform." },
+      { x: 60, y: 65, rx: 3, ry: 4, name: "Runder Erythrozyt", text: "Vergleich." },
+    ],
+  },
+  "hypersegmentierte-granulozyten": {
+    art: "ausstrich", normalbild: ["normal-blut"],
+    ort: "Peripherer Blutausstrich, starke Vergrößerung, Färbung nach Romanowsky.",
+    normal: "Drei bis fünf Kernsegmente.",
+    gewebe: [
+      "Segmentierter Kern, feine Granula: neutrophiler Granulozyt.",
+      "Leitmerkmal: Zahl der Segmente.",
+    ],
+    atypien: [
+      "Zelle vergrößert, dünne Kernbrücken.",
+    ],
+    kriterien: [
+      "Ein Granulozyt mit sechs oder mehr Segmenten oder über 5 % mit fünf Segmenten.",
+      "MCV über 100 fl, Makroovalozyten, LDH erhöht (ineffektive Erythropoese).",
+      "Holotranscobalamin, Methylmalonsäure (B12-Mangel), Homocystein, Folsäure.",
+      "Ursache: Intrinsic-Faktor- und Parietalzellantikörper, Gastroskopie.",
+    ],
+    schluss: "Hypersegmentierung mit Makrozytose: megaloblastäre Anämie. Bei Alkohol oder Lebererkrankung fehlt die Hypersegmentierung. B12 vor Folsäure ausgleichen, sonst droht eine funikuläre Myelose.",
+    marken: [
+      { x: 39, y: 33, rx: 9, ry: 13, krank: true, name: "Hypersegmentierter Granulozyt", text: "Deutlich mehr als fünf Segmente." },
+      { x: 60, y: 64, rx: 8, ry: 12, krank: true, name: "Hypersegmentierter Granulozyt", text: "Mindestens sechs Segmente." },
+      { x: 60, y: 33, rx: 4, ry: 5, name: "Erythrozyt", text: "Größenvergleich, auf Makroovalozyten achten." },
+    ],
+  },
+  "elliptozyten": {
+    art: "ausstrich", normalbild: ["normal-blut"],
+    ort: "Peripherer Blutausstrich, Übersicht, Färbung nach Romanowsky.",
+    normal: "Elliptozyten unter etwa 5 %.",
+    gewebe: [
+      "Kernlose Zellen: Erythrozyten.",
+      "Leitmerkmal: elongiert, beide Enden abgerundet.",
+    ],
+    atypien: [
+      "Anteil der Elliptozyten weit über 25 %, zentrale Aufhellung meist erhalten.",
+    ],
+    kriterien: [
+      "Hereditäre Elliptozytose: über 25 % Elliptozyten, Familienanamnese.",
+      "Gene: SPTA1, SPTB, EPB41. Meist asymptomatisch.",
+      "Pyropoikilozytose: schwere homozygote Form.",
+    ],
+    schluss: "Überwiegend elliptische Zellen ohne Anämie: hereditäre Elliptozytose. Beim Eisenmangel sind es schmale, blasse Bleistiftzellen in geringer Zahl.",
+    marken: [
+      { x: 22, y: 33, rx: 9, ry: 10, krank: true, name: "Elliptozyten", text: "Oval bis stabförmig." },
+      { x: 75, y: 62, rx: 9, ry: 10, krank: true, name: "Elliptozyten", text: "Abgerundete Enden." },
+      { x: 62, y: 88, rx: 5, ry: 5, name: "Annähernd runde Erythrozyten", text: "Restpopulation." },
+    ],
+  },
+  "eisenmangel-ausstrich": {
+    art: "ausstrich", normalbild: ["normal-blut"],
+    ort: "Peripherer Blutausstrich, Färbung nach Romanowsky.",
+    normal: "Erythrozyt etwa so groß wie der Kern eines kleinen Lymphozyten.",
+    gewebe: [
+      "Kernlose Zellen: Erythrozyten.",
+      "Größenreferenz: Kern des kleinen Lymphozyten.",
+    ],
+    atypien: [
+      "Anisozytose, Mikrozytose, Hypochromie, einzelne Bleistiftzellen.",
+    ],
+    kriterien: [
+      "Ferritin unter 30 µg/l. Bei Entzündung bis 100 µg/l möglich.",
+      "Transferrinsättigung unter 20 %, löslicher Transferrinrezeptor erhöht, RDW erhöht.",
+      "Ursache: gynäkologische Blutung, gastrointestinale Blutung, Malabsorption. Beim Mann und postmenopausal Endoskopie.",
+    ],
+    schluss: "Mikrozytär, hypochrom, Anulozyten: Eisenmangelanämie. Bei Thalassämie ist die Erythrozytenzahl hoch und das Ferritin normal, bei Anämie chronischer Erkrankung Ferritin hoch und Transferrin niedrig.",
+    marken: [
+      { x: 30, y: 79.5, rx: 4, ry: 6, krank: true, name: "Anulozyt", text: "Schmaler Hämoglobinring, Hypochromie." },
+      { x: 27, y: 50, rx: 4, ry: 5, krank: true, name: "Hypochromer Erythrozyt", text: "Zentrale Aufhellung über die Hälfte." },
+      { x: 70, y: 31, rx: 5, ry: 6, krank: true, name: "Mikrozytäre Erythrozyten", text: "Kleiner als der Lymphozytenkern." },
+      { x: 38, y: 57, rx: 5, ry: 6, name: "Kleiner Lymphozyt", text: "Größenreferenz." },
+    ],
+  },
+  "ringsideroblasten": {
+    art: "ausstrich", naeherung: ["normal-knochenmark"],
+    hinweis: "HE-Schnitt statt Ausstrich.",
+    ort: "Knochenmarkausstrich, Berliner-Blau-Färbung, Eisen blau.",
+    normal: "Sideroblasten mit ein bis fünf verstreuten Granula.",
+    gewebe: [
+      "Kernhaltige Zellen neben kernlosen Erythrozyten: Knochenmark.",
+      "Kleine, runde Kerne: Erythroblasten.",
+    ],
+    atypien: [
+      "Mindestens fünf Granula, perinukleär, über mindestens ein Drittel der Kernzirkumferenz.",
+    ],
+    kriterien: [
+      "Ringsideroblasten ab 15 % der Erythroblasten, bei SF3B1-Mutation ab 5 %.",
+      "MDS mit niedriger Blastenzahl und SF3B1-Mutation (WHO 2022).",
+      "Sekundär: Alkohol, Isoniazid, Linezolid, Kupfermangel, Blei. Hereditär: ALAS2, X-chromosomal.",
+    ],
+    schluss: "Mitochondriale Eisenablagerung um den Kern: Ringsideroblasten. Reversible Ursachen vor der Diagnose MDS ausschließen. Therapie bei MDS: Luspatercept.",
+    marken: [
+      { x: 72, y: 34, rx: 5, ry: 7, krank: true, name: "Ringsideroblast", text: "Perinukleärer Eisenring." },
+      { x: 45, y: 68, rx: 4, ry: 6, krank: true, name: "Ringsideroblast", text: "Granula um den Kern." },
+      { x: 10, y: 30, rx: 3, ry: 6, krank: true, name: "Ringsideroblast", text: "Dichter Granulakranz." },
+      { x: 42, y: 45, rx: 5, ry: 6, name: "Granulozytäre Zelle", text: "Ohne perinukleären Ring." },
+    ],
+  },
+  "thalassaemie-ausstrich": {
+    art: "ausstrich", normalbild: ["normal-blut"],
+    ort: "Peripherer Blutausstrich, Übersicht, grünlicher Hintergrund durch die Aufnahme.",
+    normal: "Normozytäre, normochrome Erythrozyten, keine kernhaltigen Vorstufen.",
+    gewebe: [
+      "Kernlose Zellen: Erythrozyten.",
+      "Kleine, runde, dichte Kerne: Erythroblasten.",
+    ],
+    atypien: [
+      "Mikrozytose, Hypochromie, Targetzellen, Anisopoikilozytose.",
+    ],
+    kriterien: [
+      "MCV deutlich erniedrigt bei hoher Erythrozytenzahl, Mentzer-Index unter 13, RDW normal bis erhöht.",
+      "Ferritin normal bis erhöht.",
+      "Hämoglobinanalyse: HbA2 über 3,5 % bei Beta-Thalassaemia minor. HbF erhöht und HbA2 normal bei Delta-Beta-Thalassämie.",
+      "Alpha-Thalassämie: Hämoglobinanalyse oft normal, Genetik.",
+    ],
+    schluss: "Mikrozytose mit Erythroblasten und Targetzellen: Thalassämie, laut Quelle Delta-Beta-Thalassämie. Keine Eisengabe ohne nachgewiesenen Mangel. Partnerdiagnostik vor Kinderwunsch.",
+    marken: [
+      { x: 83, y: 17, rx: 3, ry: 4, krank: true, name: "Kernhaltige Zelle", text: "Dichter Kern, vereinbar mit Erythroblast." },
+      { x: 35, y: 62, rx: 2.5, ry: 3, krank: true, name: "Erythroblast", text: "Pyknotischer Kern." },
+      { x: 42, y: 71, rx: 2.5, ry: 3, krank: true, name: "Erythroblast", text: "Ausschwemmung durch gesteigerte Erythropoese." },
+      { x: 72, y: 38, rx: 9, ry: 9, krank: true, name: "Poikilozytose", text: "Mikrozyten und Targetzellen." },
+    ],
+  },
+  "eosinophiler": {
+    art: "ausstrich", normalbild: ["normal-blut"],
+    ort: "Peripherer Blutausstrich, Färbung nach Romanowsky.",
+    normal: "1 bis 4 % der Leukozyten, unter 500/µl.",
+    gewebe: [
+      "Kern: zweigelappt, dichtes Chromatin, reifer Granulozyt.",
+      "Granula: groß, gleichmäßig, orangerot, verdecken den Kern nicht.",
+    ],
+    atypien: [
+      "Granula enthalten Major Basic Protein, eosinophiles kationisches Protein und Peroxidase.",
+    ],
+    kriterien: [
+      "Basophiler: grobe, schwarzblaue Granula über dem Kern.",
+      "Neutrophiler: feine, blasse Granula, drei bis fünf Segmente.",
+      "Hypereosinophilie ab 1500/µl: Organbeteiligung prüfen, FIP1L1::PDGFRA, EGPA, Parasiten.",
+    ],
+    schluss: "Zwei Segmente und große orangerote Granula: eosinophiler Granulozyt.",
+    marken: [
+      { x: 47, y: 45, rx: 5, ry: 7, name: "Eosinophiler Granulozyt", text: "Bilobulierter Kern, eosinophile Granula." },
+      { x: 28, y: 43, rx: 4, ry: 5, name: "Echinozyten", text: "Gleichmäßige Zähnelung, hier am ehesten Lagerungsartefakt." },
+      { x: 78.5, y: 42, rx: 4, ry: 5, name: "Erythrozyt", text: "Größenvergleich." },
+    ],
+  },
+  "neutrophile": {
+    art: "ausstrich", normalbild: ["normal-blut"],
+    ort: "Peripherer Blutausstrich, Färbung nach Romanowsky.",
+    normal: "50 bis 70 % der Leukozyten, 1800 bis 7700/µl.",
+    gewebe: [
+      "Kern segmentiert mit dünnen Chromatinbrücken: reifer Granulozyt.",
+      "Granula fein, blassrosa bis violett: neutrophil.",
+    ],
+    atypien: [
+      "Toxische Granulation und Döhle-Körperchen als Entzündungszeichen suchen.",
+    ],
+    kriterien: [
+      "Stabkernig: Kern ohne Segmentierung, Einschnürung unter einem Drittel. Über 5 %: Linksverschiebung.",
+      "Neutropenie unter 1500/µl, Agranulozytose unter 500/µl.",
+      "Hypersegmentierung ab sechs Segmenten.",
+    ],
+    schluss: "Drei bis fünf Segmente und feine Granula: neutrophiler Granulozyt, Normalbefund.",
+    marken: [
+      { x: 41, y: 19, rx: 6, ry: 7, name: "Segmentkerniger Granulozyt", text: "Mehrere Segmente." },
+      { x: 44, y: 30, rx: 6, ry: 7, name: "Segmentkerniger Granulozyt", text: "Feine Granula." },
+      { x: 60, y: 73, rx: 6, ry: 7, name: "Segmentkerniger Granulozyt", text: "Dünne Kernbrücken." },
+      { x: 24.5, y: 58.5, rx: 4, ry: 5, name: "Erythrozyten", text: "Größenvergleich." },
+    ],
+  },
+  "lymphozyt": {
+    art: "ausstrich", normalbild: ["normal-blut"],
+    ort: "Peripherer Blutausstrich, starke Vergrößerung, Färbung nach Romanowsky.",
+    normal: "20 bis 45 % der Leukozyten, 1000 bis 4000/µl.",
+    gewebe: [
+      "Runder, nicht segmentierter Kern ohne Granula: lymphatisch.",
+      "Größe etwas über einem Erythrozyten: kleiner Lymphozyt.",
+    ],
+    atypien: [
+      "Chromatin schollig verdichtet, Nukleolen nicht sichtbar.",
+    ],
+    kriterien: [
+      "Reaktiver Lymphozyt: groß, reichlich basophiles Zytoplasma, schmiegt sich an Erythrozyten, etwa bei EBV.",
+      "Lymphoblast: feines Chromatin, Nukleolen.",
+      "T-, B- und NK-Zellen sind nur immunphänotypisch zu trennen.",
+    ],
+    schluss: "Kleiner, runder, dichter Kern mit schmalem Saum: reifer Lymphozyt.",
+    marken: [
+      { x: 49, y: 51, rx: 9, ry: 14, name: "Kleiner Lymphozyt", text: "Runder, dichter Kern, schmaler basophiler Saum." },
+      { x: 84, y: 63, rx: 3, ry: 4, name: "Thrombozyt", text: "Kernlos, violett." },
+      { x: 47, y: 10, rx: 7, ry: 10, name: "Erythrozyt", text: "Etwa kerngroß." },
+    ],
+  },
+  "basophiler": {
+    art: "ausstrich", normalbild: ["normal-blut"],
+    ort: "Peripherer Blutausstrich, Färbung nach Romanowsky.",
+    normal: "Unter 1 % der Leukozyten.",
+    gewebe: [
+      "Granula grob, schwarzblau, überlagern den Kern.",
+      "Kern zwei- bis dreigelappt, kaum erkennbar.",
+    ],
+    atypien: [
+      "Granula enthalten Histamin und Heparin.",
+    ],
+    kriterien: [
+      "Mastzelle: im Gewebe, größer, runder Kern, feinere und zahlreichere Granula.",
+      "Basophilie über 200/µl: CML und andere myeloproliferative Neoplasien.",
+      "Toxische Granulation von Neutrophilen ist feiner.",
+    ],
+    schluss: "Grobe, kernüberlagernde, dunkle Granula: basophiler Granulozyt.",
+    marken: [
+      { x: 37, y: 49, rx: 7, ry: 9, name: "Basophiler Granulozyt", text: "Grobe metachromatische Granula." },
+      { x: 62, y: 53, rx: 7, ry: 8, name: "Basophiler Granulozyt", text: "Kern verdeckt." },
+      { x: 63, y: 31.5, rx: 4.5, ry: 5.5, name: "Erythrozyt", text: "Größenvergleich." },
+    ],
+  },
+  "monozyt": {
+    art: "ausstrich", normalbild: ["normal-blut"],
+    ort: "Peripherer Blutausstrich, starke Vergrößerung, Giemsa-Färbung.",
+    normal: "2 bis 8 % der Leukozyten.",
+    gewebe: [
+      "Größter Leukozyt des peripheren Bluts, 15 bis 20 µm.",
+      "Kern nierenförmig oder gebuchtet, aufgelockertes Chromatin.",
+    ],
+    atypien: [
+      "Zytoplasma mit staubfeinen azurophilen Granula, teils Vakuolen.",
+    ],
+    kriterien: [
+      "Reaktiver Lymphozyt: Kernchromatin dichter, Zytoplasma am Rand dunkler.",
+      "Monozytose ab 500/µl und 10 % über drei Monate: CMML erwägen.",
+      "Monoblast: feines Chromatin, Nukleolen.",
+    ],
+    schluss: "Große Zelle mit gebuchtetem Kern und graublauem Zytoplasma: Monozyt.",
+    marken: [
+      { x: 42, y: 54, rx: 11, ry: 15, name: "Monozyt", text: "Gebuchteter Kern, graublaues Zytoplasma." },
+      { x: 60, y: 42, rx: 11, ry: 16, name: "Monozyt", text: "Nierenförmiger Kern." },
+      { x: 80, y: 15, rx: 6, ry: 8, name: "Erythrozyt", text: "Größenvergleich." },
+      { x: 48, y: 23, rx: 2, ry: 3, name: "Thrombozyt", text: "Violett, kernlos." },
+    ],
+  },
+  "thrombozyten": {
+    art: "ausstrich", normalbild: ["normal-blut"],
+    ort: "Peripherer Blutausstrich, Übersicht, Färbung nach Romanowsky.",
+    normal: "150 000 bis 400 000/µl.",
+    gewebe: [
+      "Kernlose, 2 bis 3 µm große violette Fragmente: Thrombozyten.",
+      "Liegen frei zwischen den Erythrozyten.",
+    ],
+    atypien: [
+      "Größe unter einem Drittel des Erythrozyten.",
+    ],
+    kriterien: [
+      "Schätzung: Thrombozyten je Ölimmersionsfeld mal 15 000 bis 20 000.",
+      "Pseudothrombozytopenie: Aggregate im EDTA-Blut, Kontrolle in Citrat.",
+      "Riesenthrombozyten: MYH9-Erkrankung, Bernard-Soulier-Syndrom, gesteigerter Umsatz.",
+    ],
+    schluss: "Kleine kernlose Granulakörper in normaler Dichte: Thrombozyten, Normalbefund.",
+    marken: [
+      { x: 33, y: 13, rx: 3, ry: 4, name: "Thrombozyt", text: "Zentrales Granulomer, heller Rand." },
+      { x: 74, y: 52, rx: 4, ry: 5, name: "Thrombozytengruppe", text: "Einzeln abgrenzbar, kein Aggregat." },
+      { x: 25, y: 38, rx: 6, ry: 6, name: "Erythrozyten", text: "Größenvergleich." },
+    ],
+  },
+  "plasmazellen": {
+    art: "histo", naeherung: ["normal-knochenmark"],
+    hinweis: "Regelrechtes Mark mit bunter Hämatopoese, Plasmazellen unter 5 %.",
+    ort: "Plasmozytom, HE-Färbung, sehr starke Vergrößerung.",
+    normal: "Plasmazellen vereinzelt, polyklonal.",
+    gewebe: [
+      "Rasen einzelner, nicht kohäsiver Zellen ohne Drüsen oder Epithelverband.",
+      "Exzentrischer Kern mit Radspeichenchromatin, amphophiles Zytoplasma: Plasmazellen.",
+      "Das Ursprungsgewebe ist vollständig ersetzt und im Ausschnitt nicht bestimmbar.",
+    ],
+    atypien: [
+      "Dichte, monomorphe Infiltration, geringe Pleomorphie, keine Nekrose.",
+    ],
+    kriterien: [
+      "CD138 und CD38 positiv, CD20 meist negativ.",
+      "Leichtkettenrestriktion Kappa oder Lambda beweist die Monoklonalität.",
+      "Solitäres Plasmozytom: eine Läsion, Knochenmark unter 10 % klonale Plasmazellen, kein CRAB.",
+    ],
+    schluss: "Monomorpher Plasmazellrasen: Plasmozytom, sofern leichtkettenrestringiert. Chronische Entzündung ist polyklonal und gemischtzellig.",
+    marken: [
+      { x: 12, y: 19, rx: 5, ry: 7, krank: true, name: "Plasmazelle", text: "Radspeichenchromatin." },
+      { x: 76, y: 15, rx: 5, ry: 7, krank: true, name: "Plasmazelle", text: "Gut erkennbare Chromatinschollen." },
+      { x: 50, y: 51, rx: 5, ry: 7, krank: true, name: "Plasmazelle", text: "Exzentrischer Kern, perinukleärer Hof." },
+      { x: 87, y: 32, rx: 4, ry: 12, name: "Kapillare mit Erythrozyten", text: "Eosinophil." },
+    ],
+  },
+  "russell-koerperchen": {
+    art: "histo", naeherung: ["normal-knochenmark"],
+    hinweis: "Regelrechtes Mark mit bunter Hämatopoese, Plasmazellen unter 5 %.",
+    ort: "Plasmazellreiches Infiltrat, HE-Färbung, starke Vergrößerung.",
+    normal: "Plasmazellen ohne Einschlüsse.",
+    gewebe: [
+      "Dichtes Infiltrat einzelner Zellen in kollagenem Stroma.",
+      "Exzentrische Kerne mit Radspeichenchromatin: Plasmazellen.",
+    ],
+    atypien: [
+      "Einschluss verdrängt den Kern an den Rand (Mott-Zelle bei multiplen Einschlüssen).",
+    ],
+    kriterien: [
+      "Russell: zytoplasmatisch. Dutcher: scheinbar intranukleär durch Zytoplasmainvagination.",
+      "PAS positiv bei IgM, sonst variabel.",
+      "Vorkommen: chronische Entzündung, Myelom, lymphoplasmozytisches Lymphom.",
+    ],
+    schluss: "Eosinophile Immunglobulinkugeln: Russell-Körperchen, ein Zeichen gestauter Sekretion, kein Malignitätsbeweis. Leichtkettenrestriktion prüfen.",
+    marken: [
+      { x: 66, y: 69, rx: 4, ry: 6, krank: true, name: "Russell-Körperchen", text: "Homogene, eosinophile, zytoplasmatische Kugel." },
+      { x: 13, y: 96, rx: 3, ry: 4, krank: true, name: "Russell-Körperchen", text: "Gleiche Morphologie." },
+      { x: 42, y: 54, rx: 6, ry: 7, name: "Plasmazellen", text: "Radspeichenkern." },
+      { x: 14, y: 48, rx: 7, ry: 7, name: "Kollagenfasern", text: "Blass eosinophil." },
+    ],
+  },
+  "gaucher": {
+    art: "histo", normalbild: ["normal-knochenmark"],
+    ort: "Knochenmarkbiopsie, HE-Färbung, starke Vergrößerung.",
+    normal: "Trilineäre Hämatopoese mit Fettvakuolen, keine Speicherzellen.",
+    gewebe: [
+      "Lamellärer Knochen am linken Bildrand: Trabekel, also Knochenmark.",
+      "Dazwischen lockere Zellen statt der erwarteten Hämatopoese.",
+    ],
+    atypien: [
+      "Makrophagen von 20 bis 100 µm mit fibrillärem Zytoplasma, kleiner Kern, keine Atypie.",
+    ],
+    kriterien: [
+      "Beta-Glukozerebrosidase in Leukozyten vermindert: beweisend. Genetik: GBA1, biallelisch.",
+      "Lyso-Gb1, Chitotriosidase und Ferritin als Verlaufsparameter.",
+      "Klinik: Hepatosplenomegalie, Zytopenie, Erlenmeyerkolben-Femur, Knochenkrisen.",
+      "PAS positiv, Fettfärbung schwach.",
+    ],
+    schluss: "Fibrilläre Speichermakrophagen im Knochenmark: Morbus Gaucher. Niemann-Pick-Zellen sind schaumig vakuolisiert. Pseudo-Gaucher-Zellen kommen bei CML vor. Therapie: Enzymersatz.",
+    marken: [
+      { x: 75, y: 8, rx: 4, ry: 6, krank: true, name: "Gaucher-Zelle", text: "Großes, blasses Zytoplasma, „zerknittertes Seidenpapier“." },
+      { x: 51, y: 51, rx: 4, ry: 6, krank: true, name: "Gaucher-Zelle", text: "Feinstreifig, exzentrischer Kern." },
+      { x: 75, y: 38, rx: 4, ry: 6, krank: true, name: "Gaucher-Zelle", text: "Zytoplasma eosinophil." },
+      { x: 6, y: 60, rx: 6, ry: 25, name: "Knochentrabekel", text: "Lamellär, eosinophil." },
+    ],
+  },
+  "splenomegalie-ct": {
+    art: "ctbauch", normalbild: ["normal-ct-koronar"],
+    ort: "CT Thorax und Abdomen mit i.v. Kontrastmittel, koronar, Pfeile der Quelle.",
+    normal: "Milz bis etwa 11 bis 13 cm Länge.",
+    kriterien: [
+      "Längsdurchmesser über 13 cm, Splenomegalie. Massiv ab etwa 20 cm oder bei Überschreiten der Mittellinie.",
+      "Homogenes Parenchym in der portalvenösen Phase. Arteriell physiologisch gestreift.",
+      "Portale Hypertension ausschließen: Kollateralen, V. portae über 13 mm, Leberzirrhose.",
+      "Infarkte: keilförmig, hypodens.",
+    ],
+    schluss: "Homogene Splenomegalie bei bekannter CLL: leukämische Infiltration, Binet nach Zahl der Regionen. Massive Splenomegalie: CML, Myelofibrose, Haarzellleukämie, Leishmaniose, Malaria.",
+    marken: [
+      { x: 75, y: 52, rx: 14, ry: 18, krank: true, name: "Splenomegalie", text: "Reicht bis in den Unterbauch." },
+      { x: 30, y: 48, rx: 11, ry: 13, name: "Leber", text: "Homogen." },
+      { x: 52, y: 65, rx: 6, ry: 5, name: "Lendenwirbelsäule", text: "Regelrecht." },
+      { x: 79, y: 80, rx: 7, ry: 10, name: "Os ilium links", text: "Orientierung für die kaudale Ausdehnung." },
+    ],
+  },
+  "apl": {
+    art: "ausstrich", normalbild: ["normal-blut"],
+    ort: "Peripherer Blutausstrich, Färbung nach Romanowsky.",
+    normal: "Keine Promyelozyten im Blut.",
+    gewebe: [
+      "Große Zellen mit dichter azurophiler Granulation: myeloische Reihe.",
+      "Reifestufe: Promyelozyt mit unreifem Kern.",
+    ],
+    atypien: [
+      "Kerne bilobuliert oder nierenförmig, Auerstäbchenbündel (Faggot-Zellen) suchen.",
+    ],
+    kriterien: [
+      "PML::RARA, t(15;17): beweisend, FISH oder PCR am selben Tag.",
+      "Immunphänotyp: CD13, CD33, CD117 positiv, HLA-DR und CD34 negativ.",
+      "Disseminierte intravasale Gerinnung: Fibrinogen, D-Dimere, Thrombozyten.",
+      "Sanz-Risiko: Leukozyten über oder unter 10 000/µl.",
+    ],
+    schluss: "Hypergranuläre Promyelozyten: APL, hämatologischer Notfall. ATRA bei Verdacht sofort, dazu Arsentrioxid. Auf Differenzierungssyndrom achten.",
+    marken: [
+      { x: 33, y: 38, rx: 6, ry: 8, krank: true, name: "Atypischer Promyelozyt", text: "Dichte, kernüberlagernde Granula." },
+      { x: 52, y: 49, rx: 6, ry: 7, krank: true, name: "Atypischer Promyelozyt", text: "Gebuchteter Kern." },
+      { x: 21, y: 30, rx: 5, ry: 7, krank: true, name: "Atypischer Promyelozyt", text: "Hypergranuliert." },
+      { x: 32, y: 84, rx: 4, ry: 4, name: "Erythrozyt", text: "Größenvergleich." },
+    ],
+  },
+  "langerhans-histiozytose": {
+    art: "histo", naeherung: ["normal-haut"],
+    hinweis: "Haut als Referenzgewebe. Langerhans-Zellen liegen normal einzeln in der Epidermis.",
+    ort: "Gewebeschnitt, HE-Färbung, mittlere bis starke Vergrößerung.",
+    normal: "Langerhans-Zellen nur einzeln in Epidermis und Schleimhaut.",
+    gewebe: [
+      "Ursprungsgewebe im Ausschnitt durch das Infiltrat ersetzt, nicht bestimmbar.",
+      "Blasse, nicht epitheliale Zellen ohne Schichtung und ohne Drüsen: histiozytär.",
+    ],
+    atypien: [
+      "Kerne längs gefurcht, feines Chromatin, geringe Pleomorphie, Mitosen variabel.",
+    ],
+    kriterien: [
+      "Immunhistochemie: CD1a, Langerin (CD207) und S100 positiv.",
+      "BRAF V600E in etwa 50 bis 60 %, sonst MAP2K1.",
+      "Elektronenmikroskopie: Birbeck-Granula, heute entbehrlich.",
+      "Stadium: ein oder mehrere Systeme, Risikoorgane Leber, Milz, Knochenmark. Diabetes insipidus erfragen.",
+    ],
+    schluss: "Gefurchte Histiozyten mit Eosinophilen: Langerhans-Zell-Histiozytose. Die Rosai-Dorfman-Krankheit ist CD1a-negativ mit Emperipolese, die Erdheim-Chester-Krankheit CD1a-negativ mit Schaumzellen.",
+    marken: [
+      { x: 45, y: 30, rx: 14, ry: 13, krank: true, name: "Langerhans-Zellen", text: "Blasses Zytoplasma, gefurchte, kaffeebohnenförmige Kerne." },
+      { x: 82, y: 78, rx: 9, ry: 13, krank: true, name: "Langerhans-Zellen", text: "Weiterer Zellverband." },
+      { x: 40, y: 75, rx: 16, ry: 14, krank: true, name: "Eosinophile Granulozyten", text: "Dichtes Begleitinfiltrat, eosinophile Granula." },
+      { x: 92, y: 25, rx: 6, ry: 12, name: "Lymphozyten", text: "Kleine, dunkle Kerne." },
+    ],
+  },
+  "hb-sc": {
+    art: "ausstrich", normalbild: ["normal-blut"],
+    ort: "Peripherer Blutausstrich, Färbung nach Romanowsky.",
+    normal: "Runde Erythrozyten mit zentraler Aufhellung.",
+    gewebe: [
+      "Kernlose Zellen: Erythrozyten.",
+      "Leitmerkmal: Targetzellen plus dichte, gefaltete oder kantige Formen.",
+    ],
+    atypien: [
+      "Wenig echte Drepanozyten, viele Kodozyten, „Boat Cells“.",
+    ],
+    kriterien: [
+      "Hämoglobinanalyse: HbS und HbC je etwa 50 %, kein HbA.",
+      "Genetik: HBB Glu6Val und Glu6Lys, compound heterozygot.",
+      "Klinik milder als HbSS, aber proliferative Retinopathie und Osteonekrose häufiger. Milz oft noch vorhanden.",
+    ],
+    schluss: "Targetzellen mit dichten, gefalteten Zellen: HbSC-Krankheit. Den Beweis liefert die Hämoglobinanalyse. Jährliche Funduskopie.",
+    marken: [
+      { x: 94, y: 11, rx: 4, ry: 6, krank: true, name: "Targetzelle", text: "Zentraler Hämoglobinfleck." },
+      { x: 46, y: 62, rx: 3, ry: 5, krank: true, name: "Dichte, längliche Zelle", text: "Sichelähnlich, kristallines Hämoglobin." },
+      { x: 18, y: 34, rx: 5, ry: 3, krank: true, name: "Dichte, längliche Zelle", text: "Sichelähnlich, spitz ausgezogen." },
+      { x: 73, y: 95, rx: 6, ry: 5, name: "Neutrophiler Granulozyt", text: "Segmentiert." },
+    ],
+  },
+  "sezary-zelle": {
+    art: "ausstrich", normalbild: ["normal-blut"],
+    ort: "Peripherer Blutausstrich, sehr starke Vergrößerung, Färbung nach Romanowsky.",
+    normal: "Lymphozyten mit rundem, glattem Kern.",
+    gewebe: [
+      "Mononukleär ohne Granula: lymphatisch.",
+      "Leitmerkmal: Kernfurchen, zerebriforme Kontur.",
+    ],
+    atypien: [
+      "Hohe Kern-Plasma-Relation, dichtes Chromatin, Nukleolus nicht erkennbar.",
+    ],
+    kriterien: [
+      "Trias: Erythrodermie, generalisierte Lymphadenopathie, klonale T-Zellen in Haut, Lymphknoten und Blut.",
+      "Blutkriterium (B2): ab 1000 Sézary-Zellen/µl und Klonalität.",
+      "Alternativ: CD4/CD8-Quotient ab 10, CD4+CD7− ab 40 % oder CD4+CD26− ab 30 %.",
+    ],
+    schluss: "Zerebriformer Kern bei Erythrodermie: Sézary-Syndrom. Einzelne solche Zellen kommen bei Ekzem und Psoriasis vor, die Klonalität entscheidet.",
+    marken: [
+      { x: 52, y: 50, rx: 18, ry: 23, krank: true, name: "Sézary-Zelle", text: "Großer Kern mit tiefen Furchen." },
+      { x: 63, y: 45, rx: 6, ry: 8, krank: true, name: "Kernfurche", text: "Zerebriforme Kontur." },
+      { x: 27, y: 21, rx: 12, ry: 12, name: "Erythrozyt", text: "Größenvergleich." },
+    ],
+  },
+  "stomatozyten": {
+    art: "ausstrich", normalbild: ["normal-blut"],
+    ort: "Peripherer Blutausstrich, Färbung nach Romanowsky.",
+    normal: "Runde zentrale Aufhellung.",
+    gewebe: [
+      "Kernlose Zellen: Erythrozyten.",
+      "Leitmerkmal: schlitzförmige statt runder Aufhellung.",
+    ],
+    atypien: [
+      "Regelmäßige Größe, uniaxiale Aufhellung.",
+    ],
+    kriterien: [
+      "Erworben: Alkohol, Lebererkrankung, Artefakt durch Trocknung oder pH.",
+      "Hereditär: überhydrierte Form (RHAG), dehydrierte Form (PIEZO1), MCHC erhöht.",
+      "Rh-null-Syndrom.",
+    ],
+    schluss: "Schlitzförmige Aufhellung: Stomatozyten. Vor einer Splenektomie hereditäre Stomatozytose ausschließen, sie erhöht das Thromboserisiko erheblich.",
+    marken: [
+      { x: 35, y: 45, rx: 8, ry: 8, krank: true, name: "Stomatozyten", text: "Zentraler Schlitz." },
+      { x: 82, y: 25, rx: 8, ry: 8, krank: true, name: "Stomatozyten", text: "„Fischmaul“." },
+      { x: 82, y: 65, rx: 6, ry: 7, name: "Erythrozyten mit runder Aufhellung", text: "Vergleich." },
+    ],
+  },
+  "may-hegglin": {
+    art: "ausstrich", normalbild: ["normal-blut"],
+    ort: "Peripherer Blutausstrich, Färbung nach Romanowsky.",
+    normal: "Thrombozyten 2 bis 3 µm, Granulozyten ohne Einschlüsse.",
+    gewebe: [
+      "Segmentierter Kern: neutrophiler Granulozyt.",
+      "Kernloses, violettes Gebilde in Erythrozytengröße: Riesenthrombozyt.",
+    ],
+    atypien: [
+      "Einschluss besteht aus aggregiertem nichtmuskulärem Myosin IIA.",
+    ],
+    kriterien: [
+      "Trias: Makrothrombozytopenie, Riesenthrombozyten, Granulozyteneinschlüsse.",
+      "Genetik: MYH9, autosomal-dominant. Immunfluoreszenz für Myosin IIA.",
+      "Begleitend: Nephropathie, Innenohrschwerhörigkeit, Katarakt.",
+    ],
+    schluss: "Riesenthrombozyten plus Einschlüsse: MYH9-Erkrankung. Häufig als Immunthrombozytopenie fehlgedeutet, Steroide sind wirkungslos. Automaten unterschätzen die Zahl.",
+    marken: [
+      { x: 42, y: 43, rx: 5, ry: 6, krank: true, name: "Granulozyt mit Einschluss", text: "Blassblauer, spindelförmiger Döhle-ähnlicher Einschluss." },
+      { x: 76, y: 58, rx: 3, ry: 4, krank: true, name: "Riesenthrombozyt", text: "So groß wie ein Erythrozyt." },
+      { x: 75, y: 45, rx: 3, ry: 4, krank: true, name: "Riesenthrombozyt", text: "Makrothrombozytopenie." },
+      { x: 28, y: 8, rx: 2, ry: 3, name: "Thrombozyt", text: "Kleiner, zum Vergleich." },
+    ],
+  },
+  "echinozyten": {
+    art: "ausstrich", naeherung: ["normal-blut"],
+    hinweis: "Lichtmikroskopie statt Rasterelektronenmikroskopie.",
+    ort: "Rasterelektronenmikroskopie, drei Erythrozyten, Maßstab 2 µm.",
+    normal: "Bikonkave Scheibe mit glatter Oberfläche.",
+    gewebe: [
+      "Bikonkave bis sphärische, kernlose Zelle von etwa 7 µm: Erythrozyt.",
+      "Leitmerkmal: gleich lange, regelmäßig verteilte Spikulae.",
+    ],
+    atypien: [
+      "Stadien Echinozyt I bis III, danach Sphäroechinozyt.",
+    ],
+    kriterien: [
+      "10 bis 30 gleichmäßige Spikulae, zentrale Aufhellung im Ausstrich erhalten.",
+      "Urämie, Pyruvatkinasemangel, Lagerungsartefakt (EDTA, alkalischer pH).",
+      "Akanthozyt: 5 bis 10 ungleiche Spikulae, dicht.",
+    ],
+    schluss: "Regelmäßige Spikulae: Echinozyten. Zuerst ein Artefakt ausschließen, frisches Blut neu ausstreichen, dann Kreatinin bestimmen.",
+    marken: [
+      { x: 48, y: 48, rx: 15, ry: 38, krank: true, name: "Echinozyt, frühes Stadium", text: "Flache Vorwölbungen." },
+      { x: 81, y: 48, rx: 14, ry: 32, krank: true, name: "Echinozyt, spätes Stadium", text: "Kurze, gleichmäßige Spikulae." },
+      { x: 14, y: 35, rx: 10, ry: 28, krank: true, name: "Echinozyt", text: "Regelmäßige Vorwölbungen." },
+      { x: 15, y: 88, rx: 8, ry: 8, name: "Maßstab", text: "2 µm." },
+    ],
+  },
+  "basalzellkarzinom": {
+    art: "haut", naeherung: ["normal-gesicht"],
+    hinweis: "Schwarz-Weiß-Aufnahme, Hautrötungen sind nicht vergleichbar.",
+    ort: "Nasenspitze, chronisch lichtexponiert.",
+    kriterien: [
+      "Dermatoskopie: arborisierende Gefäße, blaugraue ovoide Nester, Ulzeration, kein Pigmentnetz.",
+      "Histologie: basaloide Tumorzellnester, Palisadenstellung am Rand, Retraktionsspalten.",
+      "Subtypen: nodulär, superfiziell, sklerodermiform. Hochrisiko: H-Zone des Gesichts, sklerodermiform, Rezidiv.",
+    ],
+    schluss: "Glasiger Knoten mit Randwall und Teleangiektasien: noduläres Basalzellkarzinom. Das Plattenepithelkarzinom ist hyperkeratotisch, das amelanotische Melanom wächst rasch. Mikrographisch kontrollierte Exzision.",
+    marken: [
+      { x: 44, y: 39, rx: 14, ry: 9, krank: true, name: "Nodulärer Tumor", text: "Glasig, hautfarben bis erythematös." },
+      { x: 44, y: 47, rx: 13, ry: 4, krank: true, name: "Perlschnurartiger Randwall", text: "Aufgeworfen, glänzend." },
+      { x: 40, y: 34, rx: 7, ry: 4, krank: true, name: "Baumartige Teleangiektasien", text: "Gefäße überqueren den Tumor." },
+    ],
+  },
+  "melanom": {
+    art: "haut", naeherung: ["normal-hautrelief"],
+    hinweis: "Unauffällige Haut in Nahaufnahme, Körperregion nicht angegeben.",
+    ort: "Nahaufnahme einer Pigmentläsion.",
+    kriterien: [
+      "ABCDE: Asymmetrie, Begrenzung, Kolorit, Durchmesser über 5 mm, Evolution.",
+      "Dermatoskopie: atypisches Pigmentnetz, Streifen, blauweißer Schleier, irreguläre Schollen.",
+      "Histologie: Tumordicke nach Breslow und Ulzeration bestimmen das T-Stadium. BRAF ab Stadium III.",
+      "Exzision 1 cm Abstand bis 2 mm Dicke, darüber 2 cm. Sentinel-Biopsie ab 1 mm, bei Risiko ab 0,8 mm.",
+    ],
+    schluss: "Asymmetrische, mehrfarbige Läsion mit zackigem Rand: Melanom. Die seborrhoische Keratose zeigt Hornzysten, das pigmentierte Basalzellkarzinom kein Pigmentnetz. Komplette Exzision statt Probebiopsie.",
+    marken: [
+      { x: 55, y: 57, rx: 13, ry: 20, krank: true, name: "Schwarzer Anteil", text: "Dichtes Pigment, zackige Begrenzung." },
+      { x: 35, y: 33, rx: 13, ry: 14, krank: true, name: "Rotbrauner Anteil", text: "Zweiter Farbton, unscharf auslaufend." },
+      { x: 30, y: 64, rx: 10, ry: 10, krank: true, name: "Blaugrauer Anteil", text: "Regression oder tiefes Pigment." },
+    ],
+  },
+  "erythema-migrans": {
+    art: "haut", naeherung: ["normal-arm"],
+    hinweis: "Arm mit Ellenbogen, andere Ansicht.",
+    ort: "Extremität, Nahaufnahme.",
+    kriterien: [
+      "Klinische Diagnose: Erythem ab 5 cm, zentrifugale Ausbreitung, Latenz 3 bis 30 Tage.",
+      "Serologie im Stadium I in etwa der Hälfte negativ, daher nicht erforderlich.",
+      "Untypisches Bild: PCR oder Kultur aus Biopsie.",
+    ],
+    schluss: "Sich ausbreitendes ringförmiges Erythem: Lyme-Borreliose, frühes lokalisiertes Stadium. Die Stichreaktion entsteht innerhalb von Stunden und bleibt unter 5 cm, die Tinea schuppt. Doxycyclin 10 bis 14 Tage.",
+    marken: [
+      { x: 43, y: 49, rx: 8, ry: 15, krank: true, name: "Zentrales Erythem", text: "Region des Zeckenstichs." },
+      { x: 48, y: 42, rx: 27, ry: 32, krank: true, name: "Anuläres Erythem", text: "Zentrifugale Ausbreitung mit randständiger Rötung." },
+      { x: 32, y: 40, rx: 6, ry: 8, name: "Zentrale Abblassung", text: "Schießscheibenmuster, nicht obligat." },
+    ],
+  },
+  "vitiligo": {
+    art: "haut", normalbild: ["normal-nagel"],
+    ort: "Handrücken beidseits.",
+    kriterien: [
+      "Scharf begrenzte, komplett depigmentierte Maculae, symmetrisch: nichtsegmentale Form.",
+      "Wood-Licht: helle, weißblaue Fluoreszenz.",
+      "Assoziation: Autoimmunthyreoiditis, TSH bestimmen.",
+    ],
+    schluss: "Depigmentierte akrale Maculae ohne Schuppung: Vitiligo. Pityriasis versicolor schuppt und ist hypopigmentiert, der Piebaldismus besteht seit Geburt. Topisches Ruxolitinib, Calcineurininhibitoren, UVB 311 nm.",
+    marken: [
+      { x: 57, y: 48, rx: 6, ry: 13, krank: true, name: "Depigmentierung des Daumens", text: "Akral, scharf begrenzt." },
+      { x: 88, y: 50, rx: 6, ry: 8, krank: true, name: "Depigmentierung über den Fingergrundgelenken", text: "Mechanisch belastet, Köbner-Phänomen." },
+      { x: 26, y: 42, rx: 5, ry: 4, krank: true, name: "Fleckförmige Depigmentierung", text: "Kreideweiß, keine Schuppung." },
+      { x: 25, y: 65, rx: 9, ry: 8, name: "Normal pigmentierte Haut", text: "Vergleich." },
+    ],
+  },
+  "pityriasis-versicolor": {
+    art: "haut", normalbild: ["normal-ruecken"],
+    ort: "Oberer Rücken, talgdrüsenreiches Areal.",
+    kriterien: [
+      "Hobelspan-Phänomen: feine Schuppung beim Kratzen.",
+      "KOH-Präparat: kurze Hyphen und Sporen, „Spaghetti mit Fleischbällchen“.",
+      "Wood-Licht: gelbliche bis orange Fluoreszenz. Erreger: Malassezia.",
+    ],
+    schluss: "Konfluierende hypopigmentierte Maculae am Stamm: Pityriasis versicolor. Vitiligo ist depigmentiert und schuppt nicht. Topische Azole, Repigmentierung dauert Monate.",
+    marken: [
+      { x: 22, y: 47, rx: 14, ry: 10, krank: true, name: "Hypopigmentierte Maculae", text: "Konfluierend, landkartenartig." },
+      { x: 70, y: 50, rx: 11, ry: 14, krank: true, name: "Hypopigmentierte Maculae rechts", text: "Scharf begrenzt." },
+      { x: 50, y: 75, rx: 18, ry: 10, name: "Unveränderte Haut", text: "Normales Kolorit." },
+    ],
+  },
+  "skabies": {
+    art: "haut", naeherung: ["normal-hautrelief"],
+    hinweis: "Unauffällige Haut in Nahaufnahme, Körperregion nicht angegeben.",
+    ort: "Hautoberfläche, starke Vergrößerung.",
+    kriterien: [
+      "IACS-Kriterien 2020: gesichert durch Nachweis von Milbe, Eiern oder Skybala.",
+      "Klinisch: Gänge oder genitale Läsionen beim Mann, oder typische Läsionen in typischer Verteilung mit zwei Anamnesepunkten (Juckreiz, Kontakt).",
+      "Dermatoskopie: Drachenflieger-Zeichen.",
+    ],
+    schluss: "Intraepidermaler Gang: Skabies. Die Larva migrans hat breitere, rasch wandernde Gänge. Permethrin 5 %, Kontaktpersonen gleichzeitig behandeln, bei Ausbruch melden.",
+    marken: [
+      { x: 23, y: 56, rx: 13, ry: 28, krank: true, name: "Skabiesgang", text: "Gewundener, intraepidermaler Kanal." },
+      { x: 42, y: 51, rx: 14, ry: 11, krank: true, name: "Exkoriierte Schuppung", text: "Kratzeffekt und Ekzematisation." },
+      { x: 80, y: 70, rx: 12, ry: 14, name: "Umgebende Haut", text: "Leicht erythematös." },
+    ],
+  },
+  "bulloeses-pemphigoid": {
+    art: "haut", naeherung: ["normal-unterschenkel"],
+    hinweis: "Dorsalansicht, der Fall zeigt eine andere Seite des Unterschenkels.",
+    ort: "Unterschenkel, höheres Lebensalter.",
+    kriterien: [
+      "Direkte Immunfluoreszenz: lineare Ablagerung von IgG und C3 an der Basalmembran.",
+      "Autoantikörper gegen BP180 (NC16A) und BP230.",
+      "Nikolski-Zeichen negativ. Histologie: subepidermale Spaltbildung mit Eosinophilen.",
+      "Auslöser: Gliptine, Schleifendiuretika.",
+    ],
+    schluss: "Pralle Blasen im Alter: bullöses Pemphigoid. Beim Pemphigus vulgaris sind die Blasen schlaff und die Schleimhaut ist betroffen. Clobetasol topisch großflächig.",
+    marken: [
+      { x: 58, y: 29, rx: 12, ry: 8, krank: true, name: "Pralle Blase", text: "Subepidermal, dickes Blasendach." },
+      { x: 67, y: 72, rx: 9, ry: 7, krank: true, name: "Hämorrhagische Blase", text: "Prall gespannt." },
+      { x: 43, y: 66, rx: 8, ry: 5, krank: true, name: "Kruste und Erosion", text: "Rupturierte Blase." },
+    ],
+  },
+  "hand-fuss-mund": {
+    art: "haut", normalbild: ["normal-handflaeche"],
+    ort: "Handfläche und Finger, palmar.",
+    kriterien: [
+      "Trias: Enanthem, palmares und plantares Exanthem, milder Verlauf.",
+      "Erreger: Coxsackievirus A6, A10, A16, Enterovirus A71.",
+      "PCR nur bei schwerem oder atypischem Verlauf.",
+    ],
+    schluss: "Palmare Bläschen mit Enanthem: Hand-Fuß-Mund-Krankheit. Varizellen sparen Handflächen aus, die Syphilis II zeigt keine Bläschen. Onychomadese nach Wochen möglich.",
+    marken: [
+      { x: 58, y: 73, rx: 10, ry: 9, krank: true, name: "Makulopapeln der Handfläche", text: "Erythematös, palmar." },
+      { x: 47, y: 27, rx: 6, ry: 12, krank: true, name: "Läsionen am Finger", text: "Oval, entlang der Hautlinien." },
+      { x: 63, y: 50, rx: 10, ry: 6, krank: true, name: "Vesikel auf erythematösem Grund", text: "Gräulich, teils oval." },
+    ],
+  },
+  "palpable-purpura": {
+    art: "haut", naeherung: ["normal-unterschenkel"],
+    hinweis: "Dorsalansicht, der Fall zeigt eine andere Seite des Unterschenkels.",
+    ort: "Unterschenkel und Fuß, abhängige Körperpartie.",
+    kriterien: [
+      "Histologie: leukozytoklastische Vaskulitis, Biopsie innerhalb von 48 Stunden. Immunfluoreszenz: IgA.",
+      "IgA-Vaskulitis (EULAR/PRINTO): Purpura plus Bauchschmerz, Histologie, Arthritis oder Nierenbeteiligung.",
+      "Urinstatus, Kreatinin, ANCA, Komplement, Kryoglobuline, Hepatitisserologie.",
+    ],
+    schluss: "Palpable Purpura mit Orthostasebetonung: kutane Kleingefäßvaskulitis. Thrombozytopenische Purpura ist nicht tastbar. Mit Fieber zuerst Meningokokkensepsis ausschließen.",
+    marken: [
+      { x: 25, y: 50, rx: 11, ry: 14, krank: true, name: "Konfluierende palpable Purpura", text: "Nicht wegdrückbar." },
+      { x: 62, y: 62, rx: 14, ry: 12, krank: true, name: "Papulöse Purpura", text: "Tastbar, dunkelrot." },
+      { x: 87, y: 50, rx: 6, ry: 6, krank: true, name: "Läsion mit zentraler Nekrose", text: "Leukozytoklastische Gefäßwandschädigung." },
+    ],
+  },
+  "psoriasis": {
+    art: "haut", naeherung: ["normal-arm"],
+    hinweis: "Arm mit Ellenbogen, andere Ansicht.",
+    ort: "Unterarm, Streckseite.",
+    kriterien: [
+      "Kerzenfleck-Phänomen, letztes Häutchen, blutiger Tau (Auspitz-Zeichen).",
+      "Prädilektion: Streckseiten, Kapillitium, Sakralregion, Nägel.",
+      "Schweregrad: PASI, BSA, DLQI, jeweils über 10 mittelschwer bis schwer.",
+      "Gelenkbeschwerden erfragen: CASPAR-Kriterien.",
+    ],
+    schluss: "Scharf begrenzte, silbrig schuppende Plaque der Streckseite: Psoriasis vulgaris. Das nummuläre Ekzem nässt und ist unschärfer, die Tinea schuppt nur am Rand.",
+    marken: [
+      { x: 58, y: 47, rx: 30, ry: 28, krank: true, name: "Erythematosquamöse Plaque", text: "Scharf begrenzt." },
+      { x: 55, y: 40, rx: 18, ry: 14, krank: true, name: "Silbrige Schuppung", text: "Parakeratose." },
+      { x: 12, y: 50, rx: 8, ry: 20, name: "Unveränderte Haut", text: "Vergleich." },
+    ],
+  },
+  "erythema-nodosum": {
+    art: "haut", naeherung: ["normal-unterschenkel"],
+    hinweis: "Dorsalansicht, der Fall zeigt eine andere Seite des Unterschenkels.",
+    ort: "Unterschenkel beidseits, Streckseite.",
+    kriterien: [
+      "Septale Pannikulitis ohne Vaskulitis.",
+      "Ursachen: Streptokokken, Sarkoidose, CED, Yersinien, Tuberkulose, Kontrazeptiva, Schwangerschaft.",
+      "Diagnostik: Röntgen-Thorax, Antistreptolysin, IGRA, CRP, Calprotectin.",
+    ],
+    schluss: "Symmetrische, schmerzhafte Knoten ohne Ulzeration: Erythema nodosum. Das Erythema induratum liegt an der Wade und ulzeriert. Löfgren-Syndrom: zusätzlich bihiläre Lymphadenopathie und Arthritis.",
+    marken: [
+      { x: 73, y: 15, rx: 8, ry: 6, krank: true, name: "Subkutaner Knoten", text: "Erythematös, unscharf begrenzt." },
+      { x: 25, y: 31, rx: 7, ry: 5, krank: true, name: "Subkutaner Knoten rechts", text: "Überwärmt, druckschmerzhaft." },
+      { x: 25, y: 80, rx: 6, ry: 5, krank: true, name: "Livider Knoten", text: "Älteres Stadium." },
+    ],
+  },
+  "erythema-multiforme": {
+    art: "haut", naeherung: ["normal-nagel"],
+    hinweis: "Handrücken und Finger, gleiche Region, andere Haltung.",
+    ort: "Handrücken und Finger, akral.",
+    kriterien: [
+      "Typische Kokarde: drei konzentrische Zonen, unter 3 cm.",
+      "Minor: ohne, Major: mit Schleimhautbeteiligung.",
+      "Auslöser: HSV in der Mehrzahl, Mycoplasma pneumoniae, selten Medikamente.",
+    ],
+    schluss: "Akrale Kokarden: Erythema multiforme. Beim Stevens-Johnson-Syndrom sind die Kokarden atypisch, makulös und stammbetont. Rezidivierend: Aciclovir-Prophylaxe.",
+    marken: [
+      { x: 70, y: 58, rx: 9, ry: 10, krank: true, name: "Anuläre Plaques", text: "Konzentrische Zonen, beginnende Kokarde." },
+      { x: 50, y: 53, rx: 7, ry: 8, krank: true, name: "Erythematöse Papeln", text: "Akrale Verteilung." },
+      { x: 54, y: 78, rx: 6, ry: 5, krank: true, name: "Plaque am radialen Handrücken", text: "Zentral heller." },
+    ],
+  },
+  "impetigo": {
+    art: "haut", naeherung: ["normal-arm"],
+    hinweis: "Arm mit Ellenbogen, andere Ansicht.",
+    ort: "Ellenbogenregion.",
+    kriterien: [
+      "Klinische Diagnose. Abstrich bei Therapieversagen oder Ausbruch.",
+      "Erreger: Staphylococcus aureus, Streptococcus pyogenes.",
+      "Bullöse Form: Exfoliatin-bildende Staphylokokken.",
+    ],
+    schluss: "Honiggelbe Krusten: Impetigo contagiosa. Herpes simplex bildet gruppierte Bläschen, die Tinea schuppt ohne Krusten. Lokal antiseptisch, ausgedehnt Cefalexin. Schulbesuch erst 24 Stunden nach Beginn der Antibiose.",
+    marken: [
+      { x: 55, y: 45, rx: 11, ry: 15, krank: true, name: "Honiggelbe Krusten", text: "Auf erythematösem Grund." },
+      { x: 40, y: 65, rx: 16, ry: 7, krank: true, name: "Randständige Ausbreitung", text: "Zentrale Abheilung." },
+      { x: 32, y: 92, rx: 7, ry: 6, krank: true, name: "Satellitenherd", text: "Autoinokulation." },
+    ],
+  },
+  "herpes-zoster": {
+    art: "haut", naeherung: ["normal-ruecken"],
+    hinweis: "Rücken, gleiche oder benachbarte Region.",
+    ort: "Rücken, Axilla und Oberarm, einseitig.",
+    kriterien: [
+      "Klinische Diagnose: segmental, einseitig, gruppierte Bläschen, vorausgehender Schmerz.",
+      "PCR aus Bläscheninhalt bei atypischem Bild.",
+      "Kompliziert: mehr als ein Dermatom, Zoster ophthalmicus, Zoster oticus, Immunsuppression.",
+    ],
+    schluss: "Segmentale gruppierte Vesikel: Herpes zoster. Antiviral innerhalb von 72 Stunden, ab 50 Jahren und im Kopfbereich immer. Impfung mit Totimpfstoff ab 60 Jahren.",
+    marken: [
+      { x: 38, y: 62, rx: 22, ry: 28, krank: true, name: "Segmentales Erythem", text: "Dermatom zervikothorakal." },
+      { x: 35, y: 58, rx: 12, ry: 10, krank: true, name: "Gruppierte Vesikel und Pusteln", text: "Herpetiform." },
+      { x: 77, y: 47, rx: 10, ry: 8, krank: true, name: "Ausbreitung auf den Oberarm", text: "Entspricht dem Dermatom." },
+    ],
+  },
+  "lichen-planus": {
+    art: "haut", naeherung: ["normal-mundhoehle"],
+    hinweis: "Weit geöffneter Mund, der Fall zeigt einen Ausschnitt.",
+    ort: "Wangenschleimhaut.",
+    kriterien: [
+      "Kutan: polygonale, violette, juckende Papeln, Beugeseiten der Handgelenke.",
+      "Histologie: bandförmiges lymphozytäres Infiltrat, Sägezahnmuster der Reteleisten, Civatte-Körper.",
+      "Assoziation: Hepatitis C. Auslöser lichenoid: ACE-Hemmer, Thiazide, Antimalariamittel.",
+    ],
+    schluss: "Nicht abwischbares weißes Netz: oraler Lichen planus. Candidose ist abwischbar, die Leukoplakie homogen. Erosive Form gilt als potenziell maligne, daher Kontrollen.",
+    marken: [
+      { x: 48, y: 72, rx: 16, ry: 14, krank: true, name: "Wickham-Streifung", text: "Retikuläre, weißliche Linien, nicht abwischbar." },
+      { x: 78, y: 55, rx: 10, ry: 18, krank: true, name: "Weitere retikuläre Zeichnung", text: "Weißlich, glänzend." },
+      { x: 20, y: 80, rx: 14, ry: 14, name: "Zunge", text: "Unauffällig." },
+    ],
+  },
+  "kaposi-sarkom": {
+    art: "haut", naeherung: ["normal-hautrelief"],
+    hinweis: "Unauffällige Haut in Nahaufnahme, Körperregion nicht angegeben.",
+    ort: "Stamm, Ausschnitt.",
+    kriterien: [
+      "Histologie: Spindelzellen, schlitzförmige Gefäße, Erythrozytenextravasate. HHV-8 (LANA-1) positiv.",
+      "Formen: klassisch, endemisch, iatrogen, AIDS-assoziiert.",
+      "HIV-Test, CD4-Zellzahl, Schleimhaut- und Organbeteiligung.",
+    ],
+    schluss: "Violette, spaltlinienorientierte Plaques: Kaposi-Sarkom. Die bazilläre Angiomatose sieht ähnlich aus, enthält aber Bartonellen und spricht auf Doxycyclin an. Grundlage: antiretrovirale Therapie.",
+    marken: [
+      { x: 35, y: 68, rx: 10, ry: 11, krank: true, name: "Violette Plaque", text: "Oval, infiltriert." },
+      { x: 54, y: 28, rx: 9, ry: 10, krank: true, name: "Violetter Knoten", text: "Bräunlich durch Hämosiderin." },
+      { x: 68, y: 55, rx: 9, ry: 12, krank: true, name: "Konfluierende Plaques", text: "Entlang der Spaltlinien." },
+    ],
+  },
+  "acne-vulgaris": {
+    art: "haut", normalbild: ["normal-ruecken"],
+    ort: "Oberer Rücken und Schultern.",
+    kriterien: [
+      "Leitbefund: Komedonen. Schweregrad: comedonica, papulopustulosa, conglobata.",
+      "Androgenüberschuss prüfen bei Hirsutismus, Zyklusstörung oder spätem Beginn.",
+      "Isotretinoin: Kontrazeption, Leberwerte, Lipide.",
+    ],
+    schluss: "Papeln, Pusteln und Narben in Seborrhoe-Arealen: Acne vulgaris. Steroidakne ist monomorph ohne Komedonen, die Malassezia-Follikulitis juckt. Benzoylperoxid mit Adapalen, systemische Antibiotika nie allein.",
+    marken: [
+      { x: 50, y: 32, rx: 4, ry: 5, krank: true, name: "Pustel mit Kruste", text: "Entzündliche Effloreszenz." },
+      { x: 88, y: 30, rx: 7, ry: 7, krank: true, name: "Papeln und Knoten", text: "Schulterregion." },
+      { x: 15, y: 62, rx: 12, ry: 9, krank: true, name: "Postinflammatorische Maculae", text: "Narbig, hyperpigmentiert." },
+    ],
+  },
+  "aktinische-keratose": {
+    art: "haut", naeherung: ["normal-kopfhaut"],
+    hinweis: "Okzipitalansicht, der Fall zeigt eine andere Region oder ein Kind.",
+    ort: "Kapillitium, chronischer Lichtschaden.",
+    kriterien: [
+      "Palpation: Sandpapiergefühl, oft besser tastbar als sichtbar.",
+      "Olsen-Grade I bis III. Histologie: atypische basale Keratinozyten, KIN-Klassifikation.",
+      "Biopsie bei Infiltration, Ulzeration, Schmerz, raschem Wachstum.",
+    ],
+    schluss: "Raue Keratosen auf lichtgeschädigter Haut: aktinische Keratosen, Carcinoma in situ. Bei Feldkanzerisierung Feldtherapie: 5-Fluorouracil, Imiquimod, photodynamische Therapie. Lichtschutz.",
+    marken: [
+      { x: 55, y: 58, rx: 14, ry: 13, krank: true, name: "Keratotische Plaques", text: "Gelbliche, festhaftende Schuppen." },
+      { x: 15, y: 58, rx: 11, ry: 14, krank: true, name: "Erythem mit Krusten", text: "Feldkanzerisierung." },
+      { x: 40, y: 22, rx: 14, ry: 9, name: "Lichtgeschädigte Umgebung", text: "Elastose, Teleangiektasien." },
+    ],
+  },
+  "alopecia-areata": {
+    art: "haut", normalbild: ["normal-kopfhaut"],
+    ort: "Okzipitales Kapillitium.",
+    kriterien: [
+      "Ausrufungszeichenhaare am Rand, Zupftest positiv: aktiv.",
+      "Follikelostien erhalten: nicht vernarbend. Keine Schuppung.",
+      "Dermatoskopie: Yellow Dots, Black Dots. Nägel: Tüpfel.",
+      "Assoziation: Autoimmunthyreoiditis, atopische Diathese.",
+    ],
+    schluss: "Glattes, rundes Areal ohne Schuppung: Alopecia areata. Die Tinea capitis schuppt mit abgebrochenen Haaren. Kortikosteroide, ausgedehnt JAK-Inhibitoren (Baricitinib, Ritlecitinib).",
+    marken: [
+      { x: 45, y: 43, rx: 9, ry: 15, krank: true, name: "Haarloses Areal", text: "Rund, scharf begrenzt, glatt." },
+      { x: 75, y: 40, rx: 14, ry: 20, name: "Regelrechte Behaarung", text: "Dichte normal." },
+    ],
+  },
+  "angiooedem-zunge": {
+    art: "haut", naeherung: ["normal-zunge"],
+    hinweis: "Zunge frontal.",
+    ort: "Mundhöhle, Zunge.",
+    kriterien: [
+      "Bradykinin-vermittelt: kein Juckreiz, keine Quaddeln, kein Ansprechen auf Adrenalin, Antihistaminika, Steroide.",
+      "ACE-Hemmer und Neprilysin-Inhibitor in der Anamnese.",
+      "Hereditär: C4 erniedrigt, C1-Inhibitor-Konzentration oder -Aktivität vermindert.",
+      "Histamin-vermittelt: Urtikaria, Anaphylaxie.",
+    ],
+    schluss: "Isolierte Zungenschwellung ohne Quaddeln: Bradykinin-Angioödem. Atemweg sichern, Icatibant oder C1-Inhibitor-Konzentrat, ACE-Hemmer lebenslang absetzen. Im Zweifel zuerst wie Anaphylaxie behandeln.",
+    marken: [
+      { x: 48, y: 55, rx: 22, ry: 17, krank: true, name: "Zungenschwellung", text: "Asymmetrisch, prall, ohne Urtikaria." },
+      { x: 52, y: 80, rx: 20, ry: 6, name: "Unterlippe", text: "Nicht wesentlich geschwollen." },
+    ],
+  },
+  "atopisches-ekzem": {
+    art: "haut", naeherung: ["normal-arm"],
+    hinweis: "Arm mit Ellenbogen, andere Ansicht.",
+    ort: "Ellenbeuge.",
+    kriterien: [
+      "Hanifin und Rajka: Juckreiz, typische Morphologie und Verteilung, chronischer Verlauf, atopische Anamnese.",
+      "Säugling: Gesicht und Streckseiten. Ab dem Kleinkindalter: Beugen.",
+      "Schweregrad: SCORAD oder EASI. IgE stützt, beweist nicht.",
+    ],
+    schluss: "Juckendes Beugenekzem mit Lichenifikation: atopisches Ekzem. Basistherapie, topische Kortikosteroide oder Calcineurininhibitoren, schwer: Dupilumab oder JAK-Inhibitor. Superinfektion durch S. aureus und HSV beachten.",
+    marken: [
+      { x: 46, y: 48, rx: 15, ry: 22, krank: true, name: "Beugenekzem", text: "Erythem, Exkoriationen." },
+      { x: 57, y: 34, rx: 5, ry: 5, krank: true, name: "Exkoriation mit Kruste", text: "Kratzeffekt." },
+      { x: 25, y: 56, rx: 9, ry: 7, krank: true, name: "Lichenifikation", text: "Vergröberte Hautfelderung." },
+    ],
+  },
+  "beau-reil-furchen": {
+    art: "haut", normalbild: ["normal-nagel"],
+    ort: "Daumennagel.",
+    kriterien: [
+      "Vorübergehende Proliferationsstörung der Nagelmatrix.",
+      "Zeitpunkt: Abstand vom proximalen Nagelwall, Fingernagel wächst etwa 3 mm pro Monat.",
+      "Alle Nägel: systemisch (Fieber, Chemotherapie, Hand-Fuß-Mund-Krankheit). Einzelner Nagel: lokales Trauma.",
+    ],
+    schluss: "Tastbare Querfurche: Beau-Reil-Furche. Mees-Streifen sind weiß und nicht tastbar, Muehrcke-Streifen verschwinden auf Druck. Keine Therapie, auswachsen lassen.",
+    marken: [
+      { x: 53, y: 33, rx: 10, ry: 6, krank: true, name: "Querfurche", text: "Transversal über die Nagelplatte." },
+      { x: 50, y: 14, rx: 14, ry: 5, krank: true, name: "Distaler Nagelanteil", text: "Zeitlich ältere Matrixstörung." },
+      { x: 53, y: 52, rx: 14, ry: 5, name: "Proximaler Nagel und Lunula", text: "Neu gebildet." },
+    ],
+  },
+  "seniles-angiom": {
+    art: "haut", naeherung: ["normal-hautrelief"],
+    hinweis: "Unauffällige Haut in Nahaufnahme, Körperregion nicht angegeben.",
+    ort: "Stamm.",
+    kriterien: [
+      "Dermatoskopie: rote bis violette Lakunen.",
+      "Diaskopie: teilweise wegdrückbar.",
+      "Zunahme ab der dritten Dekade. Eruptiv: selten paraneoplastisch.",
+    ],
+    schluss: "Kirschrote, scharf begrenzte Papeln: senile Angiome, harmlos. Petechien sind nicht erhaben, das amelanotische Melanom zeigt keine Lakunen.",
+    marken: [
+      { x: 71, y: 47, rx: 6, ry: 6, krank: true, name: "Kirschrote Papel", text: "Scharf begrenzt." },
+      { x: 20, y: 63, rx: 5, ry: 5, krank: true, name: "Zweite Papel", text: "Gleiche Morphologie." },
+      { x: 45, y: 25, rx: 18, ry: 12, name: "Umgebende Haut", text: "Reizlos." },
+    ],
+  },
+  "larva-migrans-cutanea": {
+    art: "haut", naeherung: ["normal-arm"],
+    hinweis: "Arm mit Ellenbogen, andere Ansicht.",
+    ort: "Extremität oder Stamm, ausgedehnter Befall.",
+    kriterien: [
+      "Klinische Diagnose: serpiginöser, wandernder Gang, 1 bis 2 cm pro Tag.",
+      "Erreger: Ancylostoma braziliense, Hakenwürmer von Hund und Katze.",
+      "Exposition: Barfußlaufen am Strand, Latenz Tage bis Wochen.",
+    ],
+    schluss: "Wandernder, gewundener Gang nach Tropenreise: Larva migrans cutanea. Die Larva currens bewegt sich mehrere Zentimeter pro Stunde. Ivermectin einmalig.",
+    marken: [
+      { x: 50, y: 63, rx: 20, ry: 8, krank: true, name: "Serpiginöser Gang", text: "Erythematös, erhaben." },
+      { x: 37, y: 14, rx: 14, ry: 5, krank: true, name: "Weiterer Gang", text: "Intraepidermale Larvenwanderung." },
+      { x: 85, y: 83, rx: 8, ry: 9, krank: true, name: "Konvolut", text: "Mehrere Larven." },
+    ],
+  },
+  "kutane-leishmaniose": {
+    art: "haut", naeherung: ["normal-unterschenkel"],
+    hinweis: "Dorsalansicht, der Fall zeigt eine andere Seite des Unterschenkels.",
+    ort: "Unterschenkel.",
+    kriterien: [
+      "Erregernachweis: Mikroskopie (Amastigoten), Kultur, PCR mit Speziesbestimmung aus dem Ulkusrand.",
+      "Alte Welt: L. major, L. tropica. Neue Welt: L. braziliensis mit Risiko der mukokutanen Form.",
+      "Schmerzlos, Wochen bis Monate nach Sandmückenstich.",
+    ],
+    schluss: "Schmerzloses Ulkus mit induriertem Randwall nach Aufenthalt im Endemiegebiet: kutane Leishmaniose. Das Buruli-Ulkus ist unterminiert. Therapie nach Spezies: Paromomycin topisch, Miltefosin, Antimon.",
+    marken: [
+      { x: 63, y: 60, rx: 6, ry: 8, krank: true, name: "Ulkusgrund", text: "Granulierend." },
+      { x: 54, y: 56, rx: 6, ry: 12, krank: true, name: "Wallartiger Rand", text: "Induriert, aufgeworfen." },
+      { x: 45, y: 85, rx: 10, ry: 8, name: "Umgebende Haut", text: "Unauffällig." },
+    ],
+  },
+  "plattenepithelkarzinom-haut": {
+    art: "haut", naeherung: ["normal-gesicht"],
+    hinweis: "Schwarz-Weiß-Aufnahme, Hautrötungen sind nicht vergleichbar.",
+    ort: "Nasenspitze.",
+    kriterien: [
+      "Histologie: atypische Keratinozyten, Hornperlen, Interzellularbrücken.",
+      "Risikofaktoren: Tumordicke über 6 mm, Durchmesser über 2 cm, Ohr und Lippe, Desmoplasie, Immunsuppression.",
+      "Lymphknotensonographie ab 2 mm Tumordicke.",
+    ],
+    schluss: "Ulzerierter, keratotischer Knoten auf lichtgeschädigter Haut: Plattenepithelkarzinom. Das Keratoakanthom wächst in Wochen mit zentralem Hornkrater. Exzision, fortgeschritten Cemiplimab.",
+    marken: [
+      { x: 52, y: 56, rx: 9, ry: 11, krank: true, name: "Ulzerierter Tumor", text: "Zentrale Kruste und Nekrose." },
+      { x: 52, y: 73, rx: 14, ry: 10, krank: true, name: "Derber Randwall", text: "Infiltriert, erythematös." },
+      { x: 85, y: 45, rx: 9, ry: 14, name: "Wange", text: "Lichtgeschädigt." },
+    ],
+  },
+  "dermatitis-herpetiformis": {
+    art: "haut", naeherung: ["normal-rumpf"],
+    hinweis: "Rumpf ventral, Mann, Ausschnitt weicht ab.",
+    ort: "Abdomen, symmetrisch.",
+    kriterien: [
+      "Direkte Immunfluoreszenz periläsional: granuläres IgA in den Papillenspitzen.",
+      "Transglutaminase-IgA, Dünndarmbiopsie. HLA-DQ2 oder DQ8.",
+      "Prädilektion: Ellenbogen, Knie, Gesäß.",
+    ],
+    schluss: "Heftig juckende, gruppierte Bläschen: Dermatitis herpetiformis, Hautmanifestation der Zöliakie. Glutenfreie Diät und Dapson, vorher Glukose-6-Phosphat-Dehydrogenase prüfen.",
+    marken: [
+      { x: 47, y: 40, rx: 30, ry: 25, krank: true, name: "Symmetrisches Erythem", text: "Konfluierend." },
+      { x: 58, y: 75, rx: 20, ry: 12, krank: true, name: "Gruppierte Papeln und Vesikel", text: "Exkoriiert, herpetiform." },
+      { x: 90, y: 60, rx: 5, ry: 20, name: "Arm", text: "Unauffällig." },
+    ],
+  },
+  "eczema-herpeticatum": {
+    art: "haut", naeherung: ["normal-gesicht"],
+    hinweis: "Erwachsene, Schwarz-Weiß-Aufnahme. Der Fall zeigt ein Kind.",
+    ort: "Gesicht, Säugling oder Kleinkind.",
+    kriterien: [
+      "HSV-PCR aus Bläscheninhalt.",
+      "Vorbestehende Barrierestörung, meist atopisches Ekzem.",
+      "Warnzeichen: Fieber, Befall der Augenregion, Säugling.",
+    ],
+    schluss: "Monomorphe, ausgestanzte Erosionen bei atopischem Ekzem: Eczema herpeticatum. Impetigo bildet honiggelbe Krusten, Varizellen verschiedene Stadien. Sofort Aciclovir, Augenarzt bei Lidbefall.",
+    marken: [
+      { x: 48, y: 57, rx: 24, ry: 14, krank: true, name: "Periorale Erosionen", text: "Konfluierend, krustig." },
+      { x: 88, y: 32, rx: 9, ry: 14, krank: true, name: "Monomorphe Erosionen der Wange", text: "Ausgestanzt, 2 bis 3 mm." },
+      { x: 45, y: 87, rx: 12, ry: 6, krank: true, name: "Läsionen am Kinn", text: "Gleiches Stadium." },
+    ],
+  },
+  "epidermoidzyste": {
+    art: "haut", naeherung: ["normal-ruecken"],
+    hinweis: "Rücken, gleiche oder benachbarte Region.",
+    ort: "Nacken.",
+    kriterien: [
+      "Mit der Haut verschieblich, zentraler Porus.",
+      "Sonographie: echoarm, dorsale Schallverstärkung.",
+      "Histologie: mehrschichtiges Plattenepithel mit Stratum granulosum, Keratin. Trichilemmalzyste ohne Stratum granulosum.",
+    ],
+    schluss: "Kutaner Knoten mit Porus: Epidermoidzyste, hier entzündet. Das Lipom ist weich und unter der Haut verschieblich. Exzision mit Kapsel im reizfreien Intervall, entzündet zuerst Inzision.",
+    marken: [
+      { x: 50, y: 49, rx: 9, ry: 8, krank: true, name: "Kutaner Knoten", text: "Kugelig, gerötet." },
+      { x: 45, y: 72, rx: 18, ry: 8, name: "Umgebende Haut", text: "Reizlos." },
+    ],
+  },
+  "erysipel": {
+    art: "haut", naeherung: ["normal-gesicht"],
+    hinweis: "Schwarz-Weiß-Aufnahme, Hautrötungen sind nicht vergleichbar.",
+    ort: "Gesicht, Wange und Nase.",
+    kriterien: [
+      "Klinische Diagnose: scharf begrenztes Erythem, Fieber, Schüttelfrost, CRP und Leukozyten erhöht.",
+      "Erreger: Streptococcus pyogenes. Eintrittspforte suchen.",
+      "Kompliziert: Gesicht, bullös, hämorrhagisch, Immunsuppression.",
+    ],
+    schluss: "Scharf begrenztes, überwärmtes Erythem mit Fieber: Erysipel. Die Phlegmone ist unscharf und tiefer, die nekrotisierende Fasziitis unverhältnismäßig schmerzhaft. Penicillin G, im Gesicht stationär.",
+    marken: [
+      { x: 27, y: 58, rx: 20, ry: 20, krank: true, name: "Flächenhaftes Erythem der Wange", text: "Flammend rot, überwärmt." },
+      { x: 20, y: 80, rx: 14, ry: 4, krank: true, name: "Scharfe Begrenzung", text: "Erhabener Rand." },
+      { x: 72, y: 43, rx: 10, ry: 13, krank: true, name: "Mitbeteiligung der Nase", text: "Ödematös." },
+    ],
+  },
+  "erythema-ab-igne": {
+    art: "haut", naeherung: ["normal-rumpf"],
+    hinweis: "Rumpf ventral, Mann, Ausschnitt weicht ab.",
+    ort: "Abdomen.",
+    kriterien: [
+      "Anamnese: Wärmflasche, Heizkissen, Laptop über Wochen.",
+      "Ursache der Wärmeanwendung suchen: chronischer Schmerz, zum Beispiel Pankreatitis oder Tumor.",
+      "Biopsie bei Hyperkeratose oder Ulkus: Risiko für Plattenepithelkarzinom und Merkelzellkarzinom.",
+    ],
+    schluss: "Netzförmige Pigmentierung an der Stelle chronischer Wärme: Erythema ab igne. Livedo racemosa ist livide, unregelmäßig und wärmeunabhängig.",
+    marken: [
+      { x: 42, y: 78, rx: 26, ry: 14, krank: true, name: "Retikuläre Hyperpigmentierung", text: "Netzförmig, braun." },
+      { x: 37, y: 46, rx: 14, ry: 4, krank: true, name: "Bandförmiger Anteil", text: "Entspricht der Wärmequelle." },
+      { x: 50, y: 25, rx: 25, ry: 10, name: "Oberbauch", text: "Unauffällig." },
+    ],
+  },
+  "erfrierung": {
+    art: "haut", naeherung: ["normal-fuss"],
+    hinweis: "Seitenansicht, der Fall zeigt eine andere Ansicht des Fußes.",
+    ort: "Fuß, dorsal.",
+    kriterien: [
+      "Grad 1 Erythem, 2 klare Blasen, 3 hämorrhagische Blasen, 4 Nekrose bis Knochen.",
+      "Knochenszintigraphie oder MRA zur Vitalitätsprognose.",
+      "Endgültige Demarkation nach Wochen.",
+    ],
+    schluss: "Akrale Nekrosen nach Kälte: Erfrierung Grad 3 bis 4. Rasches Erwärmen im Wasserbad bei 37 bis 39 °C, Iloprost oder Lyse innerhalb von 24 Stunden, Amputation spät.",
+    marken: [
+      { x: 75, y: 21, rx: 11, ry: 11, krank: true, name: "Nekrose der Großzehe", text: "Schwarzblau, demarkiert." },
+      { x: 82, y: 60, rx: 6, ry: 25, krank: true, name: "Nekrosen der Zehenspitzen", text: "Trockene Gangrän." },
+      { x: 51, y: 50, rx: 9, ry: 18, krank: true, name: "Epidermolyse am Vorfuß", text: "Rupturierte Blase." },
+    ],
+  },
+  "hidradenitis-suppurativa": {
+    art: "haut", naeherung: ["normal-rumpf"],
+    hinweis: "Rumpf ventral, Mann, Ausschnitt weicht ab.",
+    ort: "Axilla.",
+    kriterien: [
+      "Drei Kriterien: typische Läsionen (Knoten, Abszess, Tunnel, Narbe), Prädilektion intertriginös, mindestens zwei Rezidive in sechs Monaten.",
+      "Hurley: I Abszesse ohne Tunnel, II Tunnel und Narben einzeln, III flächenhaft.",
+      "Assoziation: Rauchen, Adipositas, CED, Spondyloarthritis.",
+    ],
+    schluss: "Rezidivierende Knoten mit Narbensträngen axillär: Acne inversa. Furunkel heilen ohne Tunnel. Clindamycin topisch, Doxycyclin, Adalimumab, Secukinumab oder Bimekizumab, Exzision von Tunneln.",
+    marken: [
+      { x: 65, y: 42, rx: 12, ry: 8, krank: true, name: "Entzündlicher Knoten", text: "Livide, druckschmerzhaft." },
+      { x: 45, y: 62, rx: 16, ry: 8, krank: true, name: "Strangförmige Narbe", text: "Tunnelbildung möglich." },
+      { x: 15, y: 65, rx: 5, ry: 5, krank: true, name: "Weiterer Knoten", text: "Multifokal." },
+    ],
+  },
+  "infantiles-haemangiom": {
+    art: "haut", naeherung: ["normal-rumpf"],
+    hinweis: "Erwachsener, der Fall zeigt ein Kind.",
+    ort: "Abdomen, Säugling, Finger als Größenvergleich.",
+    kriterien: [
+      "Phasen: Proliferation bis etwa zum 6. Monat, Plateau, Regression über Jahre.",
+      "Immunhistochemie: GLUT1 positiv. Diagnose klinisch.",
+      "Abklärung: segmental im Gesicht (PHACE), lumbosakral, ab fünf Hämangiomen Lebersonographie.",
+    ],
+    schluss: "Nach der Geburt wachsender, hellroter Tumor: infantiles Hämangiom. Der Naevus flammeus ist seit Geburt flach vorhanden. Propranolol bei Auge, Atemweg, Ulzeration oder großem Gesichtsbefall.",
+    marken: [
+      { x: 62, y: 38, rx: 16, ry: 24, krank: true, name: "Vaskulärer Tumor", text: "Hellrot, gelappt, erhaben." },
+      { x: 87, y: 85, rx: 11, ry: 10, name: "Bauchnabel", text: "Orientierung." },
+      { x: 18, y: 62, rx: 10, ry: 12, name: "Fingernagel", text: "Größenvergleich." },
+    ],
+  },
+  "unguis-incarnatus": {
+    art: "haut", naeherung: ["normal-fuss"],
+    hinweis: "Seitenansicht, der Fall zeigt eine andere Ansicht des Fußes.",
+    ort: "Großzehe, lateraler Nagelfalz.",
+    kriterien: [
+      "Stadium 1: Erythem und Schmerz. 2: Sekretion. 3: Granulationsgewebe.",
+      "Ursache: falscher Nagelschnitt, enges Schuhwerk, Hyperhidrose.",
+      "Amelanotisches Melanom bei therapieresistentem Granulom histologisch ausschließen.",
+    ],
+    schluss: "Entzündeter Nagelfalz mit Granulation: Unguis incarnatus, Stadium 3. Konservativ Tamponade, sonst laterale Matrixexzision oder Phenolkaustik.",
+    marken: [
+      { x: 25, y: 38, rx: 6, ry: 20, krank: true, name: "Granulationsgewebe", text: "Hypergranulation am Nagelrand." },
+      { x: 15, y: 45, rx: 6, ry: 18, krank: true, name: "Nagelfalz", text: "Erythematös, ödematös." },
+      { x: 55, y: 35, rx: 18, ry: 20, name: "Nagelplatte", text: "Unauffällig." },
+    ],
+  },
+  "keloid": {
+    art: "haut", naeherung: ["normal-rumpf"],
+    hinweis: "Rumpf ventral, Mann, Ausschnitt weicht ab.",
+    ort: "Abdomen, periumbilikal.",
+    kriterien: [
+      "Wächst über die ursprüngliche Läsion hinaus, keine spontane Rückbildung.",
+      "Prädilektion: Sternum, Schulter, Ohrläppchen. Häufiger bei dunkler Haut.",
+      "Histologie: dicke, hyalinisierte Kollagenbündel.",
+    ],
+    schluss: "Über die Schnittgrenze wachsende Narbe: Keloid. Die hypertrophe Narbe bleibt in den Grenzen und bildet sich zurück. Triamcinolon intraläsional mit Kryotherapie, Exzision allein rezidiviert.",
+    marken: [
+      { x: 50, y: 42, rx: 22, ry: 17, krank: true, name: "Wulstige Narbe", text: "Derb, glänzend." },
+      { x: 32, y: 56, rx: 5, ry: 5, krank: true, name: "Überschreitung der Narbengrenze", text: "Abgrenzung zur hypertrophen Narbe." },
+      { x: 65, y: 68, rx: 5, ry: 6, name: "Bauchnabel", text: "Orientierung." },
+    ],
+  },
+  "keratoakanthom": {
+    art: "haut", naeherung: ["normal-hautrelief"],
+    hinweis: "Unauffällige Haut in Nahaufnahme, Körperregion nicht angegeben.",
+    ort: "Haut, Nahaufnahme.",
+    kriterien: [
+      "Verlauf: Wachstum über 4 bis 8 Wochen, Plateau, Regression über Monate.",
+      "Histologie: kraterförmig, zentraler Hornpfropf, lippenförmiger Epithelrand.",
+      "Multipel: Ferguson-Smith-Syndrom, Muir-Torre-Syndrom.",
+    ],
+    schluss: "Rasch gewachsener symmetrischer Knoten mit Hornkrater: Keratoakanthom. Vom Plattenepithelkarzinom klinisch nicht sicher zu trennen, daher komplette Exzision.",
+    marken: [
+      { x: 49, y: 49, rx: 5, ry: 6, krank: true, name: "Zentraler Hornkrater", text: "Keratinpfropf." },
+      { x: 50, y: 62, rx: 16, ry: 18, krank: true, name: "Halbkugeliger Randwall", text: "Glatt, symmetrisch." },
+      { x: 80, y: 25, rx: 12, ry: 10, name: "Umgebung", text: "Lichtgeschädigte Haut." },
+    ],
+  },
+  "melasma": {
+    art: "haut", naeherung: ["normal-gesicht"],
+    hinweis: "Schwarz-Weiß-Aufnahme, Hautrötungen sind nicht vergleichbar.",
+    ort: "Wange und Schläfe, Kreismarkierungen der Quelle.",
+    kriterien: [
+      "Symmetrisch zentrofazial, malar oder mandibulär.",
+      "Auslöser: UV, Schwangerschaft, orale Kontrazeptiva.",
+      "Wood-Licht: epidermale Form kontrastreicher.",
+    ],
+    schluss: "Symmetrische, unscharfe Gesichtshyperpigmentierung: Melasma. Lentigines sind scharf begrenzt. Lichtschutz mit sichtbarem Lichtfilter, Triple-Creme (Hydrochinon, Tretinoin, Steroid) befristet.",
+    marken: [
+      { x: 30, y: 48, rx: 15, ry: 13, krank: true, name: "Hyperpigmentierte Macula", text: "Unscharf begrenzt." },
+      { x: 44, y: 14, rx: 11, ry: 9, krank: true, name: "Weitere Macula", text: "Hellbraun." },
+      { x: 67, y: 84, rx: 17, ry: 14, krank: true, name: "Konfluierende Maculae", text: "Keine Schuppung." },
+    ],
+  },
+  "molluscum-contagiosum": {
+    art: "haut", naeherung: ["normal-hautrelief"],
+    hinweis: "Unauffällige Haut in Nahaufnahme, Körperregion nicht angegeben.",
+    ort: "Haut, Nahaufnahme.",
+    kriterien: [
+      "Exprimat: Molluscumkörperchen (Henderson-Patterson).",
+      "Erreger: Poxvirus. Kinder: Stamm und Beugen. Erwachsene: genital, dann STI-Diagnostik.",
+      "Ausgedehnt im Gesicht: HIV-Test.",
+    ],
+    schluss: "Genabelte Papeln: Mollusca contagiosa. Bei Immunsuppression kutane Kryptokokkose ausschließen. Spontanheilung in 6 bis 18 Monaten, sonst Kürettage oder Kaliumhydroxid.",
+    marken: [
+      { x: 60, y: 36, rx: 13, ry: 17, krank: true, name: "Halbkugelige Papel", text: "Glänzend." },
+      { x: 58, y: 31, rx: 6, ry: 7, krank: true, name: "Zentrale Dellung", text: "Leitmerkmal." },
+      { x: 24, y: 64, rx: 9, ry: 10, krank: true, name: "Weitere Papel", text: "Gleiche Morphologie." },
+    ],
+  },
+  "necrobiosis-lipoidica": {
+    art: "haut", naeherung: ["normal-unterschenkel"],
+    hinweis: "Dorsalansicht, der Fall zeigt eine andere Seite des Unterschenkels.",
+    ort: "Unterschenkel, prätibial.",
+    kriterien: [
+      "Histologie: Nekrobiose des Kollagens, palisadierende Granulome in der gesamten Dermis.",
+      "Diabetes in etwa der Hälfte bis zwei Dritteln der Fälle: HbA1c.",
+      "Ulzeration in etwa einem Drittel.",
+    ],
+    schluss: "Prätibiale, gelblich-atrophe Plaque mit aktivem Rand: Necrobiosis lipoidica. Das Granuloma anulare ist nicht atroph. Topische Steroide am aktiven Rand, Druck meiden.",
+    marken: [
+      { x: 38, y: 52, rx: 25, ry: 22, krank: true, name: "Plaque mit atrophem Zentrum", text: "Gelblich, Gefäße durchscheinend." },
+      { x: 32, y: 34, rx: 20, ry: 5, krank: true, name: "Aktiver Randsaum", text: "Erythematös, infiltriert." },
+      { x: 68, y: 20, rx: 20, ry: 13, krank: true, name: "Zweite Plaque", text: "Gleiche Morphologie." },
+    ],
+  },
+  "nekrotisierende-fasziitis": {
+    art: "haut", naeherung: ["normal-unterschenkel"],
+    hinweis: "Dorsalansicht, der Fall zeigt eine andere Seite des Unterschenkels.",
+    ort: "Unterschenkel, fortgeschrittenes Stadium.",
+    kriterien: [
+      "Klinisch: Schmerz stärker als der Befund, rasche Progredienz, Sepsis, Krepitation.",
+      "LRINEC-Score wenig sensitiv, schließt nicht aus.",
+      "Sicherung: chirurgische Exploration, Faszie grau, widerstandslos ablösbar.",
+      "Typ I polymikrobiell, Typ II Streptococcus pyogenes.",
+    ],
+    schluss: "Rasche Nekrose mit Sepsis: nekrotisierende Fasziitis. Sofortiges radikales Débridement, breite Antibiose plus Clindamycin. Bildgebung darf die Operation nicht verzögern.",
+    marken: [
+      { x: 65, y: 73, rx: 20, ry: 18, krank: true, name: "Hautnekrose", text: "Schwarz, vollschichtig." },
+      { x: 45, y: 50, rx: 20, ry: 14, krank: true, name: "Freiliegende Dermis", text: "Livide, epidermolytisch." },
+      { x: 70, y: 13, rx: 14, ry: 12, krank: true, name: "Weitere Nekrose", text: "Konfluierend." },
+    ],
+  },
+  "onychomykose": {
+    art: "haut", naeherung: ["normal-fuss"],
+    hinweis: "Seitenansicht, der Fall zeigt eine andere Ansicht des Fußes.",
+    ort: "Vorfuß, Zehennägel.",
+    kriterien: [
+      "Erregernachweis vor systemischer Therapie: KOH-Präparat, Kultur, PCR oder PAS-Histologie.",
+      "Häufigster Typ: distolateral subungual. Erreger: Trichophyton rubrum.",
+      "Leberwerte vor Terbinafin.",
+    ],
+    schluss: "Verdickter, krümeliger Nagel: Onychomykose, zu beweisen. Nur etwa die Hälfte der dystrophen Nägel ist mykotisch. Unter 50 % ohne Matrix: Lack, sonst Terbinafin 12 Wochen.",
+    marken: [
+      { x: 83, y: 26, rx: 9, ry: 13, krank: true, name: "Dystropher Großzehennagel", text: "Verdickt, gelblich, krümelig." },
+      { x: 85, y: 53, rx: 5, ry: 6, krank: true, name: "Mitbefall des zweiten Nagels", text: "Distal beginnend." },
+      { x: 73, y: 66, rx: 5, ry: 6, krank: true, name: "Dritter Nagel", text: "Gelblich verfärbt." },
+    ],
+  },
+  "paronychie": {
+    art: "haut", normalbild: ["normal-nagel"],
+    ort: "Finger, proximaler Nagelwall.",
+    kriterien: [
+      "Akut: S. aureus, nach Mikrotrauma. Chronisch über 6 Wochen: Irritation, Candida sekundär.",
+      "Fluktuation: Inzision.",
+      "Beugesehnenscheide prüfen: Kanavel-Zeichen.",
+    ],
+    schluss: "Eitriger Nagelwall: akute Paronychie. Beim herpetischen Panaritium gruppierte Bläschen, nicht inzidieren. Eiter entlasten, Antibiose nur bei Phlegmone oder Immunsuppression.",
+    marken: [
+      { x: 47, y: 32, rx: 7, ry: 14, krank: true, name: "Eiteransammlung", text: "Gelblich durchscheinend." },
+      { x: 57, y: 35, rx: 9, ry: 14, krank: true, name: "Geröteter Nagelwall", text: "Ödematös, druckschmerzhaft." },
+      { x: 40, y: 56, rx: 6, ry: 11, name: "Nagelplatte", text: "Noch anliegend." },
+    ],
+  },
+  "pilonidalsinus": {
+    art: "haut", naeherung: ["normal-ruecken"],
+    hinweis: "Rücken, gleiche oder benachbarte Region.",
+    ort: "Rima ani, Markierungen der Quelle.",
+    kriterien: [
+      "Klinische Diagnose: Pits in der Mittellinie der Rima ani.",
+      "Formen: asymptomatisch, akut abszedierend, chronisch sezernierend.",
+      "Analfistel ausschließen: Öffnung näher am Anus.",
+    ],
+    schluss: "Mittelständige Pits über dem Steißbein: Sinus pilonidalis. Abszess entlasten, chronisch Pit-Picking oder Exzision mit Lappenplastik abseits der Mittellinie.",
+    marken: [
+      { x: 59, y: 12, rx: 7, ry: 7, krank: true, name: "Porus", text: "Mittellinie („Pit“)." },
+      { x: 44, y: 88, rx: 7, ry: 7, krank: true, name: "Zweiter Porus", text: "Mittellinie." },
+      { x: 80, y: 40, rx: 12, ry: 14, name: "Glutealhaut", text: "Leicht gerötet." },
+    ],
+  },
+  "pityriasis-rosea": {
+    art: "haut", normalbild: ["normal-ruecken"],
+    ort: "Rücken.",
+    kriterien: [
+      "Primärmedaillon Tage bis Wochen vor dem Exanthem.",
+      "Collerette-Schuppung am Innenrand.",
+      "Bei Risiko Syphilisserologie, die Sekundärsyphilis betrifft auch Handflächen und Fußsohlen.",
+    ],
+    schluss: "Ovale, spaltlinienorientierte Herde nach Primärmedaillon: Pityriasis rosea. Selbstlimitierend in 6 bis 8 Wochen. In der Frühschwangerschaft gynäkologisch vorstellen.",
+    marken: [
+      { x: 63, y: 52, rx: 13, ry: 10, krank: true, name: "Ovale Maculae", text: "Blassrot, entlang der Spaltlinien." },
+      { x: 75, y: 35, rx: 12, ry: 14, krank: true, name: "Schräg verlaufende Läsionen", text: "Tannenbaummuster." },
+      { x: 50, y: 85, rx: 16, ry: 8, name: "Lumbalregion", text: "Weniger betroffen." },
+    ],
+  },
+  "porphyria-cutanea-tarda": {
+    art: "haut", normalbild: ["normal-nagel"],
+    ort: "Handrücken.",
+    kriterien: [
+      "Urin: Uroporphyrin und Heptacarboxyporphyrin erhöht, rötliche Fluoreszenz im Wood-Licht.",
+      "Uroporphyrinogen-Decarboxylase-Aktivität vermindert.",
+      "Trigger: Hepatitis C, Alkohol, Östrogene, HFE-Mutation, HIV.",
+    ],
+    schluss: "Blasen und Narben am Handrücken: Porphyria cutanea tarda. Aderlass oder niedrig dosiertes Hydroxychloroquin, Trigger behandeln, Lichtschutz. Pseudoporphyrie: normale Porphyrine.",
+    marken: [
+      { x: 60, y: 51, rx: 5, ry: 5, krank: true, name: "Krustöse Erosion", text: "Nach Blasenruptur." },
+      { x: 60, y: 57, rx: 4, ry: 3, krank: true, name: "Blase", text: "Auf lichtexponierter Haut." },
+      { x: 40, y: 45, rx: 14, ry: 10, name: "Handrücken", text: "Fragile Haut, Milien möglich." },
+    ],
+  },
+  "naevus-flammeus": {
+    art: "haut", naeherung: ["normal-nagel"],
+    hinweis: "Handrücken und Finger, gleiche Region, andere Haltung.",
+    ort: "Handrücken und Finger.",
+    kriterien: [
+      "Kapilläre Malformation, seit Geburt, wächst proportional mit.",
+      "GNAQ-Mutation. V1-Areal: Sturge-Weber-Syndrom, MRT und Augeninnendruck.",
+      "Extremität mit Hypertrophie und Varizen: Klippel-Trénaunay-Syndrom.",
+    ],
+    schluss: "Flache, seit Geburt bestehende Läsion: Naevus flammeus. Das Hämangiom entsteht erst nach der Geburt und ist erhaben. Farbstofflaser früh beginnen.",
+    marken: [
+      { x: 57, y: 54, rx: 7, ry: 7, krank: true, name: "Livide Macula", text: "Scharf begrenzt." },
+      { x: 42, y: 18, rx: 5, ry: 13, krank: true, name: "Befall des Fingers", text: "Flach, segmental." },
+      { x: 15, y: 65, rx: 6, ry: 12, krank: true, name: "Ulnarer Handrand", text: "Konfluierend." },
+    ],
+  },
+  "dekubitus": {
+    art: "haut", naeherung: ["normal-ruecken"],
+    hinweis: "Rücken, gleiche oder benachbarte Region.",
+    ort: "Hüftregion über dem Trochanter major.",
+    kriterien: [
+      "EPUAP: 1 nicht wegdrückbares Erythem, 2 Teilverlust der Haut, 3 vollständiger Hautverlust, 4 bis Knochen, Muskel oder Sehne.",
+      "Zusätzlich: nicht klassifizierbar, vermutete tiefe Gewebeschädigung.",
+      "Risiko: Braden-Skala. Osteomyelitis bei Knochenkontakt.",
+    ],
+    schluss: "Ulkus über Knochenvorsprung bei Immobilität: Dekubitus, mindestens Kategorie 3. Druckentlastung, Débridement, Ernährung. Die feuchtigkeitsassoziierte Dermatitis liegt flächig und oberflächlich.",
+    marken: [
+      { x: 49, y: 40, rx: 12, ry: 12, krank: true, name: "Tiefes Ulkus", text: "Vollständiger Hautverlust." },
+      { x: 38, y: 50, rx: 7, ry: 8, krank: true, name: "Umgebungserythem", text: "Druckzone." },
+      { x: 82, y: 45, rx: 10, ry: 10, name: "Unveränderte Haut", text: "Vergleich." },
+    ],
+  },
+  "pyoderma-gangraenosum": {
+    art: "haut", naeherung: ["normal-unterschenkel"],
+    hinweis: "Dorsalansicht, der Fall zeigt eine andere Seite des Unterschenkels.",
+    ort: "Unterschenkel.",
+    kriterien: [
+      "PARACELSUS-Score: progredient, Ausschluss anderer Ursachen, rotvioletter Rand, Ansprechen auf Immunsuppression, irreguläre Form, starker Schmerz, Pathergie.",
+      "Assoziation: CED, rheumatoide Arthritis, hämatologische Neoplasien.",
+      "Biopsie vom Rand zum Ausschluss, Kultur.",
+    ],
+    schluss: "Rasch wachsendes, schmerzhaftes Ulkus mit lividem Rand: Pyoderma gangraenosum. Kein aggressives Débridement wegen Pathergie. Prednisolon, Ciclosporin, Infliximab.",
+    marken: [
+      { x: 36, y: 44, rx: 22, ry: 26, krank: true, name: "Großes Ulkus", text: "Nekrotischer, belegter Grund." },
+      { x: 55, y: 58, rx: 9, ry: 12, krank: true, name: "Livider, unterminierter Rand", text: "Leitmerkmal." },
+      { x: 80, y: 50, rx: 12, ry: 15, name: "Umgebende Haut", text: "Ödematös." },
+    ],
+  },
+  "granuloma-pyogenicum": {
+    art: "haut", naeherung: ["normal-nagel"],
+    hinweis: "Handrücken und Finger, gleiche Region, andere Haltung.",
+    ort: "Finger, Maßstab in Millimetern.",
+    kriterien: [
+      "Rasches Wachstum nach Bagatelltrauma, leicht blutend.",
+      "Auslöser: Schwangerschaft, Retinoide, EGFR-Inhibitoren.",
+      "Histologie obligat: lobuläres kapilläres Hämangiom.",
+    ],
+    schluss: "Rasch gewachsener, blutender Knoten mit Collerette: Granuloma pyogenicum. Das amelanotische Melanom sieht identisch aus, deshalb immer histologisch untersuchen.",
+    marken: [
+      { x: 49, y: 48, rx: 6, ry: 8, krank: true, name: "Vaskulärer Knoten", text: "Hochrot, etwa 4 mm." },
+      { x: 49, y: 54, rx: 6, ry: 3, krank: true, name: "Collerette", text: "Epithelialer Randsaum." },
+      { x: 25, y: 50, rx: 12, ry: 10, name: "Umgebende Haut", text: "Reizlos." },
+    ],
+  },
+  "rosazea": {
+    art: "haut", naeherung: ["normal-gesicht"],
+    hinweis: "Schwarz-Weiß-Aufnahme, Hautrötungen sind nicht vergleichbar.",
+    ort: "Nase und Wange.",
+    kriterien: [
+      "Phänotyp-Kriterien (ROSCO): persistierendes zentrofaziales Erythem oder phymatöse Veränderung ist diagnostisch.",
+      "Hauptmerkmale: Flushing, Papeln und Pusteln, Teleangiektasien, okuläre Beteiligung.",
+      "Keine Komedonen.",
+    ],
+    schluss: "Zentrofaziales Erythem mit Papeln ohne Komedonen: Rosazea. Das Schmetterlingserythem hat keine Pusteln. Ivermectin oder Metronidazol topisch, Doxycyclin 40 mg. Keine topischen Steroide.",
+    marken: [
+      { x: 32, y: 53, rx: 14, ry: 16, krank: true, name: "Erythem der Nase", text: "Mit Teleangiektasien." },
+      { x: 66, y: 48, rx: 14, ry: 15, krank: true, name: "Erythem und Papeln der Wange", text: "Zentrofazial." },
+      { x: 85, y: 60, rx: 8, ry: 14, name: "Laterale Wange", text: "Ausgespart." },
+    ],
+  },
+  "seborrhoische-keratose": {
+    art: "haut", normalbild: ["normal-ruecken"],
+    ort: "Rücken.",
+    kriterien: [
+      "Dermatoskopie: Pseudohornzysten, pseudofollikuläre Öffnungen, Gyri und Sulci.",
+      "Leser-Trélat-Zeichen: eruptiv, Hinweis auf Malignom, umstritten.",
+      "Histologie: Akanthose, Papillomatose, Hornzysten.",
+    ],
+    schluss: "Multiple, aufgesetzt wirkende Keratosen: seborrhoische Keratosen. Jede abweichende Läsion („ugly duckling“) dermatoskopieren. Keine Therapie nötig.",
+    marken: [
+      { x: 72, y: 57, rx: 8, ry: 7, krank: true, name: "Keratotische Plaques", text: "Braun, „aufgeklebt“." },
+      { x: 39, y: 84, rx: 7, ry: 6, krank: true, name: "Dunkle Plaque", text: "Scharf begrenzt, matt." },
+      { x: 80, y: 36, rx: 5, ry: 5, krank: true, name: "Dunkelbraune Papel", text: "Dermatoskopisch sichern." },
+    ],
+  },
+  "seborrhoisches-ekzem": {
+    art: "haut", naeherung: ["normal-gesicht"],
+    hinweis: "Schwarz-Weiß-Aufnahme, Hautrötungen sind nicht vergleichbar.",
+    ort: "Gesicht, nasolabial.",
+    kriterien: [
+      "Prädilektion: Nasolabialfalten, Augenbrauen, Kapillitium, prästernal.",
+      "Trigger: Malassezia, Winter, Stress.",
+      "Schwer oder therapierefraktär: HIV-Test. Häufig bei Morbus Parkinson.",
+    ],
+    schluss: "Symmetrische, fettig schuppende Erytheme nasolabial: seborrhoisches Ekzem. Das Schmetterlingserythem spart die Nasolabialfalten aus. Ketoconazol, kurzfristig schwaches Steroid.",
+    marken: [
+      { x: 25, y: 37, rx: 10, ry: 8, krank: true, name: "Erythem nasolabial rechts", text: "Fettige Schuppung." },
+      { x: 75, y: 34, rx: 9, ry: 8, krank: true, name: "Erythem nasolabial links", text: "Symmetrisch." },
+      { x: 50, y: 76, rx: 8, ry: 6, krank: true, name: "Kinn und Bartbereich", text: "Mitbefall." },
+    ],
+  },
+  "ssss": {
+    art: "haut", naeherung: ["normal-nagel"],
+    hinweis: "Erwachsenenhand, der Fall zeigt eine kindliche Hand.",
+    ort: "Hand eines Säuglings.",
+    kriterien: [
+      "Exfoliatine A und B von S. aureus spalten Desmoglein 1 im Stratum granulosum.",
+      "Nikolski-Zeichen positiv, Schleimhäute frei.",
+      "Schnellschnitt: subkorneale Spaltbildung. Blasen steril, Erregersuche in Nase, Rachen, Nabel.",
+    ],
+    schluss: "Oberflächliche Ablösung ohne Schleimhautbeteiligung beim Säugling: SSSS. Bei der TEN löst sich die gesamte Epidermis mit Schleimhautbefall. Flucloxacillin i.v., keine Steroide.",
+    marken: [
+      { x: 60, y: 42, rx: 22, ry: 16, krank: true, name: "Superfizielle Epidermolyse", text: "Pergamentartige Ablösung." },
+      { x: 43, y: 55, rx: 6, ry: 10, krank: true, name: "Epidermisfetzen", text: "Lose anhaftend." },
+      { x: 72, y: 60, rx: 9, ry: 8, krank: true, name: "Freiliegende Haut", text: "Erythematös." },
+    ],
+  },
+  "stevens-johnson-mund": {
+    art: "haut", naeherung: ["normal-zunge"],
+    hinweis: "Zunge frontal.",
+    ort: "Mundhöhle, Zunge.",
+    kriterien: [
+      "SJS: Hautablösung unter 10 % KOF. Übergang 10 bis 30 %. TEN über 30 %.",
+      "Mindestens zwei Schleimhäute betroffen in der Mehrzahl.",
+      "Auslöser: Allopurinol, Carbamazepin, Lamotrigin, Sulfonamide, Nevirapin. Latenz 4 bis 28 Tage.",
+      "SCORTEN schätzt die Letalität.",
+    ],
+    schluss: "Hämorrhagisch-erosive Stomatitis mit Fieber nach Medikament: Stevens-Johnson-Syndrom. Auslöser sofort absetzen, Augenarzt am selben Tag, Verbrennungszentrum bei Ausdehnung.",
+    marken: [
+      { x: 50, y: 57, rx: 28, ry: 14, krank: true, name: "Erosive Glossitis", text: "Schleimhautablösung." },
+      { x: 28, y: 68, rx: 12, ry: 6, krank: true, name: "Fibrinbelag", text: "Weißlich." },
+      { x: 60, y: 30, rx: 15, ry: 7, name: "Zähne", text: "Unauffällig." },
+    ],
+  },
+  "toxische-epidermale-nekrolyse": {
+    art: "haut", naeherung: ["normal-ruecken"],
+    hinweis: "Rücken, gleiche oder benachbarte Region.",
+    ort: "Rücken.",
+    kriterien: [
+      "Hautablösung über 30 % der Körperoberfläche.",
+      "Histologie: Vollhautnekrose der Epidermis, wenig Infiltrat.",
+      "SCORTEN: Alter, Malignom, Herzfrequenz, KOF, Harnstoff, Glukose, Bikarbonat. Ab 5 Punkten Letalität über 90 %.",
+    ],
+    schluss: "Großflächige Ablösung der gesamten Epidermis: TEN. Intensiv- oder Verbrennungsstation, Volumen, Auslöser absetzen, Ciclosporin erwägen.",
+    marken: [
+      { x: 45, y: 63, rx: 24, ry: 18, krank: true, name: "Epidermolyse", text: "Dermis freiliegend." },
+      { x: 40, y: 45, rx: 16, ry: 10, krank: true, name: "Nekrotische Epidermis", text: "Noch aufliegend, grau." },
+      { x: 72, y: 36, rx: 7, ry: 8, krank: true, name: "Epidermisfetzen", text: "Nikolski positiv." },
+    ],
+  },
+  "subunguales-haematom": {
+    art: "haut", normalbild: ["normal-nagel"],
+    ort: "Fingernagel.",
+    kriterien: [
+      "Traumaanamnese, wandert mit dem Nagelwachstum nach distal.",
+      "Dermatoskopie: rotschwarze, rundliche Ränder, kein Streifenmuster.",
+      "Bei Schmerz: Trepanation. Röntgen bei Verdacht auf Endgliedfraktur.",
+    ],
+    schluss: "Homogene Verfärbung nach Trauma mit freiem Nagelfalz: subunguales Hämatom. Ohne Trauma und ohne Auswachsen: Biopsie zum Melanomausschluss.",
+    marken: [
+      { x: 43, y: 32, rx: 8, ry: 10, krank: true, name: "Subunguale Einblutung", text: "Blauschwarz, homogen." },
+      { x: 66, y: 18, rx: 7, ry: 9, name: "Nachbarnagel", text: "Unauffällig." },
+      { x: 43, y: 45, rx: 7, ry: 3, name: "Proximaler Nagelfalz", text: "Pigmentfrei, Hutchinson negativ." },
+    ],
+  },
+  "tinea-capitis": {
+    art: "haut", naeherung: ["normal-kopfhaut"],
+    hinweis: "Okzipitalansicht, der Fall zeigt eine andere Region oder ein Kind.",
+    ort: "Okzipitales Kapillitium, Kind.",
+    kriterien: [
+      "Erregernachweis: Mikroskopie, Kultur, PCR aus Haarstümpfen und Schuppen.",
+      "Wood-Licht: Microsporum grün, Trichophyton meist negativ.",
+      "Dermatoskopie: Kommahaare, Korkenzieherhaare. Kerion Celsi: eitrig, Vernarbungsrisiko.",
+    ],
+    schluss: "Schuppendes Areal mit abgebrochenen Haaren beim Kind: Tinea capitis. Systemisch behandeln: Terbinafin bei Trichophyton, Griseofulvin oder Itraconazol bei Microsporum.",
+    marken: [
+      { x: 38, y: 42, rx: 20, ry: 18, krank: true, name: "Schuppendes Areal", text: "Rund." },
+      { x: 45, y: 55, rx: 10, ry: 6, krank: true, name: "Abgebrochene Haare", text: "„Black Dots“ oder kurze Stoppeln." },
+      { x: 75, y: 22, rx: 12, ry: 12, name: "Regelrechte Behaarung", text: "Vergleich." },
+    ],
+  },
+  "tinea-corporis": {
+    art: "haut", naeherung: ["normal-arm"],
+    hinweis: "Arm mit Ellenbogen, andere Ansicht.",
+    ort: "Extremität.",
+    kriterien: [
+      "KOH-Präparat vom Rand: septierte Hyphen. Kultur oder PCR.",
+      "Tinea incognito nach Steroid: Rand fehlt.",
+      "Kontakt: Tiere, Kampfsport.",
+    ],
+    schluss: "Ringförmige Plaque mit schuppendem Rand: Tinea corporis. Das Granuloma anulare schuppt nicht, das Erythema migrans auch nicht. Terbinafin topisch 1 bis 2 Wochen.",
+    marken: [
+      { x: 42, y: 52, rx: 20, ry: 28, krank: true, name: "Anuläre Plaque", text: "Zentrale Abblassung." },
+      { x: 58, y: 38, rx: 6, ry: 14, krank: true, name: "Aktiver Randsaum", text: "Erythematosquamös." },
+      { x: 80, y: 60, rx: 12, ry: 18, name: "Umgebende Haut", text: "Unauffällig." },
+    ],
+  },
+  "tinea-pedis": {
+    art: "haut", naeherung: ["normal-fuss"],
+    hinweis: "Seitenansicht, der Fall zeigt eine andere Ansicht des Fußes.",
+    ort: "Vorfuß und Interdigitalräume, dorsal.",
+    kriterien: [
+      "Formen: interdigital, hyperkeratotisch (Mokassin), vesikulös-dyshidrotisch.",
+      "KOH-Präparat, Kultur oder PCR.",
+      "Eintrittspforte für das Erysipel.",
+    ],
+    schluss: "Interdigitale Schuppung mit Randbetonung: Tinea pedis. Dyshidrose betrifft beide Füße symmetrisch. Terbinafin topisch, Nägel mituntersuchen.",
+    marken: [
+      { x: 48, y: 50, rx: 16, ry: 9, krank: true, name: "Schuppung interdigital", text: "Mazeration." },
+      { x: 57, y: 68, rx: 13, ry: 9, krank: true, name: "Randbetonter Herd", text: "Erythem und Krusten." },
+      { x: 45, y: 88, rx: 20, ry: 8, name: "Fußrücken", text: "Unauffällig." },
+    ],
+  },
+  "urticaria-pigmentosa": {
+    art: "haut", naeherung: ["normal-ruecken"],
+    hinweis: "Erwachsener, der Fall zeigt ein Kind.",
+    ort: "Rücken, Kleinkind.",
+    kriterien: [
+      "Darier-Zeichen: Quaddel nach Reiben.",
+      "Histologie: Mastzellen, CD117 und Tryptase positiv.",
+      "Serumtryptase: über 20 ng/ml Nebenkriterium der systemischen Mastozytose. KIT D816V.",
+    ],
+    schluss: "Disseminierte braune Maculae mit positivem Darier-Zeichen: kutane Mastozytose. Beim Kind meist Rückbildung bis zur Pubertät. Trigger meiden, Notfallset, Antihistaminika.",
+    marken: [
+      { x: 30, y: 20, rx: 16, ry: 9, krank: true, name: "Hellbraune Maculae", text: "Oval, unscharf begrenzt." },
+      { x: 75, y: 55, rx: 14, ry: 12, krank: true, name: "Hyperpigmentierte Läsionen", text: "Disseminiert." },
+      { x: 50, y: 85, rx: 14, ry: 5, name: "Lumbosakral", text: "Weniger dicht." },
+    ],
+  },
+  "verruca-vulgaris": {
+    art: "haut", normalbild: ["normal-handflaeche"],
+    ort: "Handfläche.",
+    kriterien: [
+      "Erreger: HPV 1, 2, 4, 27, 57.",
+      "Dermatoskopie: thrombosierte Kapillaren als schwarze Punkte, unterbrochene Hautleisten.",
+      "Clavus: erhaltene Hautleisten, zentraler Hornkegel.",
+    ],
+    schluss: "Raue Papel mit unterbrochenen Hautleisten: Verruca vulgaris. Beim Kind zwei Drittel Spontanheilung in zwei Jahren. Salicylsäure, Kryotherapie.",
+    marken: [
+      { x: 26, y: 19, rx: 6, ry: 7, krank: true, name: "Hyperkeratotische Papel", text: "Rau, hautfarben." },
+      { x: 60, y: 72, rx: 14, ry: 12, name: "Handfläche", text: "Unauffällige Leistenhaut." },
+      { x: 48, y: 55, rx: 11, ry: 12, name: "Beschriftung", text: "Tinte, kein Befund." },
+    ],
+  },
+  "paget-mamille": {
+    art: "haut", naeherung: ["normal-rumpf"],
+    hinweis: "Rumpf ventral, Mann, Ausschnitt weicht ab.",
+    ort: "Mamille und Areola, einseitig.",
+    kriterien: [
+      "Stanzbiopsie: Paget-Zellen, CK7 und HER2 positiv.",
+      "Mammographie, Sonographie, MRT: in über 90 % duktales Karzinom in situ oder invasiv.",
+      "Leitsymptom: einseitiges Mamillenekzem ohne Ansprechen auf Steroide.",
+    ],
+    schluss: "Einseitige, scharf begrenzte Plaque der Mamille: Morbus Paget bis zum Gegenbeweis. Das atopische Mamillenekzem ist meist beidseitig und beginnt an der Areola.",
+    marken: [
+      { x: 52, y: 51, rx: 12, ry: 16, krank: true, name: "Erythematöse Plaque", text: "Scharf begrenzt, erosiv." },
+      { x: 57, y: 51, rx: 5, ry: 6, krank: true, name: "Mamille", text: "Mit einbezogen, krustig." },
+      { x: 80, y: 40, rx: 10, ry: 16, name: "Haut der Mamma", text: "Unauffällig." },
+    ],
+  },
+  "kongenitaler-naevus": {
+    art: "haut", naeherung: ["normal-ruecken"],
+    hinweis: "Rücken, gleiche oder benachbarte Region.",
+    ort: "Stamm.",
+    kriterien: [
+      "Größe (erwachsen): klein unter 1,5 cm, mittel bis 20 cm, groß über 20 cm.",
+      "Melanomrisiko steigt bei großen Nävi, etwa 2 bis 5 %.",
+      "Neurokutane Melanose: MRT bei großen axialen Nävi oder über 20 Satelliten.",
+    ],
+    schluss: "Seit Geburt bestehender Nävus mit neuem schwarzem Knoten: Melanom ausschließen. Proliferationsknoten sind meist benigne, die Entscheidung trifft die Histologie.",
+    marken: [
+      { x: 58, y: 55, rx: 25, ry: 21, krank: true, name: "Kongenitaler Nävus", text: "Oval, papillomatös." },
+      { x: 32, y: 63, rx: 5, ry: 6, krank: true, name: "Dunkler Randknoten", text: "Exzidieren und histologisch klären." },
+      { x: 80, y: 85, rx: 12, ry: 8, name: "Umgebende Haut", text: "Behaart, unauffällig." },
+    ],
+  },
+  "becker-naevus": {
+    art: "haut", naeherung: ["normal-ruecken"],
+    hinweis: "Rücken, gleiche oder benachbarte Region.",
+    ort: "Schulter und oberer Rücken, einseitig.",
+    kriterien: [
+      "Beginn meist in der Adoleszenz, Männer häufiger.",
+      "Histologie: Akanthose, basale Hyperpigmentierung, glattmuskuläres Hamartom, keine Nävuszellen.",
+      "Becker-Nävus-Syndrom: Mammahypoplasie, Skoliose.",
+    ],
+    schluss: "Behaarte, einseitige Hyperpigmentierung seit der Pubertät: Becker-Nävus, kein Entartungsrisiko. Der kongenitale Nävus besteht seit Geburt.",
+    marken: [
+      { x: 42, y: 68, rx: 16, ry: 10, krank: true, name: "Hyperpigmentierte Macula", text: "Landkartenartig begrenzt." },
+      { x: 58, y: 30, rx: 14, ry: 12, krank: true, name: "Hypertrichose", text: "Terminalhaare." },
+      { x: 82, y: 72, rx: 10, ry: 10, name: "Unveränderte Haut", text: "Vergleich." },
+    ],
+  },
+  "blauer-naevus": {
+    art: "haut", naeherung: ["normal-fuss"],
+    hinweis: "Seitenansicht, der Fall zeigt eine andere Ansicht des Fußes.",
+    ort: "Fußrücken.",
+    kriterien: [
+      "Dermatoskopie: strukturlos stahlblau.",
+      "Farbe durch tief dermales Melanin (Tyndall-Effekt).",
+      "Histologie: dermale dendritische Melanozyten. GNAQ oder GNA11.",
+    ],
+    schluss: "Homogen blaue, seit Jahren konstante Läsion: blauer Nävus. Neu, wachsend oder nach Melanom: Exzision, um noduläres Melanom oder Metastase auszuschließen.",
+    marken: [
+      { x: 49, y: 50, rx: 17, ry: 18, krank: true, name: "Blaugraue Macula", text: "Homogen, scharf begrenzt." },
+      { x: 80, y: 85, rx: 12, ry: 8, name: "Umgebende Haut", text: "Unauffällig." },
+    ],
+  },
+  "halo-naevus": {
+    art: "haut", naeherung: ["normal-gesicht"],
+    hinweis: "Schwarz-Weiß-Aufnahme, Hautrötungen sind nicht vergleichbar.",
+    ort: "Stirn oder Schläfe.",
+    kriterien: [
+      "T-Zell-vermittelte Regression, Nävus verschwindet über Monate bis Jahre.",
+      "Alter meist unter 20 Jahren, oft multipel.",
+      "Assoziation: Vitiligo.",
+    ],
+    schluss: "Symmetrischer Nävus mit gleichmäßigem Hof: Halo-Nävus. Asymmetrie des Zentrums oder Auftreten nach dem 40. Lebensjahr: Exzision und Ganzkörperinspektion.",
+    marken: [
+      { x: 51, y: 47, rx: 3, ry: 4, krank: true, name: "Zentraler Nävus", text: "Rötlich-braun." },
+      { x: 51, y: 47, rx: 7, ry: 8, krank: true, name: "Depigmentierter Hof", text: "Regelmäßig, rund." },
+      { x: 75, y: 25, rx: 12, ry: 14, name: "Umgebende Haut", text: "Unauffällig." },
+    ],
+  },
+  "naevus-sebaceus": {
+    art: "haut", naeherung: ["normal-kopfhaut"],
+    hinweis: "Okzipitalansicht, der Fall zeigt eine andere Region oder ein Kind.",
+    ort: "Kapillitium.",
+    kriterien: [
+      "Seit Geburt, verdickt sich in der Pubertät.",
+      "Mosaikmutation HRAS oder KRAS.",
+      "Sekundärtumoren im Erwachsenenalter: Trichoblastom, Syringocystadenoma papilliferum, selten Basalzellkarzinom.",
+    ],
+    schluss: "Haarlose, gelbliche Plaque seit Geburt: Naevus sebaceus. Alopecia areata ist glatt und hautfarben. Exzision elektiv oder Verlaufskontrolle.",
+    marken: [
+      { x: 43, y: 51, rx: 19, ry: 14, krank: true, name: "Gelblich-orange Plaque", text: "Haarlos, samtig." },
+      { x: 82, y: 50, rx: 10, ry: 16, name: "Regelrechte Behaarung", text: "Vergleich." },
+    ],
+  },
+  "melanonychia-striata": {
+    art: "haut", normalbild: ["normal-nagel"],
+    ort: "Daumennagel, von dorsal.",
+    kriterien: [
+      "ABCDEF: Alter, Breite über 3 mm, Change, Digitus I, Extension auf den Nagelfalz, Familienanamnese.",
+      "Dermatoskopie: regelmäßige, parallele Linien sprechen für Benignität.",
+      "Multiple Nägel: ethnisch, Medikamente, HIV, Laugier-Hunziker-Syndrom.",
+    ],
+    schluss: "Schmaler, homogener Streifen ohne Hutchinson-Zeichen: Melanonychia striata. Einzelner, breiter oder wachsender Streifen beim Erwachsenen: Matrixbiopsie.",
+    marken: [
+      { x: 75, y: 29, rx: 3, ry: 8, krank: true, name: "Longitudinaler Pigmentstreifen", text: "Braun, scharf begrenzt." },
+      { x: 73, y: 40, rx: 9, ry: 4, name: "Proximaler Nagelwall", text: "Pigmentfrei, Hutchinson-Zeichen negativ." },
+      { x: 73, y: 50, rx: 10, ry: 5, name: "Interphalangealgelenk", text: "Orientierung." },
+    ],
+  },
+  "lipom": {
+    art: "haut", naeherung: ["normal-hautrelief"],
+    hinweis: "Unauffällige Haut in Nahaufnahme, Körperregion nicht angegeben.",
+    ort: "Extremität oder Rumpf, Profilaufnahme.",
+    kriterien: [
+      "Palpation: weich, gelappt, verschieblich gegen Haut und Faszie.",
+      "Sonographie: echogleich bis echoreich, parallel zur Haut, avaskulär.",
+      "MRT und Biopsie: über 5 cm, tief, schmerzhaft, rasch wachsend.",
+    ],
+    schluss: "Weicher, verschieblicher Subkutantumor: Lipom. Die Epidermoidzyste hat einen Porus und haftet an der Haut. Liposarkom liegt meist tief und ist groß.",
+    marken: [
+      { x: 50, y: 48, rx: 6, ry: 16, krank: true, name: "Subkutane Vorwölbung", text: "Weich, normale Haut darüber." },
+      { x: 25, y: 50, rx: 14, ry: 25, name: "Unveränderte Haut", text: "Reizlos." },
+    ],
+  },
+  "dermatofibrom-histo": {
+    art: "histo", normalbild: ["normal-haut"],
+    ort: "Haut, HE-Färbung, Übersicht links, Ausschnitte rechts.",
+    normal: "Dermis mit geordneten Kollagenbündeln, wenige Fibroblasten.",
+    gewebe: [
+      "Mehrschichtiges verhorntes Plattenepithel an der Oberfläche: Haut.",
+      "Darunter kollagenreiches Bindegewebe: Dermis.",
+    ],
+    atypien: [
+      "Spindelzellen ohne Atypie, storiformes Muster, Mitosen selten.",
+    ],
+    kriterien: [
+      "Immunhistochemie: Faktor XIIIa positiv, CD34 negativ.",
+      "Dermatofibrosarcoma protuberans: CD34 positiv, COL1A1::PDGFB, infiltriert honigwabenartig das Fettgewebe.",
+      "Klinisch: Fitzpatrick-Zeichen, Eindellung bei seitlichem Druck.",
+    ],
+    schluss: "Dermale Spindelzellproliferation mit eingeschlossenem Kollagen und Epidermishyperplasie: Dermatofibrom, benigne.",
+    marken: [
+      { x: 22, y: 55, rx: 16, ry: 25, krank: true, name: "Dermaler Tumor", text: "Unscharf begrenzt, bis tief dermal." },
+      { x: 78, y: 66, rx: 16, ry: 18, krank: true, name: "Spindelzellen und Kollagen", text: "Einzelne Kollagenbündel werden umschlossen („collagen trapping“)." },
+      { x: 74, y: 18, rx: 14, ry: 11, krank: true, name: "Epidermale Hyperplasie", text: "Basale Hyperpigmentierung." },
+      { x: 22, y: 8, rx: 14, ry: 5, name: "Stratum corneum", text: "Orthokeratotisch." },
+    ],
+  },
+  "fibrom": {
+    art: "haut", naeherung: ["normal-hautrelief"],
+    hinweis: "Unauffällige Haut in Nahaufnahme, Körperregion nicht angegeben.",
+    ort: "Haut, Nahaufnahme.",
+    kriterien: [
+      "Prädilektion: Hals, Axilla, Leiste.",
+      "Assoziation: Adipositas, Insulinresistenz, Schwangerschaft.",
+      "Multipel mit Fibrofollikulomen: Birt-Hogg-Dubé-Syndrom.",
+    ],
+    schluss: "Gestielte, weiche Läsionen: weiche Fibrome. Schwarze Farbe kann durch Torsion mit Infarkt entstehen, im Zweifel histologisch sichern.",
+    marken: [
+      { x: 34, y: 27, rx: 9, ry: 11, krank: true, name: "Gestielter Tumor", text: "Weich, gefurcht." },
+      { x: 50, y: 77, rx: 10, ry: 13, krank: true, name: "Zweiter Tumor", text: "Dunkel pigmentiert." },
+      { x: 50, y: 60, rx: 5, ry: 5, krank: true, name: "Stiel", text: "Schmalbasig." },
+    ],
+  },
+  "pleva": {
+    art: "haut", naeherung: ["normal-arm"],
+    hinweis: "Arm mit Ellenbogen, andere Ansicht.",
+    ort: "Extremität.",
+    kriterien: [
+      "Polymorphes Bild: Papeln, Vesikel, Krusten, varioliforme Narben.",
+      "Histologie: keilförmiges lymphozytäres Infiltrat, nekrotische Keratinozyten, Erythrozytenextravasate.",
+      "Abgrenzung lymphomatoide Papulose: CD30-positive Zellen.",
+    ],
+    schluss: "Schubweise Papeln verschiedener Stadien über Wochen: PLEVA. Varizellen heilen in zwei Wochen und jucken mit Fieber. Doxycyclin oder Erythromycin, UVB.",
+    marken: [
+      { x: 45, y: 28, rx: 14, ry: 9, krank: true, name: "Erythematöse Papeln", text: "Disseminiert." },
+      { x: 45, y: 76, rx: 10, ry: 8, krank: true, name: "Krustöse Papeln", text: "Anderes Stadium." },
+      { x: 25, y: 68, rx: 6, ry: 5, krank: true, name: "Hämorrhagische Papel", text: "Zentrale Nekrose." },
+    ],
+  },
+  "lichen-simplex": {
+    art: "haut", naeherung: ["normal-nagel"],
+    hinweis: "Handrücken und Finger, gleiche Region, andere Haltung.",
+    ort: "Handrücken und Finger, mit Messschieber.",
+    kriterien: [
+      "Umschriebener Herd durch chronisches Kratzen.",
+      "Prädilektion: Nacken, Unterschenkel, Genitale, Handrücken.",
+      "Ursache des Pruritus suchen, KOH-Präparat zum Tineaausschluss.",
+    ],
+    schluss: "Umschriebene Lichenifikation: Lichen simplex chronicus. Die Psoriasis schuppt silbrig, der Lichen ruber zeigt polygonale Papeln. Kratzkreislauf unterbrechen: Steroid unter Okklusion.",
+    marken: [
+      { x: 57, y: 42, rx: 11, ry: 22, krank: true, name: "Lichenifizierte Plaque", text: "Vergröberte Hautfelderung." },
+      { x: 60, y: 75, rx: 8, ry: 12, krank: true, name: "Ausdehnung auf den Finger", text: "Hyperpigmentiert." },
+      { x: 28, y: 60, rx: 5, ry: 30, name: "Messschieber", text: "Größenangabe." },
+    ],
+  },
+  "follikulitis": {
+    art: "haut", naeherung: ["normal-hautrelief"],
+    hinweis: "Unauffällige Haut in Nahaufnahme, Körperregion nicht angegeben.",
+    ort: "Haut, Nahaufnahme.",
+    kriterien: [
+      "Superfiziell: Pustel am Follikelostium. Tief: Furunkel, Karbunkel.",
+      "Erreger: S. aureus. Whirlpool: Pseudomonas. Juckend am Stamm: Malassezia.",
+      "Abstrich bei Rezidiv, dann MRSA und PVL bedenken.",
+    ],
+    schluss: "Follikuläre Pustel: Follikulitis. Bei Akne sind Komedonen vorhanden. Antiseptika, tiefe Form mit Abszess inzidieren.",
+    marken: [
+      { x: 52, y: 49, rx: 4, ry: 5, krank: true, name: "Pustel", text: "Follikelgebunden, zentral gelblich." },
+      { x: 52, y: 49, rx: 9, ry: 11, krank: true, name: "Perifollikuläres Erythem", text: "Schmaler Hof." },
+      { x: 20, y: 25, rx: 12, ry: 14, name: "Umgebende Haut", text: "Reizlos." },
+    ],
+  },
+  "kontaktekzem": {
+    art: "haut", normalbild: ["normal-handflaeche"],
+    ort: "Handfläche, radial.",
+    kriterien: [
+      "Allergisch: Typ-IV-Reaktion, Latenz 24 bis 72 Stunden, Streuung möglich.",
+      "Irritativ: auf die Kontaktfläche begrenzt, Brennen, rasch.",
+      "Epikutantest mit Ablesung nach 48 und 72 Stunden.",
+    ],
+    schluss: "Umschriebenes Ekzem an der Kontaktstelle: Kontaktekzem. Einseitige palmare Schuppung: an Tinea denken. Auslöser meiden, topische Steroide.",
+    marken: [
+      { x: 48, y: 52, rx: 9, ry: 11, krank: true, name: "Erythematöse Plaque", text: "Umschrieben, ödematös." },
+      { x: 50, y: 50, rx: 5, ry: 6, krank: true, name: "Vesikel", text: "Spongiose." },
+      { x: 72, y: 60, rx: 9, ry: 10, name: "Unveränderte Haut", text: "Scharfe Grenze zum Kontaktareal." },
+    ],
+  },
+  "epikutantest": {
+    art: "haut",
+    ort: "Rücken.",
+    kriterien: [
+      "Indikation: Verdacht auf allergisches Kontaktekzem (Typ IV).",
+      "Kammern 48 Stunden belassen, Ablesung nach 48 und 72 Stunden, gegebenenfalls nach 7 Tagen.",
+      "Bewertung: + Erythem mit Infiltrat, ++ Vesikel, +++ konfluierende Blasen. Decrescendo spricht für Irritation.",
+    ],
+    schluss: "Pflasterkammern in Reihen am Rücken: Epikutantest. Der Pricktest erfasst Typ-I-Reaktionen am Unterarm nach 15 bis 20 Minuten. Nicht unter systemischen Steroiden.",
+    marken: [
+      { x: 48, y: 40, rx: 8, ry: 6, name: "Testkammer", text: "Allergen in Vaseline." },
+      { x: 65, y: 57, rx: 9, ry: 8, name: "Kammerreihe", text: "Standardreihe." },
+      { x: 40, y: 54, rx: 4, ry: 6, name: "Stiftmarkierung", text: "Zuordnung für die Ablesung." },
+    ],
+  },
+  "morbus-darier": {
+    art: "haut", naeherung: ["normal-hautrelief"],
+    hinweis: "Unauffällige Haut in Nahaufnahme, Körperregion nicht angegeben.",
+    ort: "Stamm, Ausschnitt.",
+    kriterien: [
+      "Genetik: ATP2A2, autosomal-dominant.",
+      "Histologie: suprabasale Akantholyse, Dyskeratosen (Corps ronds, Grains).",
+      "Prädilektion: seborrhoische Areale. Handflächen: Pits. Nägel: V-förmige Kerben.",
+    ],
+    schluss: "Schmutzig-braune keratotische Papeln in Seborrhoe-Arealen: Morbus Darier. Das seborrhoische Ekzem ist nicht keratotisch. HSV-Superinfektion beachten. Retinoide, Hitze meiden.",
+    marken: [
+      { x: 17, y: 45, rx: 14, ry: 22, krank: true, name: "Keratotische Papeln", text: "Bräunlich, krustig." },
+      { x: 55, y: 65, rx: 16, ry: 12, krank: true, name: "Konfluierende Plaques", text: "Fettig-rau." },
+      { x: 70, y: 15, rx: 14, ry: 9, name: "Weniger betroffenes Areal", text: "Erythem." },
+    ],
+  },
+  "darier-naegel": {
+    art: "haut", naeherung: ["normal-nagel"],
+    hinweis: "Handrücken und Finger, gleiche Region, andere Haltung.",
+    ort: "Zehen- oder Fingernägel, Nahaufnahme.",
+    kriterien: [
+      "Kombination aus roten und weißen Längsstreifen mit distaler Kerbe ist nahezu pathognomonisch.",
+      "ATP2A2-Mutation, Familienanamnese.",
+      "Einzelner roter Streifen: Onychopapillom.",
+    ],
+    schluss: "Rot-weiße Streifen und V-Kerben: Nägel bei Morbus Darier. Lichen ruber führt zum Pterygium, Psoriasis zu Tüpfeln und Ölflecken.",
+    marken: [
+      { x: 58, y: 45, rx: 12, ry: 10, krank: true, name: "Longitudinale Erythronychie", text: "Rote und weiße Längsstreifen." },
+      { x: 58, y: 77, rx: 8, ry: 5, krank: true, name: "V-förmige Kerbe", text: "Distaler Nagelrand." },
+      { x: 75, y: 65, rx: 7, ry: 9, krank: true, name: "Subunguale Hyperkeratose", text: "Gelblich." },
+    ],
+  },
+  "buruli": {
+    art: "haut", naeherung: ["normal-unterschenkel"],
+    hinweis: "Dorsalansicht, der Fall zeigt eine andere Seite des Unterschenkels.",
+    ort: "Drei Patienten, Extremitäten.",
+    kriterien: [
+      "Erreger: Mycobacterium ulcerans, Toxin Mycolacton.",
+      "PCR (IS2404) aus Abstrich unter dem Ulkusrand.",
+      "Schmerzlos, meist ohne Fieber. WHO-Kategorie I unter 5 cm, II 5 bis 15 cm, III über 15 cm.",
+    ],
+    schluss: "Schmerzloses, unterminiertes Ulkus aus Westafrika oder Australien: Buruli-Ulkus. Das Pyoderma gangraenosum schmerzt stark. Rifampicin mit Clarithromycin für acht Wochen.",
+    marken: [
+      { x: 22, y: 24, rx: 7, ry: 7, krank: true, name: "Ulkus am Unterarm", text: "Nekrotischer Grund." },
+      { x: 70, y: 21, rx: 8, ry: 6, krank: true, name: "Ulkus am Handrücken", text: "Umgebendes Ödem." },
+      { x: 37, y: 68, rx: 24, ry: 11, krank: true, name: "Ausgedehntes Ulkus", text: "Unterminierter Rand." },
+    ],
+  },
+  "keratosis-pilaris": {
+    art: "haut", naeherung: ["normal-arm"],
+    hinweis: "Arm mit Ellenbogen, andere Ansicht.",
+    ort: "Oberarm oder Oberschenkel, Streckseite.",
+    kriterien: [
+      "Follikuläre Hyperkeratose, Streckseiten von Oberarm und Oberschenkel.",
+      "Assoziation: atopische Diathese, Ichthyosis vulgaris (Filaggrin).",
+      "Klinische Diagnose.",
+    ],
+    schluss: "Gleichförmige follikuläre Papeln ohne Pusteln: Keratosis pilaris, harmlos. Follikulitis zeigt Pusteln. Harnstoff, Milchsäure, Besserung mit dem Alter.",
+    marken: [
+      { x: 50, y: 60, rx: 20, ry: 16, krank: true, name: "Follikuläre Papeln", text: "Gleichmäßig verteilt, rau." },
+      { x: 25, y: 40, rx: 10, ry: 14, krank: true, name: "Perifollikuläres Erythem", text: "Gering." },
+    ],
+  },
+  "stauungsdermatitis": {
+    art: "haut", naeherung: ["normal-unterschenkel"],
+    hinweis: "Dorsalansicht, der Fall zeigt eine andere Seite des Unterschenkels.",
+    ort: "Unterschenkel beidseits.",
+    kriterien: [
+      "CEAP: C3 Ödem, C4a Pigmentierung oder Ekzem, C4b Lipodermatosklerose oder Atrophie blanche, C5 abgeheiltes, C6 florides Ulkus.",
+      "Duplexsonographie der Venen. Knöchel-Arm-Index vor Kompression.",
+      "Häufig Kontaktsensibilisierung gegen Externa.",
+    ],
+    schluss: "Bilaterale Pigmentierung und Ekzem bei Ödem: Stauungsdermatitis. Erysipel ist meist einseitig mit Fieber. Kompression ab einem Knöchel-Arm-Index von 0,5 unter Kontrolle, Varizen sanieren.",
+    marken: [
+      { x: 18, y: 50, rx: 9, ry: 28, krank: true, name: "Hyperpigmentierung und Schuppung rechts", text: "Hämosiderin." },
+      { x: 84, y: 55, rx: 9, ry: 28, krank: true, name: "Befund links", text: "Bilateral." },
+      { x: 28, y: 60, rx: 5, ry: 14, krank: true, name: "Erythematöser Rand", text: "Ekzem." },
+    ],
+  },
+  "pseudofolliculitis": {
+    art: "haut", naeherung: ["normal-hals"],
+    hinweis: "Schrägansicht im Seitenlicht.",
+    ort: "Hals und Unterkiefer, Bartbereich.",
+    kriterien: [
+      "Ursache: gekräuseltes Haar wächst nach Rasur in die Haut ein.",
+      "Kultur steril oder Hautflora.",
+      "Komplikation: Keloid, Hyperpigmentierung.",
+    ],
+    schluss: "Papeln nur in der Rasurzone bei krausem Haar: Pseudofolliculitis barbae. Bakterielle Follikulitis zeigt Pusteln. Rasurpause, Haarschneider, Laserepilation.",
+    marken: [
+      { x: 45, y: 45, rx: 25, ry: 18, krank: true, name: "Derbe Papeln", text: "Follikulär, hyperpigmentiert." },
+      { x: 25, y: 73, rx: 10, ry: 10, krank: true, name: "Dichter Befall submandibulär", text: "Rasurzone." },
+      { x: 85, y: 60, rx: 9, ry: 14, name: "Freie Haut", text: "Außerhalb des Bartbereichs." },
+    ],
+  },
+  "dyshidrose": {
+    art: "haut", naeherung: ["normal-nagel"],
+    hinweis: "Handrücken und Finger, gleiche Region, andere Haltung.",
+    ort: "Finger, lateral.",
+    kriterien: [
+      "Prädilektion: Fingerseiten, Handflächen, Fußsohlen.",
+      "Auslöser: Atopie, Nickel, Hyperhidrose, Tinea pedis (Id-Reaktion), Immunglobuline.",
+      "KOH-Präparat, Epikutantest.",
+    ],
+    schluss: "Sagokornartige Bläschen an den Fingerseiten: dyshidrotisches Ekzem. Die Hand-Fuß-Mund-Krankheit hat einen roten Hof und Enanthem. Topische Steroide, chronisch Alitretinoin.",
+    marken: [
+      { x: 42, y: 57, rx: 14, ry: 12, krank: true, name: "Gruppierte Vesikel", text: "Tief intraepidermal, sagokornartig." },
+      { x: 28, y: 73, rx: 10, ry: 10, krank: true, name: "Weitere Vesikel", text: "Klar, prall." },
+      { x: 75, y: 22, rx: 11, ry: 10, name: "Fingerkuppe", text: "Unauffällig." },
+    ],
+  },
+  "erythrasma": {
+    art: "haut", naeherung: ["normal-hautrelief"],
+    hinweis: "Unauffällige Haut in Nahaufnahme, Körperregion nicht angegeben.",
+    ort: "Intertriginös.",
+    kriterien: [
+      "Wood-Licht: korallenrote Fluoreszenz (Koproporphyrin III).",
+      "Erreger: Corynebacterium minutissimum.",
+      "Begünstigt durch Diabetes, Adipositas, Okklusion.",
+    ],
+    schluss: "Rötlich-braune Macula in der Hautfalte mit korallenroter Fluoreszenz: Erythrasma. Tinea ist randbetont, Candida hat Satelliten. Fusidinsäure oder Clindamycin topisch.",
+    marken: [
+      { x: 58, y: 58, rx: 24, ry: 14, krank: true, name: "Bräunliche Macula", text: "Unscharf, feine Schuppung." },
+      { x: 51, y: 36, rx: 5, ry: 4, krank: true, name: "Kleiner Herd", text: "Rötlich-braun." },
+      { x: 25, y: 15, rx: 16, ry: 10, name: "Umgebende Haut", text: "Unauffällig." },
+    ],
+  },
+  "sporotrichose": {
+    art: "haut", naeherung: ["normal-arm"],
+    hinweis: "Arm mit Ellenbogen, andere Ansicht.",
+    ort: "Unterarm und Hand, ausgedehnter Verlauf.",
+    kriterien: [
+      "Kultur: Sporothrix schenckii, dimorph, Goldstandard.",
+      "Lymphokutane Form: Knotenkette entlang der Lymphbahn.",
+      "Exposition: Rosendornen, Moos, Katzen.",
+    ],
+    schluss: "Aufsteigende Knoten und Ulzera nach Gartenverletzung: Sporotrichose. Mycobacterium marinum nach Aquariumkontakt sieht gleich aus. Itraconazol drei bis sechs Monate.",
+    marken: [
+      { x: 33, y: 22, rx: 18, ry: 13, krank: true, name: "Ulzerationen proximal", text: "Nekrotisierend." },
+      { x: 65, y: 55, rx: 11, ry: 9, krank: true, name: "Ulzerationen distal", text: "Lymphokutane Anordnung." },
+      { x: 80, y: 72, rx: 8, ry: 9, name: "Hand", text: "Orientierung." },
+    ],
+  },
+  "syringom": {
+    art: "haut", naeherung: ["normal-gesicht"],
+    hinweis: "Schwarz-Weiß-Aufnahme, Hautrötungen sind nicht vergleichbar.",
+    ort: "Unterlid und Wange, Markierungen der Quelle.",
+    kriterien: [
+      "Histologie: kommaförmige ekkrine Gänge („Kaulquappen“) in sklerotischem Stroma.",
+      "Assoziation: Trisomie 21. Eruptive Form am Stamm.",
+      "Dermatoskopie: feines Pigmentnetz.",
+    ],
+    schluss: "Hautfarbene Papeln am Unterlid: Syringome, benigne. Xanthelasmen sind gelb, Milien weiß. Behandlung nur kosmetisch.",
+    marken: [
+      { x: 63, y: 81, rx: 6, ry: 7, krank: true, name: "Hautfarbene Papel", text: "1 bis 3 mm, derb." },
+      { x: 70, y: 74, rx: 4, ry: 5, krank: true, name: "Weitere Papel", text: "Gruppiert." },
+      { x: 45, y: 32, rx: 9, ry: 10, name: "Iris und Pupille", text: "Orientierung." },
+    ],
+  },
+  "prurigo-nodularis": {
+    art: "haut", naeherung: ["normal-nagel"],
+    hinweis: "Handrücken und Finger, gleiche Region, andere Haltung.",
+    ort: "Handrücken und Unterarme beidseits.",
+    kriterien: [
+      "Kernkriterien: symmetrische Knoten, Pruritus über 6 Wochen, Kratzspuren.",
+      "Ursachensuche: Atopie, Niereninsuffizienz, Cholestase, Lymphom, HIV, Diabetes.",
+      "Schmetterlingszeichen: Aussparung am oberen Rücken.",
+    ],
+    schluss: "Symmetrische, zerkratzte Knoten: chronische Prurigo, nodulärer Typ. Hypertropher Lichen ruber ist violett. Topische Steroide, UVB, Dupilumab oder Nemolizumab.",
+    marken: [
+      { x: 75, y: 40, rx: 10, ry: 12, krank: true, name: "Derbe Knoten links", text: "Hyperkeratotisch, exkoriiert." },
+      { x: 15, y: 32, rx: 10, ry: 12, krank: true, name: "Derbe Knoten rechts", text: "Symmetrisch." },
+      { x: 18, y: 65, rx: 8, ry: 10, name: "Finger", text: "Weniger betroffen." },
+    ],
+  },
+  "keratoma-sulcatum": {
+    art: "haut", normalbild: ["normal-fusssohle"],
+    ort: "Fußsohle.",
+    kriterien: [
+      "Erreger: Kytococcus sedentarius, Corynebakterien. Lösen Keratin.",
+      "Begünstigt durch Hyperhidrose und Okklusion, starker Geruch.",
+      "Klinische Diagnose, Wood-Licht meist negativ.",
+    ],
+    schluss: "Ausgestanzte Grübchen der Fußsohle: Keratoma sulcatum. Palmoplantare Pits beim Basalzellnävussyndrom sind einzeln. Clindamycin oder Erythromycin topisch, Aluminiumchlorid.",
+    marken: [
+      { x: 45, y: 42, rx: 32, ry: 14, krank: true, name: "Punktförmige Substanzdefekte am Vorfuß", text: "Ausgestanzt." },
+      { x: 45, y: 87, rx: 20, ry: 9, krank: true, name: "Defekte an der Ferse", text: "Druckbelastete Zone." },
+      { x: 60, y: 63, rx: 14, ry: 6, name: "Fußgewölbe", text: "Weitgehend ausgespart." },
+    ],
+  },
+  "cornu-cutaneum": {
+    art: "haut", normalbild: ["normal-ohr"],
+    ort: "Ohrmuschel.",
+    kriterien: [
+      "Höhe größer als die Hälfte des Durchmessers.",
+      "Basis: in etwa der Hälfte aktinische Keratose oder Plattenepithelkarzinom.",
+      "Exzision mit Basis, nicht nur abtragen.",
+    ],
+    schluss: "Hornartige Vorwölbung: Cornu cutaneum, eine Beschreibung, keine Diagnose. Die Histologie der Basis entscheidet, am Ohr ist das Karzinomrisiko erhöht.",
+    marken: [
+      { x: 50, y: 58, rx: 14, ry: 13, krank: true, name: "Keratotischer Tumor", text: "Hornartig, dunkel." },
+      { x: 45, y: 70, rx: 8, ry: 4, krank: true, name: "Basis", text: "Entscheidend für die Histologie." },
+      { x: 55, y: 77, rx: 9, ry: 5, name: "Ohrläppchen", text: "Orientierung." },
+    ],
+  },
+  "phytophotodermatitis": {
+    art: "haut", normalbild: ["normal-handflaeche"],
+    ort: "Handfläche und Finger.",
+    kriterien: [
+      "Furocumarine plus UVA: toxisch, keine Allergie.",
+      "Pflanzen: Riesenbärenklau, Limette, Sellerie, Pastinake.",
+      "Latenz 24 bis 72 Stunden, danach streifige Hyperpigmentierung.",
+    ],
+    schluss: "Blasen nach Pflanzenkontakt und Sonne: Phytophotodermatitis. Das allergische Kontaktekzem juckt, dieses brennt. Kühlen, topische Steroide, Lichtschutz.",
+    marken: [
+      { x: 58, y: 52, rx: 10, ry: 20, krank: true, name: "Pralle Blasen palmar", text: "Gelblicher Inhalt." },
+      { x: 38, y: 53, rx: 9, ry: 9, krank: true, name: "Blasen an den Fingern", text: "Konfluierend." },
+      { x: 82, y: 60, rx: 9, ry: 16, name: "Daumenballen", text: "Weniger betroffen." },
+    ],
+  },
+  "hirsutismus": {
+    art: "haut", naeherung: ["normal-gesicht"],
+    hinweis: "Schwarz-Weiß-Aufnahme, Hautrötungen sind nicht vergleichbar.",
+    ort: "Gesicht und Hals, Seitenansicht.",
+    kriterien: [
+      "Ferriman-Gallwey-Score: ab 8 Punkten (mitteleuropäisch).",
+      "Labor: Testosteron, SHBG, DHEAS, 17-OH-Progesteron früh follikulär, Prolaktin, TSH.",
+      "Testosteron über 1,5 bis 2 ng/ml oder rasche Virilisierung: androgenproduzierender Tumor.",
+      "Häufigste Ursache: PCO-Syndrom (Rotterdam-Kriterien).",
+    ],
+    schluss: "Terminalhaar im männlichen Muster bei der Frau: Hirsutismus. Hypertrichose ist androgenunabhängig und generalisiert. Orale Kontrazeptiva, Spironolacton, Laserepilation.",
+    marken: [
+      { x: 58, y: 50, rx: 14, ry: 16, krank: true, name: "Terminalhaare der Wange", text: "Männliches Verteilungsmuster." },
+      { x: 45, y: 82, rx: 16, ry: 7, krank: true, name: "Terminalhaare submandibulär", text: "Kinn und Hals." },
+      { x: 90, y: 6, rx: 6, ry: 6, name: "Ohrläppchen", text: "Orientierung." },
+    ],
+  },
+  "eds-narbe": {
+    art: "haut", naeherung: ["normal-hautrelief"],
+    hinweis: "Unauffällige Haut in Nahaufnahme, Körperregion nicht angegeben.",
+    ort: "Haut, Finger als Größenvergleich.",
+    kriterien: [
+      "Klassisches EDS: Hautüberdehnbarkeit und atrophe Narben plus generalisierte Hypermobilität oder drei Nebenkriterien.",
+      "Genetik: COL5A1, COL5A2.",
+      "Beighton-Score ab 5 beim Erwachsenen. Vaskulärer Typ (COL3A1): dünne Haut, Arterien- und Organruptur.",
+    ],
+    schluss: "Zigarettenpapiernarbe: klassisches Ehlers-Danlos-Syndrom. Striae liegen in Dehnungsrichtung, die Cutis laxa hängt ohne Überdehnbarkeit. Vaskulären Typ genetisch ausschließen.",
+    marken: [
+      { x: 57, y: 54, rx: 14, ry: 18, krank: true, name: "Atrophe Narbe", text: "Papierdünn, gefältelt." },
+      { x: 30, y: 25, rx: 12, ry: 12, name: "Umgebende Haut", text: "Überdehnbar." },
+      { x: 7, y: 65, rx: 7, ry: 16, name: "Finger", text: "Größenvergleich." },
+    ],
+  },
+  "tinea-inguinalis": {
+    art: "haut", naeherung: ["normal-hautrelief"],
+    hinweis: "Unauffällige Haut in Nahaufnahme, Körperregion nicht angegeben.",
+    ort: "Oberschenkelinnenseite, inguinal.",
+    kriterien: [
+      "KOH-Präparat vom Rand, Kultur. Erreger: T. rubrum, Epidermophyton floccosum.",
+      "Skrotum meist ausgespart, bei Candida betroffen.",
+      "Wood-Licht: negativ, Erythrasma korallenrot.",
+    ],
+    schluss: "Randbetonte inguinale Plaque: Tinea inguinalis. Terbinafin topisch, Tinea pedis mitbehandeln, sonst Rezidiv.",
+    marken: [
+      { x: 55, y: 70, rx: 24, ry: 20, krank: true, name: "Erythematöse Plaque", text: "Scharf begrenzt." },
+      { x: 72, y: 68, rx: 6, ry: 16, krank: true, name: "Randsaum", text: "Betont, leicht schuppend." },
+      { x: 85, y: 85, rx: 10, ry: 9, name: "Oberschenkel", text: "Unauffällig." },
+    ],
+  },
+  "pernionen": {
+    art: "haut", naeherung: ["normal-fuss"],
+    hinweis: "Seitenansicht, der Fall zeigt eine andere Ansicht des Fußes.",
+    ort: "Zehen, dorsal.",
+    kriterien: [
+      "Kälte ohne Frost, Latenz Stunden, Juckreiz und Brennen bei Erwärmung.",
+      "Abklärung bei Persistenz: ANA, Anti-Ro, Kryoglobuline, Komplement.",
+      "Während der Pandemie gehäuft ohne Kälte (COVID-Zehen).",
+    ],
+    schluss: "Livide, juckende Schwellungen nach feuchter Kälte: Pernionen. Erfrierung zeigt Blasen und Nekrosen, Raynaud ist anfallsartig. Wärmeschutz, Nifedipin.",
+    marken: [
+      { x: 30, y: 58, rx: 7, ry: 14, krank: true, name: "Livide Schwellung", text: "Umschrieben." },
+      { x: 44, y: 65, rx: 7, ry: 14, krank: true, name: "Livide Schwellung der Nachbarzehe", text: "Druckschmerzhaft." },
+      { x: 82, y: 55, rx: 12, ry: 14, krank: true, name: "Großzehe", text: "Erythematös." },
+      { x: 60, y: 68, rx: 7, ry: 14, name: "Vierte sichtbare Zehe", text: "Weitgehend unauffällig." },
+    ],
+  },
+  "urtikaria": {
+    art: "haut", naeherung: ["normal-ruecken"],
+    hinweis: "Rücken, gleiche oder benachbarte Region.",
+    ort: "Stamm.",
+    kriterien: [
+      "Einzelne Quaddel unter 24 Stunden. Darüber: Urtikariavaskulitis, Biopsie.",
+      "Akut bis 6 Wochen, chronisch darüber.",
+      "Anaphylaxie ausschließen: Atemwege, Kreislauf, Gastrointestinaltrakt.",
+    ],
+    schluss: "Flüchtige, juckende Quaddeln: Urtikaria. H1-Antihistaminikum der zweiten Generation bis zur vierfachen Dosis, dann Omalizumab. Nach Infekt meist selbstlimitierend.",
+    marken: [
+      { x: 50, y: 73, rx: 20, ry: 12, krank: true, name: "Quaddeln", text: "Erhaben, konfluierend." },
+      { x: 60, y: 40, rx: 14, ry: 10, krank: true, name: "Quaddeln", text: "Keine Schuppung." },
+      { x: 85, y: 85, rx: 10, ry: 9, name: "Umgebende Haut", text: "Leicht erythematös." },
+    ],
+  },
+  "lichen-sclerosus": {
+    art: "histo", normalbild: ["normal-haut"],
+    ort: "Haut, HE-Färbung.",
+    normal: "Wellige Reteleisten, papilläre Dermis mit feinen Kollagenfasern.",
+    gewebe: [
+      "Verhorntes Plattenepithel mit Stratum corneum: Haut.",
+      "Darunter Dermis ohne Drüsen im Ausschnitt.",
+    ],
+    atypien: [
+      "Vakuolige Degeneration der Basalschicht, keine Keratinozytenatypie im Ausschnitt.",
+    ],
+    kriterien: [
+      "Trias: Epidermisatrophie, subepitheliale Hyalinose, bandförmiges Infiltrat.",
+      "Klinisch: porzellanweiße, atrophe Plaques anogenital, Juckreiz.",
+      "Risiko: vulväres oder peniles Plattenepithelkarzinom etwa 5 %.",
+    ],
+    schluss: "Hyalinisiertes Band unter atropher Epidermis: Lichen sclerosus. Bei Morphea reicht die Sklerose bis tief dermal ohne Basalzellschaden. Clobetasol, lebenslange Kontrolle.",
+    marken: [
+      { x: 44, y: 29, rx: 12, ry: 6, krank: true, name: "Epidermisatrophie", text: "Reteleisten verstrichen." },
+      { x: 66, y: 17, rx: 16, ry: 5, krank: true, name: "Orthohyperkeratose", text: "Dickes Stratum corneum." },
+      { x: 70, y: 55, rx: 24, ry: 22, krank: true, name: "Homogenisierte papilläre Dermis", text: "Hyalin, ödematös, zellarm." },
+      { x: 30, y: 58, rx: 12, ry: 14, krank: true, name: "Lymphozytäres Infiltrat", text: "Bandförmig unterhalb der Hyalinose." },
+    ],
+  },
+  "xeroderma": {
+    art: "haut", naeherung: ["normal-gesicht"],
+    hinweis: "Erwachsene, Schwarz-Weiß-Aufnahme. Der Fall zeigt ein Kind.",
+    ort: "Historische Farbtafel, Gesicht eines Kindes.",
+    kriterien: [
+      "Defekt der Nukleotidexzisionsreparatur, autosomal-rezessiv (XPA bis XPG, POLH).",
+      "Sonnenbrand nach minimaler Exposition, Lentigines vor dem zweiten Lebensjahr.",
+      "Hauttumoren etwa 1000-fach häufiger, medianes Alter unter 10 Jahren.",
+      "Genetik und Reparaturtest an Fibroblasten.",
+    ],
+    schluss: "Extreme Lentigines im Kleinkindalter: Xeroderma pigmentosum. Epheliden sind harmlos und ohne Atrophie. Vollständiger UV-Schutz, vierteljährliche Hautkontrolle.",
+    marken: [
+      { x: 42, y: 46, rx: 16, ry: 14, krank: true, name: "Lentiginöse Maculae", text: "Hyper- und hypopigmentiert." },
+      { x: 62, y: 64, rx: 8, ry: 6, krank: true, name: "Läsion der Wange", text: "Tumorverdächtig." },
+      { x: 50, y: 46, rx: 8, ry: 5, krank: true, name: "Augenbeteiligung", text: "Photophobie, Keratitis." },
+    ],
+  },
+  "tinea-barbae": {
+    art: "haut", naeherung: ["normal-gesicht"],
+    hinweis: "Schwarz-Weiß-Aufnahme, Hautrötungen sind nicht vergleichbar.",
+    ort: "Bartbereich, Wange und Unterkiefer.",
+    kriterien: [
+      "Mikroskopie und Kultur aus epilierten Barthaaren.",
+      "Erreger: zoophile Dermatophyten, T. verrucosum, T. mentagrophytes.",
+      "Haare lassen sich schmerzlos epilieren.",
+    ],
+    schluss: "Knotige, krustige Herde im Bart: Tinea barbae. Bei bakterieller Follikulitis schmerzt die Epilation. Terbinafin systemisch vier bis sechs Wochen.",
+    marken: [
+      { x: 45, y: 74, rx: 8, ry: 9, krank: true, name: "Entzündlicher Knoten", text: "Krustig, infiltriert." },
+      { x: 52, y: 39, rx: 6, ry: 9, krank: true, name: "Anuläre Plaque der Wange", text: "Erythematosquamös." },
+      { x: 53, y: 94, rx: 6, ry: 5, krank: true, name: "Knoten submandibulär", text: "Tiefe Form." },
+    ],
+  },
+  "hypertrichose": {
+    art: "haut", naeherung: ["normal-gesicht"],
+    hinweis: "Schwarz-Weiß-Aufnahme, nur das Gesicht.",
+    ort: "Gemälde, 16. Jahrhundert, Ganzkörperporträt.",
+    kriterien: [
+      "Hypertrichosis lanuginosa congenita oder Ambras-Syndrom.",
+      "Erworben: Ciclosporin, Minoxidil, Phenytoin, Porphyrie, Anorexie, paraneoplastisch.",
+      "Androgenunabhängig: Hormonstatus normal.",
+    ],
+    schluss: "Generalisierte Gesichtsbehaarung bei einem Mann mit normaler Statur: kongenitale Hypertrichose. Petrus Gonsalvus lebte an europäischen Höfen, nach ihm spricht man von Ambras-Syndrom.",
+    marken: [
+      { x: 52, y: 14, rx: 12, ry: 9, krank: true, name: "Behaarung des Gesichts", text: "Vollständig, auch Stirn und Nase." },
+      { x: 55, y: 23, rx: 12, ry: 4, name: "Halskrause", text: "Historische Tracht." },
+      { x: 68, y: 62, rx: 5, ry: 5, name: "Hand", text: "Unauffällig dargestellt." },
+    ],
+  },
+  "cafe-au-lait": {
+    art: "haut", naeherung: ["normal-ruecken"],
+    hinweis: "Rücken, gleiche oder benachbarte Region.",
+    ort: "Stamm.",
+    kriterien: [
+      "NF1-Kriterien 2021: zwei erforderlich. Mindestens sechs Flecken (über 5 mm vor, über 15 mm nach der Pubertät), axilläres Freckling, zwei Neurofibrome, Optikusgliom, Lisch-Knötchen, Knochenläsion, NF1-Variante, betroffener Elternteil.",
+      "Legius-Syndrom: SPRED1, Flecken und Freckling ohne Neurofibrome.",
+      "McCune-Albright: unregelmäßiger Rand, fibröse Dysplasie, Pubertas praecox.",
+    ],
+    schluss: "Homogener Fleck mit Neurofibromen: Neurofibromatose Typ 1. Einzelne Flecken haben 10 bis 20 % der Bevölkerung.",
+    marken: [
+      { x: 76, y: 45, rx: 20, ry: 30, krank: true, name: "Café-au-lait-Fleck", text: "Homogen hellbraun, groß." },
+      { x: 82, y: 12, rx: 10, ry: 10, krank: true, name: "Kutane Neurofibrome", text: "Weiche Papeln." },
+      { x: 20, y: 45, rx: 12, ry: 20, krank: true, name: "Kleine Maculae", text: "Freckling-ähnlich." },
+    ],
+  },
+  "dermographismus": {
+    art: "haut", naeherung: ["normal-arm"],
+    hinweis: "Arm mit Ellenbogen, andere Ansicht.",
+    ort: "Unterarm, Beugeseite.",
+    kriterien: [
+      "Provokation mit Dermographometer (FricTest), Quaddel nach unter 10 Minuten.",
+      "Dauer meist unter 60 Minuten.",
+      "Mastozytose: nur in der Läsion (Darier-Zeichen).",
+    ],
+    schluss: "Juckende Quaddel an der Druckspur: symptomatischer Dermographismus, häufigste induzierbare Urtikaria. Der weiße Dermographismus gehört zur Atopie. H1-Antihistaminikum.",
+    marken: [
+      { x: 45, y: 52, rx: 30, ry: 22, krank: true, name: "Lineare Quaddeln", text: "Exakt an der Druckspur." },
+      { x: 80, y: 25, rx: 12, ry: 8, name: "Unberührte Haut", text: "Unauffällig." },
+    ],
+  },
+  "akrolentiginoeses-melanom": {
+    art: "haut", naeherung: ["normal-fusssohle"],
+    hinweis: "Ferse und Sohle, gleiche Region.",
+    ort: "Ferse, plantar und medial.",
+    kriterien: [
+      "Dermatoskopie: Pigment auf den Hautleisten (parallel ridge pattern).",
+      "Benigne akrale Nävi: Pigment in den Furchen (parallel furrow pattern).",
+      "Häufigster Melanomtyp bei dunkler Haut. KIT-Mutation in etwa 10 bis 20 %.",
+    ],
+    schluss: "Irreguläre plantare Pigmentläsion mit Ulzeration: akrolentiginöses Melanom. Eine Einblutung lässt sich mit der Klinge abtragen. Jede chronische Fußwunde ohne Heilung biopsieren.",
+    marken: [
+      { x: 52, y: 78, rx: 7, ry: 9, krank: true, name: "Irregulär pigmentierter Tumor", text: "Schwarz, krustig." },
+      { x: 50, y: 76, rx: 4, ry: 5, krank: true, name: "Nodulärer, ulzerierter Anteil", text: "Vertikales Wachstum." },
+      { x: 60, y: 25, rx: 10, ry: 14, name: "Malleolus", text: "Orientierung." },
+    ],
+  },
+  "pxe": {
+    art: "haut", naeherung: ["normal-hals"],
+    hinweis: "Schrägansicht im Seitenlicht.",
+    ort: "Hals, lateral.",
+    kriterien: [
+      "Histologie: fragmentierte, verkalkte elastische Fasern (Von-Kossa-Färbung).",
+      "Genetik: ABCC6, autosomal-rezessiv.",
+      "Fundus: Angioid Streaks, choroidale Neovaskularisation. Gefäße: Mediakalk, frühe pAVK, gastrointestinale Blutung.",
+    ],
+    schluss: "Gelbliche Papeln an Hals und Beugen: Pseudoxanthoma elasticum. Aktinische Elastose tritt später und nur lichtexponiert auf. Augenarzt und Kardiologie.",
+    marken: [
+      { x: 65, y: 55, rx: 18, ry: 24, krank: true, name: "Gelbliche Papeln", text: "Konfluierend, „gerupftes Huhn“." },
+      { x: 75, y: 82, rx: 14, ry: 9, krank: true, name: "Hautfalten", text: "Verminderte Elastizität." },
+      { x: 45, y: 20, rx: 10, ry: 8, name: "Haaransatz", text: "Orientierung." },
+    ],
+  },
+  "morphea": {
+    art: "haut", naeherung: ["normal-ruecken"],
+    hinweis: "Rücken, gleiche oder benachbarte Region.",
+    ort: "Lumbaler Rücken.",
+    kriterien: [
+      "Stadien: Erythem mit lilafarbenem Ring, Sklerose, Atrophie mit Pigmentierung.",
+      "Histologie: verdickte, homogene Kollagenbündel, Verlust der Adnexe.",
+      "Kein Raynaud, keine Sklerodaktylie, Kapillarmikroskopie normal: Abgrenzung zur systemischen Sklerose.",
+    ],
+    schluss: "Umschriebene indurierte Plaques ohne Organbeteiligung: Morphea. Topische Steroide oder Calcipotriol, UVA1, bei linearer Form über Gelenken Methotrexat.",
+    marken: [
+      { x: 52, y: 30, rx: 13, ry: 18, krank: true, name: "Indurierte Plaque", text: "Bräunlich-livide." },
+      { x: 57, y: 67, rx: 16, ry: 11, krank: true, name: "Weitere Plaque", text: "Scharf begrenzt." },
+      { x: 35, y: 26, rx: 5, ry: 5, krank: true, name: "Satellitenherd", text: "Frühes Stadium." },
+    ],
+  },
+  "coup-de-sabre": {
+    art: "haut", naeherung: ["normal-gesicht"],
+    hinweis: "Schwarz-Weiß-Aufnahme, Hautrötungen sind nicht vergleichbar.",
+    ort: "Stirn und frontales Kapillitium.",
+    kriterien: [
+      "Lineare Morphea paramedian frontoparietal.",
+      "Neurologische Beteiligung: Epilepsie, Kopfschmerz, MRT. Augen: Uveitis.",
+      "Übergang zum Parry-Romberg-Syndrom: hemifaziale Atrophie.",
+    ],
+    schluss: "Lineare, atrophe Furche: Sclérodermie en coup de sabre. Der diskoide Lupus ist scheibenförmig mit Schuppung. Methotrexat mit Glukokortikoid im aktiven Stadium.",
+    marken: [
+      { x: 55, y: 45, rx: 13, ry: 24, krank: true, name: "Lineare vernarbende Alopezie", text: "Bandförmig, atroph." },
+      { x: 48, y: 72, rx: 12, ry: 10, krank: true, name: "Eingesunkene Zone an der Stirn", text: "Sklerotisch." },
+      { x: 85, y: 55, rx: 10, ry: 18, name: "Behaarte Kopfhaut", text: "Vergleich." },
+    ],
+  },
+  "lentigo-solaris": {
+    art: "haut", normalbild: ["normal-nagel"],
+    ort: "Handrücken.",
+    kriterien: [
+      "Dermatoskopie: mottenfraßartiger Rand, feines Fingerabdruckmuster.",
+      "Lentigo maligna: asymmetrisch pigmentierte Follikelöffnungen, graue Punkte, rhomboide Strukturen.",
+      "Histologie: verlängerte Reteleisten, keine Melanozytennester.",
+    ],
+    schluss: "Homogene Maculae auf lichtexponierter Haut: Lentigines solares, Marker für UV-Schaden. Epheliden verblassen im Winter. Inhomogene Läsion im Gesicht biopsieren.",
+    marken: [
+      { x: 65, y: 45, rx: 10, ry: 9, krank: true, name: "Hellbraune Maculae", text: "Scharf begrenzt." },
+      { x: 27, y: 62, rx: 5, ry: 5, krank: true, name: "Macula", text: "Homogen." },
+      { x: 20, y: 77, rx: 5, ry: 5, krank: true, name: "Dunklere Macula", text: "Dermatoskopisch kontrollieren." },
+    ],
+  },
+  "androgenetische-alopezie": {
+    art: "haut", naeherung: ["normal-kopfhaut"],
+    hinweis: "Okzipitalansicht, der Fall zeigt eine andere Region oder ein Kind.",
+    ort: "Vertex.",
+    kriterien: [
+      "Mann: Hamilton-Norwood. Frau: Ludwig oder Savin, Stirnhaargrenze erhalten.",
+      "Dermatoskopie: Haardurchmesser-Variabilität über 20 %.",
+      "Frau mit Hirsutismus oder Zyklusstörung: Androgene bestimmen. Ferritin und TSH.",
+    ],
+    schluss: "Muster aus Geheimratsecken und Vertexlichtung ohne Entzündung: androgenetische Alopezie. Telogenes Effluvium ist diffus und beginnt zwei bis drei Monate nach dem Auslöser. Minoxidil, beim Mann Finasterid.",
+    marken: [
+      { x: 55, y: 50, rx: 22, ry: 20, krank: true, name: "Lichtung am Vertex", text: "Miniaturisierte Haare." },
+      { x: 15, y: 50, rx: 8, ry: 18, name: "Seitlicher Haarkranz", text: "Erhalten." },
+    ],
+  },
+  "tinea-manuum": {
+    art: "haut", normalbild: ["normal-handflaeche"],
+    ort: "Handfläche.",
+    kriterien: [
+      "„Two feet, one hand“: einseitige Hand mit Tinea pedis beidseits.",
+      "KOH-Präparat, Kultur. Erreger: T. rubrum.",
+      "Einseitiges Handekzem immer mykologisch untersuchen.",
+    ],
+    schluss: "Einseitige mehlige Schuppung der Handfläche: Tinea manuum. Das chronische Handekzem ist meist beidseitig mit Rhagaden. Terbinafin, Füße und Nägel mitbehandeln.",
+    marken: [
+      { x: 45, y: 30, rx: 24, ry: 20, krank: true, name: "Feinlamelläre Schuppung", text: "Betonung der Handlinien." },
+      { x: 62, y: 60, rx: 14, ry: 6, krank: true, name: "Schuppung an den Fingerbasen", text: "Trocken." },
+      { x: 88, y: 48, rx: 8, ry: 8, name: "Daumen", text: "Weniger betroffen." },
+    ],
+  },
+  "diskoider-lupus": {
+    art: "haut", naeherung: ["normal-kopfhaut"],
+    hinweis: "Okzipitalansicht, der Fall zeigt eine andere Region oder ein Kind.",
+    ort: "Kapillitium.",
+    kriterien: [
+      "Trias: Erythem, follikuläre Hyperkeratose (Tapeziernagelphänomen), Atrophie.",
+      "Histologie: Interface-Dermatitis, periadnexielles Infiltrat. Lupusband-Test positiv.",
+      "Übergang in SLE bei 5 bis 20 %: ANA, dsDNA, Komplement, Urin.",
+    ],
+    schluss: "Vernarbende Plaque mit Dyspigmentierung: diskoider Lupus. Bei der Alopecia areata sind die Follikel erhalten. Lichtschutz, Hydroxychloroquin, früh behandeln, Narben bleiben kahl.",
+    marken: [
+      { x: 45, y: 48, rx: 16, ry: 20, krank: true, name: "Vernarbende Alopezie", text: "Rosa, Follikelostien verstrichen." },
+      { x: 68, y: 25, rx: 13, ry: 12, krank: true, name: "Depigmentierter, schuppender Anteil", text: "Follikuläre Hyperkeratose." },
+      { x: 12, y: 60, rx: 8, ry: 14, name: "Behaarte Kopfhaut", text: "Vergleich." },
+    ],
+  },
+  "agep": {
+    art: "haut", naeherung: ["normal-hautrelief"],
+    hinweis: "Unauffällige Haut in Nahaufnahme, Körperregion nicht angegeben.",
+    ort: "Haut, Nahaufnahme.",
+    kriterien: [
+      "EuroSCAR-Score: Morphologie, Verlauf, Histologie.",
+      "Latenz unter 4 Tagen, bei Antibiotika oft 24 Stunden. Auslöser: Aminopenicilline, Makrolide, Diltiazem, Pristinamycin.",
+      "Fieber, Neutrophilie. Histologie: subkorneale Pusteln, Eosinophile.",
+    ],
+    schluss: "Sterile Pusteln auf Erythem kurz nach Medikament: AGEP. Die Psoriasis pustulosa beginnt langsamer mit Psoriasisanamnese. Auslöser absetzen, Abheilung mit Schuppung in zwei Wochen.",
+    marken: [
+      { x: 72, y: 22, rx: 20, ry: 18, krank: true, name: "Flächiges Erythem", text: "Ödematös." },
+      { x: 50, y: 75, rx: 28, ry: 16, krank: true, name: "Multiple Pusteln", text: "Nicht follikulär, stecknadelkopfgroß." },
+      { x: 8, y: 10, rx: 6, ry: 8, name: "Hintergrund", text: "Kein Befund." },
+    ],
+  },
+  "spitz-naevus": {
+    art: "haut", naeherung: ["normal-hautrelief"],
+    hinweis: "Unauffällige Haut in Nahaufnahme, Körperregion nicht angegeben.",
+    ort: "Haut, Nahaufnahme.",
+    kriterien: [
+      "Dermatoskopie: Starburst-Muster (pigmentiert) oder gepunktete Gefäße mit weißem Netz.",
+      "Histologie: große epitheloide und spindelige Melanozyten, Kamino-Körper.",
+      "Kind: Kontrolle möglich. Ab der Pubertät: komplette Exzision.",
+    ],
+    schluss: "Rasch gewachsener, symmetrischer, rosa Knoten beim Kind: Spitz-Nävus. Vom spitzoiden Melanom nicht immer sicher zu trennen, daher im Erwachsenenalter exzidieren.",
+    marken: [
+      { x: 51, y: 57, rx: 14, ry: 22, krank: true, name: "Kuppelförmiger Knoten", text: "Rosa bis hellbraun, symmetrisch." },
+      { x: 20, y: 75, rx: 12, ry: 14, name: "Umgebende Haut", text: "Unauffällig." },
+    ],
+  },
+  "albinismus": {
+    art: "haut", naeherung: ["normal-gesicht"],
+    hinweis: "Schwarz-Weiß-Aufnahme, nur das Gesicht.",
+    ort: "Historische Fotografie, drei Personen.",
+    kriterien: [
+      "Defekt der Melaninsynthese bei normaler Melanozytenzahl, autosomal-rezessiv. OCA1 Tyrosinase, OCA2 P-Protein.",
+      "Okulär: Nystagmus, Irisdurchleuchtbarkeit, Foveahypoplasie, vermehrte Sehnervenkreuzung.",
+      "Syndromal: Hermansky-Pudlak (Blutung), Chédiak-Higashi (Infektionen).",
+    ],
+    schluss: "Generalisiertes Fehlen von Pigment an Haut und Haar mit familiärer Häufung: okulokutaner Albinismus. Vitiligo ist erworben und fleckförmig. UV-Schutz, Hautkrebsvorsorge.",
+    marken: [
+      { x: 50, y: 60, rx: 35, ry: 20, krank: true, name: "Weißes Kopfhaar", text: "Bei allen Dargestellten." },
+      { x: 35, y: 38, rx: 9, ry: 8, krank: true, name: "Helle Gesichtshaut", text: "Fehlendes Pigment." },
+      { x: 52, y: 16, rx: 9, ry: 8, name: "Zweite Person", text: "Gleicher Phänotyp." },
+    ],
+  },
+  "lymphangiom": {
+    art: "haut", naeherung: ["normal-ruecken"],
+    hinweis: "Rücken, gleiche oder benachbarte Region.",
+    ort: "Schulter und Oberarm.",
+    kriterien: [
+      "Mikrozystische lymphatische Malformation, meist seit Kindheit.",
+      "MRT: tiefe Komponente vor Exzision.",
+      "Histologie: dilatierte Lymphgefäße in der papillären Dermis, D2-40 positiv.",
+    ],
+    schluss: "Persistierende, froschlaichartige Bläschen: Lymphangioma circumscriptum. Herpes zoster ist akut, schmerzhaft und segmental. Sklerosierung, Laser, Sirolimus, Rezidive häufig.",
+    marken: [
+      { x: 70, y: 50, rx: 18, ry: 30, krank: true, name: "Gruppierte Vesikel", text: "Froschlaichartig, teils hämorrhagisch." },
+      { x: 35, y: 62, rx: 14, ry: 12, krank: true, name: "Lockere Gruppierung", text: "Klarer und rötlicher Inhalt." },
+      { x: 50, y: 93, rx: 20, ry: 5, name: "Unveränderte Haut", text: "Vergleich." },
+    ],
+  },
+  "kayser-fleischer": {
+    art: "auge", normalbild: ["normal-spaltlampe"],
+    ort: "Spaltlampenaufnahme, Hornhautperipherie.",
+    kriterien: [
+      "Kupferablagerung in der Descemet-Membran, Beginn superior und inferior.",
+      "Bei neurologischer Form in etwa 95 %, bei hepatischer in etwa 50 %.",
+      "Leipzig-Score: Ring, neurologische Symptome, Coeruloplasmin, Coombs-negative Hämolyse, Leber- und Urinkupfer, ATP7B. Ab 4 Punkten gesichert.",
+    ],
+    schluss: "Ring ohne freien Saum zum Limbus: Kayser-Fleischer-Ring. Der Arcus corneae lässt einen klaren Saum frei. Auch bei chronischer Cholestase möglich.",
+    marken: [
+      { x: 40, y: 52, rx: 26, ry: 10, krank: true, name: "Kayser-Fleischer-Kornealring", text: "Bräunlich-grau, direkt am Limbus." },
+      { x: 55, y: 18, rx: 18, ry: 12, name: "Iris", text: "Unauffällig." },
+      { x: 45, y: 82, rx: 20, ry: 9, name: "Sklera", text: "Weiß." },
+    ],
+  },
+  "hyphaema": {
+    art: "auge", normalbild: ["normal-spaltlampe"],
+    ort: "Spaltlampenaufnahme, vorderer Augenabschnitt.",
+    kriterien: [
+      "Grad I unter einem Drittel, II bis zur Hälfte, III über die Hälfte, IV vollständig.",
+      "Traumatisch, Rubeosis iridis, Antikoagulation, Sichelzellkrankheit.",
+      "Augeninnendruck messen. Bulbusruptur vor Druckmessung ausschließen.",
+    ],
+    schluss: "Sedimentiertes Blut in der Vorderkammer: Hyphäma. Das Hypopyon ist gelblich-weiß. Oberkörper hoch, Zykloplegie, Nachblutung meist Tag 2 bis 5.",
+    marken: [
+      { x: 58, y: 50, rx: 20, ry: 11, krank: true, name: "Blutspiegel in der Vorderkammer", text: "Horizontal, dunkelrot." },
+      { x: 57, y: 27, rx: 10, ry: 7, name: "Pupille", text: "Noch einsehbar." },
+      { x: 25, y: 50, rx: 9, ry: 20, name: "Bindehaut", text: "Leicht injiziert." },
+    ],
+  },
+  "hypopyon": {
+    art: "auge", normalbild: ["normal-spaltlampe"],
+    ort: "Spaltlampenaufnahme, vorderer Augenabschnitt.",
+    kriterien: [
+      "Ursachen: bakterielle Keratitis, Endophthalmitis, HLA-B27-Uveitis, Morbus Behçet.",
+      "Schmerz und Visusminderung nach Operation oder Injektion: Endophthalmitis, Glaskörperpunktion.",
+      "Pseudohypopyon: Tumorzellen bei Leukämie oder Retinoblastom.",
+    ],
+    schluss: "Leukozytenspiegel: Hypopyon, ophthalmologischer Notfall. Beim Morbus Behçet ist es verschieblich bei wenig gereiztem Auge.",
+    marken: [
+      { x: 42, y: 67, rx: 30, ry: 7, krank: true, name: "Eiterspiegel", text: "Gelblich-weiß, horizontal." },
+      { x: 45, y: 35, rx: 24, ry: 17, krank: true, name: "Hornhauttrübung", text: "Diffus." },
+      { x: 42, y: 82, rx: 28, ry: 9, krank: true, name: "Konjunktivale und ziliare Injektion", text: "Kräftig." },
+    ],
+  },
+  "retinitis-pigmentosa": {
+    art: "fundus", normalbild: ["normal-fundus-links"],
+    ort: "Fundusfotografie.",
+    kriterien: [
+      "Trias: Knochenbälkchen, enge Arteriolen, wachsblasse Papille.",
+      "Nachtblindheit, konzentrische Gesichtsfeldeinengung.",
+      "Elektroretinogramm: Stäbchenantwort reduziert bis erloschen. Genetik: RHO, USH2A, RPGR.",
+    ],
+    schluss: "Vollständige Trias: Retinitis pigmentosa. Mit Schwerhörigkeit: Usher-Syndrom. RPE65-Mutation: Gentherapie mit Voretigen.",
+    marken: [
+      { x: 78, y: 25, rx: 15, ry: 18, krank: true, name: "Knochenbälkchen", text: "Pigmentierung in mittlerer Peripherie." },
+      { x: 21, y: 52, rx: 7, ry: 9, krank: true, name: "Wachsblasse Papille", text: "Optikusatrophie." },
+      { x: 30, y: 74, rx: 10, ry: 7, krank: true, name: "Verengte Arteriolen", text: "Rarefiziert." },
+      { x: 45, y: 50, rx: 11, ry: 11, name: "Makula", text: "Relativ erhalten." },
+    ],
+  },
+  "retinoblastom": {
+    art: "auge", naeherung: ["normal-gesicht"],
+    hinweis: "Erwachsene, Schwarz-Weiß-Aufnahme. Der Fall zeigt ein Kind.",
+    ort: "Gesicht eines Kleinkinds.",
+    kriterien: [
+      "Brückner-Test: fehlender Fundusreflex. Zweithäufigstes Zeichen: Strabismus.",
+      "Narkoseuntersuchung, Sonographie mit Kalknachweis, MRT. Keine Biopsie wegen Streuung.",
+      "RB1-Keimbahnmutation bei bilateralem Befall: Osteosarkomrisiko.",
+    ],
+    schluss: "Leukokorie beim Kleinkind: Retinoblastom bis zum Gegenbeweis, Vorstellung innerhalb weniger Tage. Morbus Coats ist meist einseitig bei Jungen ohne Kalk.",
+    marken: [
+      { x: 33, y: 61, rx: 5, ry: 7, krank: true, name: "Leukokorie", text: "Weißlich-gelber Reflex." },
+      { x: 79, y: 64, rx: 5, ry: 7, name: "Gegenauge", text: "Dunkle Pupille mit Lichtreflex." },
+    ],
+  },
+  "pterygium": {
+    art: "auge", naeherung: ["normal-auge"],
+    hinweis: "Nahaufnahme ohne Spaltlampe.",
+    ort: "Spaltlampenaufnahme.",
+    kriterien: [
+      "Risikofaktor UV-Licht. Stocker-Linie: Eisen vor dem Kopf.",
+      "Visusminderung durch Astigmatismus oder Einwachsen in die optische Achse.",
+      "Pseudopterygium: nach Trauma, Sonde lässt sich am Limbus unterführen.",
+    ],
+    schluss: "Gefäßführende Bindehautfalte über dem Limbus: Pterygium. Die Pinguecula überschreitet den Limbus nicht. Exzision mit autologem Bindehauttransplantat.",
+    marken: [
+      { x: 30, y: 60, rx: 20, ry: 16, krank: true, name: "Fibrovaskuläre Bindehautfalte", text: "Dreieckig, von nasal." },
+      { x: 55, y: 47, rx: 9, ry: 9, krank: true, name: "Kopf des Pterygiums", text: "Überschreitet den Limbus bis zur Pupille." },
+      { x: 72, y: 55, rx: 9, ry: 18, name: "Iris", text: "Unauffällig." },
+    ],
+  },
+  "herpes-keratitis": {
+    art: "auge", naeherung: ["normal-auge"],
+    hinweis: "Diffuses Licht, der Fall wurde unter Kobaltblau nach Fluoreszein aufgenommen. Normales Epithel färbt sich nicht an.",
+    ort: "Spaltlampe, Kobaltblau nach Fluoreszein.",
+    kriterien: [
+      "Dendritikum mit Endkolben, Fluoreszein im Grund, Bengalrosa am Rand.",
+      "Hornhautsensibilität herabgesetzt.",
+      "Pseudodendriten bei Zoster: erhaben, ohne Endkolben.",
+    ],
+    schluss: "Verzweigter Epitheldefekt: Herpes-simplex-Keratitis. Aciclovir oder Ganciclovir topisch. Steroide sind bei epithelialer Form kontraindiziert.",
+    marken: [
+      { x: 25, y: 25, rx: 14, ry: 16, krank: true, name: "Fluoreszein-positiver Epitheldefekt", text: "Verzweigt, geographisch." },
+      { x: 78, y: 28, rx: 12, ry: 18, krank: true, name: "Weiterer Defekt", text: "Konfluierend." },
+      { x: 50, y: 44, rx: 7, ry: 10, name: "Pupille", text: "Unauffällig." },
+    ],
+  },
+  "stauungspapille": {
+    art: "fundus", normalbild: ["normal-fundus-rechts"],
+    ort: "Fundusfotografie.",
+    kriterien: [
+      "Frisén-Skala 0 bis 5. Beidseitig, Visus anfangs erhalten.",
+      "MRT mit MR-Venographie, danach Lumbalpunktion mit Druckmessung ab 25 cmH2O.",
+      "OCT und Autofluoreszenz grenzen Drusen ab.",
+    ],
+    schluss: "Randunscharfe, prominente Papille mit Blutungen: Stauungspapille bei erhöhtem Hirndruck. Die Papillitis mindert früh den Visus und ist meist einseitig.",
+    marken: [
+      { x: 65, y: 49, rx: 11, ry: 17, krank: true, name: "Prominente Papille", text: "Randunscharf, hyperämisch." },
+      { x: 72, y: 72, rx: 8, ry: 8, krank: true, name: "Peripapilläre Blutungen", text: "Streifig." },
+      { x: 53, y: 86, rx: 11, ry: 6, krank: true, name: "Gestaute Venen", text: "Geschlängelt." },
+      { x: 38, y: 53, rx: 8, ry: 10, name: "Makula", text: "Ohne Exsudate." },
+    ],
+  },
+  "aniridie": {
+    art: "auge", naeherung: ["normal-gesicht"],
+    hinweis: "Schwarz-Weiß-Aufnahme, Hautrötungen sind nicht vergleichbar.",
+    ort: "Beide Augen.",
+    kriterien: [
+      "PAX6-Haploinsuffizienz, autosomal-dominant.",
+      "Begleitend: Nystagmus, Foveahypoplasie, Glaukom, Katarakt, Keratopathie.",
+      "Sporadisch: 11p13-Deletion, WAGR-Syndrom, Nierensonographie wegen Wilms-Tumor.",
+    ],
+    schluss: "Beidseits fehlende Iris: Aniridie. Medikamentöse Mydriasis lässt einen schmalen Irisring erkennen. Bei sporadischem Fall Wilms-Tumor-Screening alle drei Monate.",
+    marken: [
+      { x: 20, y: 65, rx: 5, ry: 13, krank: true, name: "Fehlende Iris rechts", text: "Durchgehend schwarz." },
+      { x: 78, y: 56, rx: 5, ry: 13, krank: true, name: "Fehlende Iris links", text: "Gleicher Befund." },
+      { x: 32, y: 66, rx: 5, ry: 8, name: "Sklera", text: "Weiß." },
+    ],
+  },
+  "arcus-corneae": {
+    art: "auge", normalbild: ["normal-auge"],
+    ort: "Vier Augen, vorderer Augenabschnitt.",
+    kriterien: [
+      "Lipidablagerung im Stroma, klarer Vogt-Saum zum Limbus.",
+      "Über 50 Jahre physiologisch. Unter 45 Jahren: Lipidstatus, familiäre Hypercholesterinämie.",
+      "Einseitig: Karotisstenose auf der freien Seite.",
+    ],
+    schluss: "Weißlicher Ring mit klarem Saum: Arcus corneae. Der Kayser-Fleischer-Ring ist braun und reicht bis zum Limbus.",
+    marken: [
+      { x: 74, y: 39, rx: 9, ry: 4, krank: true, name: "Grau-weißer Ring", text: "Hornhautperipherie, inferior." },
+      { x: 24, y: 41, rx: 9, ry: 4, krank: true, name: "Arcus", text: "Klarer Saum zum Limbus." },
+      { x: 74, y: 23, rx: 5, ry: 6, name: "Pupille", text: "Unauffällig." },
+    ],
+  },
+  "venenastverschluss": {
+    art: "fundus", normalbild: ["normal-fundus-links"],
+    ort: "Fundusfotografie.",
+    kriterien: [
+      "Verschluss an einer arteriovenösen Kreuzung, Blutung sektorförmig distal davon.",
+      "OCT: Makulaödem. Fluoreszenzangiographie: Ischämie.",
+      "Risikofaktoren: arterielle Hypertonie, Glaukom, Diabetes.",
+    ],
+    schluss: "Auf einen Sektor begrenzte Blutungen: Venenastverschluss. Beim Zentralvenenverschluss sind alle vier Quadranten betroffen. Intravitreale VEGF-Hemmung bei Makulaödem.",
+    marken: [
+      { x: 47, y: 31, rx: 19, ry: 11, krank: true, name: "Streifige Blutungen", text: "Oberer temporaler Quadrant." },
+      { x: 50, y: 53, rx: 8, ry: 6, krank: true, name: "Harte Exsudate", text: "Parafoveal." },
+      { x: 17, y: 54, rx: 6, ry: 9, name: "Papille", text: "Randscharf." },
+      { x: 60, y: 80, rx: 16, ry: 9, name: "Untere Netzhauthälfte", text: "Unauffällig." },
+    ],
+  },
+  "katarakt": {
+    art: "auge", normalbild: ["normal-spaltlampe"],
+    ort: "Spaltlampenaufnahme, weite Pupille.",
+    kriterien: [
+      "Formen: nuklear (Myopisierung), kortikal (Speichen), posterior subkapsulär (Steroide, Blendung).",
+      "Ursachen: Alter, Diabetes, Glukokortikoide, Trauma, Galaktosämie.",
+      "Biometrie vor Kunstlinse.",
+    ],
+    schluss: "Trübung hinter der Pupillenebene: Katarakt. Bei Hornhauttrübung ist die Iris verschleiert. Phakoemulsifikation mit Intraokularlinse bei subjektiver Einschränkung.",
+    marken: [
+      { x: 43, y: 41, rx: 17, ry: 25, krank: true, name: "Linsentrübung", text: "Grau-weiß, diffus." },
+      { x: 45, y: 38, rx: 6, ry: 9, krank: true, name: "Zentrale Verdichtung", text: "Nukleär oder subkapsulär." },
+      { x: 22, y: 55, rx: 6, ry: 14, name: "Iris", text: "Unauffällig." },
+    ],
+  },
+  "zentralarterienverschluss": {
+    art: "fundus", normalbild: ["normal-fundus-links"],
+    ort: "Fundusfotografie.",
+    kriterien: [
+      "Schmerzlose, plötzliche, einseitige Erblindung, afferenter Pupillendefekt.",
+      "BSG und CRP sofort: Riesenzellarteriitis.",
+      "Wie Schlaganfall abklären: MRT mit DWI, Karotis, Echokardiographie, Langzeit-EKG.",
+    ],
+    schluss: "Netzhautödem mit kirschrotem Fleck: Zentralarterienverschluss. Beim Kind an Tay-Sachs denken. Stroke Unit, Lyse nur in den ersten 4,5 Stunden und in Zentren.",
+    marken: [
+      { x: 54, y: 57, rx: 5, ry: 6, krank: true, name: "Kirschroter Fleck", text: "Fovea, Aderhaut scheint durch." },
+      { x: 60, y: 45, rx: 22, ry: 22, krank: true, name: "Ischämisches Netzhautödem", text: "Blass, opak." },
+      { x: 12, y: 50, rx: 6, ry: 12, name: "Papille", text: "Randscharf." },
+    ],
+  },
+  "iriskolobom": {
+    art: "auge", normalbild: ["normal-auge"],
+    ort: "Auge, Nahaufnahme.",
+    kriterien: [
+      "Fehlender Verschluss der embryonalen Augenspalte, typisch inferonasal.",
+      "Fundus: Aderhaut-, Netzhaut- oder Papillenkolobom.",
+      "CHARGE: Kolobom, Herzfehler, Choanalatresie, Retardierung, genital, Ohr. CHD7.",
+    ],
+    schluss: "Schlüssellochpupille nach unten: kongenitales Kolobom. Die chirurgische Iridektomie liegt meist superior. Augenhintergrund und Syndrome prüfen.",
+    marken: [
+      { x: 54, y: 56, rx: 5, ry: 6, krank: true, name: "Kolobom der Iris", text: "Pupille nach inferior ausgezogen." },
+      { x: 47, y: 40, rx: 6, ry: 9, name: "Iris", text: "Regelrechte Struktur." },
+    ],
+  },
+  "dakryozystitis": {
+    art: "auge", naeherung: ["normal-lidkante"],
+    hinweis: "Oberlid, andere Ansicht.",
+    ort: "Medialer Lidwinkel.",
+    kriterien: [
+      "Druck auf den Saccus entleert Eiter.",
+      "Ursache: Stenose des Ductus nasolacrimalis. Erreger: Staphylokokken, Streptokokken.",
+      "Orbitazeichen (Protrusio, Motilitätsstörung, Visus): CT.",
+    ],
+    schluss: "Schwellung unterhalb des medialen Lidwinkels: akute Dakryozystitis. Die Dakryoadenitis liegt lateral oben. Systemische Antibiose, im Intervall Dakryozystorhinostomie, keine Sondierung im Akutstadium.",
+    marken: [
+      { x: 25, y: 54, rx: 16, ry: 11, krank: true, name: "Schwellung über dem Saccus lacrimalis", text: "Erythematös, druckschmerzhaft." },
+      { x: 45, y: 60, rx: 7, ry: 10, krank: true, name: "Eiteraustritt", text: "Aus dem Tränenpünktchen." },
+      { x: 65, y: 65, rx: 14, ry: 12, krank: true, name: "Umgebendes Erythem", text: "Phlegmonöse Ausbreitung." },
+    ],
+  },
+  "diabetische-retinopathie": {
+    art: "fundus", normalbild: ["normal-fundus-links","normal-fundus-rechts"],
+    ort: "Fundusfotografie, dunkler Hintergrund.",
+    kriterien: [
+      "Nichtproliferativ: mild Mikroaneurysmen, schwer nach 4-2-1-Regel (Blutungen in 4 Quadranten, Perlschnurvenen in 2, IRMA in 1).",
+      "Proliferativ: Neovaskularisationen, Glaskörperblutung.",
+      "Diabetisches Makulaödem: OCT.",
+      "Screening: Typ 2 ab Diagnose, Typ 1 ab dem 11. Lebensjahr oder nach 5 Jahren.",
+    ],
+    schluss: "Cotton-Wool-Herde und Blutungen bei Diabetes: diabetische Retinopathie. Hypertensive Retinopathie zeigt zusätzlich Kreuzungszeichen. Panretinale Laserkoagulation oder VEGF-Hemmung.",
+    marken: [
+      { x: 30, y: 80, rx: 5, ry: 5, krank: true, name: "Weicher Herd", text: "Cotton-Wool-Herd, Nervenfaserinfarkt." },
+      { x: 42, y: 27, rx: 4, ry: 4, krank: true, name: "Weiterer Herd", text: "Unscharf, weißlich." },
+      { x: 60, y: 55, rx: 13, ry: 18, krank: true, name: "Gefäßveränderungen", text: "Auf Neovaskularisationen prüfen." },
+      { x: 47, y: 51, rx: 5, ry: 7, name: "Papille", text: "Hell." },
+    ],
+  },
+  "ectopia-lentis": {
+    art: "auge", normalbild: ["normal-spaltlampe"],
+    ort: "Spaltlampe, dilatierte Pupille.",
+    kriterien: [
+      "Marfan: superotemporal. Homocystinurie: inferonasal.",
+      "Iridodonesis und Phakodonesis.",
+      "Abklärung: FBN1, Homocystein, Echokardiographie.",
+    ],
+    schluss: "Sichtbarer Linsenrand: Subluxation der Linse. Ohne Trauma systemische Ursache suchen. Luxation in die Vorderkammer: akutes Glaukom.",
+    marken: [
+      { x: 63, y: 45, rx: 4, ry: 28, krank: true, name: "Linsenäquator", text: "In der Pupille sichtbar." },
+      { x: 82, y: 50, rx: 13, ry: 28, krank: true, name: "Dislozierte Linse", text: "Nach temporal oder nasal verlagert." },
+      { x: 40, y: 45, rx: 16, ry: 24, krank: true, name: "Aphaker Bereich", text: "Ohne Linse." },
+    ],
+  },
+  "episkleritis": {
+    art: "auge", normalbild: ["normal-auge"],
+    ort: "Vorderer Augenabschnitt.",
+    kriterien: [
+      "Phenylephrin 2,5 %: Gefäße blassen ab. Verschieblich mit dem Wattestäbchen.",
+      "Kaum Schmerz, kein Visusverlust.",
+      "Selten systemische Ursache.",
+    ],
+    schluss: "Sektorförmige, wegdrückbare Rötung ohne Schmerz: Episkleritis, selbstlimitierend. Die Skleritis schmerzt nachts und blasst nicht ab.",
+    marken: [
+      { x: 48, y: 50, rx: 13, ry: 15, krank: true, name: "Sektorförmige Injektion", text: "Hellrot, oberflächliche Gefäße." },
+      { x: 66, y: 53, rx: 8, ry: 13, name: "Hornhaut und Pupille", text: "Klar." },
+    ],
+  },
+  "skleritis": {
+    art: "auge", naeherung: ["normal-auge"],
+    hinweis: "Nahaufnahme ohne Spaltlampe.",
+    ort: "Spaltlampenaufnahme, Sklera.",
+    kriterien: [
+      "Bohrender Schmerz, nachts, Ausstrahlung. Druckschmerzhafter Bulbus.",
+      "Phenylephrin blasst nicht ab.",
+      "Systemerkrankung in etwa 40 bis 50 %: rheumatoide Arthritis, ANCA-Vaskulitis. RF, ANCA, ANA, Urin.",
+      "Posteriore Form: Sonographie mit T-Zeichen.",
+    ],
+    schluss: "Tiefe, schmerzhafte, nicht abblassende Rötung: Skleritis. Bläuliche Verfärbung zeigt Ausdünnung. NSAR, Prednisolon, bei nekrotisierender Form Rituximab oder Cyclophosphamid.",
+    marken: [
+      { x: 45, y: 65, rx: 16, ry: 14, krank: true, name: "Tiefe sklerale Injektion", text: "Dunkelrot, unverschieblich." },
+      { x: 72, y: 45, rx: 17, ry: 24, krank: true, name: "Ektatische Gefäße", text: "Dichtes Netz." },
+    ],
+  },
+  "horner-syndrom": {
+    art: "auge", naeherung: ["normal-gesicht"],
+    hinweis: "Schwarz-Weiß-Aufnahme, Hautrötungen sind nicht vergleichbar.",
+    ort: "Gesicht frontal.",
+    kriterien: [
+      "Trias: Miosis, Ptosis bis 2 mm, scheinbarer Enophthalmus. Anhidrose je nach Höhe.",
+      "Anisokorie nimmt im Dunkeln zu, Dilatationsverzögerung.",
+      "Apraclonidin 0,5 bis 1 %: Umkehr der Anisokorie.",
+      "Akut mit Schmerz: Karotisdissektion, MRA oder CTA. Lungenspitze abbilden.",
+    ],
+    schluss: "Ptosis und Miosis auf derselben Seite: Horner-Syndrom. Bei Okulomotoriusparese ist die Pupille weit. Akuter Halsschmerz macht es zum Notfall.",
+    marken: [
+      { x: 20, y: 81, rx: 9, ry: 6, krank: true, name: "Rechtes Auge", text: "Lidspalte enger, Pupillen im Seitenvergleich prüfen." },
+      { x: 74, y: 80, rx: 9, ry: 7, name: "Linkes Auge", text: "Lidspalte weiter." },
+    ],
+  },
+  "keratokonus": {
+    art: "auge", naeherung: ["normal-auge"],
+    hinweis: "Nahaufnahme ohne Spaltlampe.",
+    ort: "Blick nach unten, vorderer Augenabschnitt.",
+    kriterien: [
+      "Hornhauttopographie und -tomographie: inferiore Versteilung, Ausdünnung.",
+      "Fleischer-Ring, Vogt-Linien, Skiaskopie mit Scherenphänomen.",
+      "Assoziation: Atopie, Augenreiben, Trisomie 21.",
+    ],
+    schluss: "Kegelförmige Hornhaut mit Munson-Zeichen: fortgeschrittener Keratokonus. Akute Trübung: Hydrops. Crosslinking stoppt die Progression, formstabile Kontaktlinsen, Keratoplastik.",
+    marken: [
+      { x: 52, y: 45, rx: 20, ry: 22, krank: true, name: "Konische Vorwölbung", text: "Hornhaut ektatisch." },
+      { x: 50, y: 66, rx: 12, ry: 5, krank: true, name: "Munson-Zeichen", text: "V-förmige Verformung des Unterlids." },
+    ],
+  },
+  "lisch-knoetchen": {
+    art: "auge", naeherung: ["normal-auge"],
+    hinweis: "Nahaufnahme ohne Spaltlampe.",
+    ort: "Iris, Nahaufnahme.",
+    kriterien: [
+      "Ab zwei Lisch-Knötchen: Kriterium der NF1.",
+      "Ab dem Erwachsenenalter bei über 90 % der NF1-Patienten.",
+      "Bei Kindern jährlich Visus und Papille prüfen: Optikusgliom.",
+    ],
+    schluss: "Erhabene, multiple Irisknötchen: Lisch-Knötchen, NF1. Irisnävi sind flach, Brushfield-Flecken liegen weißlich in der Peripherie.",
+    marken: [
+      { x: 33, y: 58, rx: 9, ry: 10, krank: true, name: "Irishamartome", text: "Bräunlich, erhaben." },
+      { x: 50, y: 52, rx: 6, ry: 9, krank: true, name: "Weitere Knötchen", text: "Multipel." },
+      { x: 43, y: 58, rx: 5, ry: 8, name: "Pupille", text: "Unauffällig." },
+    ],
+  },
+  "amd": {
+    art: "fundus", normalbild: ["normal-fundus-links"],
+    ort: "Fundusfotografie.",
+    kriterien: [
+      "Früh: Drusen 63 bis 125 µm. Intermediär: über 125 µm oder Pigmentveränderungen. Spät: geographische Atrophie oder neovaskulär.",
+      "OCT: Drusen zwischen Pigmentepithel und Bruch-Membran, Flüssigkeit bei feuchter Form.",
+      "Amsler-Netz: Metamorphopsien.",
+    ],
+    schluss: "Zahlreiche Drusen ohne Blutung: trockene AMD. Neue Verzerrung: feuchte Form, VEGF-Hemmung innerhalb von Tagen. AREDS2-Präparat, Rauchstopp.",
+    marken: [
+      { x: 65, y: 62, rx: 15, ry: 12, krank: true, name: "Konfluierende Drusen", text: "Gelblich, unscharf." },
+      { x: 45, y: 22, rx: 14, ry: 9, krank: true, name: "Multiple kleine Drusen", text: "Hinterer Pol." },
+      { x: 10, y: 42, rx: 7, ry: 10, name: "Papille", text: "Randscharf." },
+    ],
+  },
+  "blaue-skleren": {
+    art: "auge", naeherung: ["normal-gesicht"],
+    hinweis: "Schwarz-Weiß-Aufnahme, Hautrötungen sind nicht vergleichbar.",
+    ort: "Beide Augen.",
+    kriterien: [
+      "Osteogenesis imperfecta Typ I: blaue Skleren, Frakturen, Schwerhörigkeit.",
+      "COL1A1, COL1A2. Knochendichte, Audiometrie, Echokardiographie.",
+      "Physiologisch bei Säuglingen.",
+    ],
+    schluss: "Beidseits blaue Skleren mit Frakturanamnese: Osteogenesis imperfecta. Eisenmangel und Minocyclin als erworbene Ursachen.",
+    marken: [
+      { x: 13, y: 57, rx: 5, ry: 11, krank: true, name: "Blaue Sklera rechts", text: "Dünnes Kollagen, Uvea scheint durch." },
+      { x: 78, y: 58, rx: 6, ry: 11, krank: true, name: "Blaue Sklera links", text: "Bilateral." },
+      { x: 27, y: 58, rx: 4, ry: 11, name: "Iris", text: "Unauffällig." },
+    ],
+  },
+  "pinguecula": {
+    art: "auge", naeherung: ["normal-auge"],
+    hinweis: "Nahaufnahme ohne Spaltlampe.",
+    ort: "Spaltlampenaufnahme, Bindehaut nasal oder temporal.",
+    kriterien: [
+      "Elastotische Degeneration durch UV-Licht.",
+      "Entzündet: Pingueculitis.",
+      "Bitot-Fleck: schaumig, trocken, Vitamin-A-Mangel.",
+    ],
+    schluss: "Gelbliche Verdickung ohne Überschreiten des Limbus: Pinguecula, harmlos. Wächst sie auf die Hornhaut, ist es ein Pterygium.",
+    marken: [
+      { x: 37, y: 48, rx: 13, ry: 17, krank: true, name: "Gelbliche Verdickung", text: "Lidspaltenbereich." },
+      { x: 58, y: 45, rx: 6, ry: 13, name: "Limbus", text: "Nicht überschritten." },
+      { x: 85, y: 50, rx: 9, ry: 26, name: "Hornhaut und Pupille", text: "Frei." },
+    ],
+  },
+  "hordeolum": {
+    art: "auge", naeherung: ["normal-lidkante"],
+    hinweis: "Oberlid, andere Ansicht.",
+    ort: "Unterlid.",
+    kriterien: [
+      "Externum: Zeis- oder Moll-Drüsen. Internum: Meibom-Drüsen.",
+      "Erreger: S. aureus.",
+      "Präseptale Phlegmone: diffuse Schwellung, Fieber.",
+    ],
+    schluss: "Schmerzhafte, umschriebene Lidrandschwellung: Hordeolum. Das Chalazion ist chronisch und schmerzlos. Trockene Wärme, Spontanentleerung, nicht ausdrücken.",
+    marken: [
+      { x: 42, y: 66, rx: 14, ry: 12, krank: true, name: "Umschriebene Schwellung", text: "Erythematös, druckschmerzhaft." },
+      { x: 43, y: 68, rx: 5, ry: 5, krank: true, name: "Pustel am Lidrand", text: "Follikelgebunden." },
+      { x: 57, y: 45, rx: 14, ry: 14, name: "Hornhaut", text: "Klar." },
+    ],
+  },
+  "hyposphagma": {
+    art: "auge", normalbild: ["normal-auge"],
+    ort: "Temporale Bindehaut.",
+    kriterien: [
+      "Kein Schmerz, kein Visusverlust.",
+      "Ursachen: Valsalva, Hypertonie, Antikoagulation. Blutdruck messen.",
+      "Nach Trauma ohne hintere Begrenzung: Schädelbasisfraktur oder Bulbusverletzung.",
+    ],
+    schluss: "Scharf begrenzte Blutung ohne Schmerz: Hyposphagma, resorbiert sich in zwei Wochen. Rezidivierend: Gerinnung prüfen.",
+    marken: [
+      { x: 57, y: 57, rx: 18, ry: 11, krank: true, name: "Subkonjunktivale Blutung", text: "Flächig, scharf begrenzt." },
+      { x: 29, y: 48, rx: 11, ry: 17, name: "Iris und Pupille", text: "Unauffällig." },
+    ],
+  },
+  "aderhautmelanom": {
+    art: "fundus", normalbild: ["normal-fundus-links"],
+    ort: "Historische Fundusmalerei.",
+    kriterien: [
+      "Sonographie: niedrige Binnenreflektivität, akustische Aushöhlung, Pilzform nach Durchbruch der Bruch-Membran.",
+      "Risikozeichen: Dicke über 2 mm, subretinale Flüssigkeit, orangefarbenes Lipofuszin, Papillennähe.",
+      "GNAQ, GNA11, BAP1. Monosomie 3 ungünstig. Leberbildgebung.",
+    ],
+    schluss: "Pilzförmiger choroidaler Tumor: Aderhautmelanom. Metastasen sind flach und oft beidseitig. Brachytherapie (Ru-106), Enukleation, metastasiert Tebentafusp bei HLA-A*02:01.",
+    marken: [
+      { x: 70, y: 55, rx: 22, ry: 32, krank: true, name: "Prominente Raumforderung", text: "Pilzförmig, hebt die Netzhaut ab." },
+      { x: 20, y: 39, rx: 4, ry: 4, name: "Papille", text: "Frei." },
+      { x: 30, y: 55, rx: 9, ry: 5, name: "Netzhautgefäß", text: "Zum Tumor ziehend." },
+    ],
+  },
+  "hintere-synechien": {
+    art: "auge", normalbild: ["normal-spaltlampe"],
+    ort: "Spaltlampenaufnahme.",
+    kriterien: [
+      "Folge einer Uveitis anterior.",
+      "Seclusio pupillae: Iris bombata und akutes Winkelblockglaukom.",
+      "HLA-B27, Röntgen-Thorax, Syphilisserologie, bei Kindern ANA (JIA).",
+    ],
+    schluss: "Entrundete Pupille mit Adhärenzen: hintere Synechien nach Uveitis. Mydriatikum früh geben, um sie zu lösen, Prednisolon-Augentropfen.",
+    marken: [
+      { x: 58, y: 51, rx: 14, ry: 5, krank: true, name: "Verklebung zwischen Iris und Linse", text: "Pupille entrundet." },
+      { x: 78, y: 38, rx: 5, ry: 6, krank: true, name: "Ausbuchtung des Pupillenrands", text: "Zwischen den Adhärenzen." },
+      { x: 35, y: 72, rx: 18, ry: 12, name: "Iris", text: "Stroma regelrecht." },
+    ],
+  },
+  "mundwinkelrhagaden": {
+    art: "mund", normalbild: ["normal-lippen"],
+    ort: "Lippen, frontal.",
+    kriterien: [
+      "Ursachen: Candida, S. aureus, Prothese, Eisen-, Vitamin-B2- oder B12-Mangel, Diabetes.",
+      "Abstrich, Blutbild, Ferritin, HbA1c.",
+      "Eisenmangel mit Dysphagie: Plummer-Vinson-Syndrom.",
+    ],
+    schluss: "Beidseitige Fissuren: Cheilitis angularis. Herpes labialis ist einseitig mit Bläschen. Miconazol topisch, Prothese anpassen, Mangel ausgleichen.",
+    marken: [
+      { x: 10, y: 58, rx: 6, ry: 13, krank: true, name: "Rhagade rechts", text: "Erythem und Fissur." },
+      { x: 91, y: 51, rx: 6, ry: 10, krank: true, name: "Rhagade links", text: "Bilateral." },
+      { x: 50, y: 82, rx: 20, ry: 8, name: "Unterlippe", text: "Trocken." },
+    ],
+  },
+  "ankyloglosson": {
+    art: "mund", naeherung: ["normal-zunge"],
+    hinweis: "Zunge frontal.",
+    ort: "Mundboden bei angehobener Zunge.",
+    kriterien: [
+      "Funktion entscheidet: Stillproblem, Artikulation von l, n, r.",
+      "Coryllos-Typ I bis IV nach Ansatz.",
+      "Hazelbaker-Score.",
+    ],
+    schluss: "Herzförmige Zunge beim Anheben: Ankyloglosson. Hypoglossusparese: Zunge weicht beim Herausstrecken zur kranken Seite ab. Frenotomie nur bei funktioneller Störung.",
+    marken: [
+      { x: 46, y: 72, rx: 6, ry: 11, krank: true, name: "Verkürztes Frenulum linguae", text: "Straff, anterior ansetzend." },
+      { x: 47, y: 57, rx: 11, ry: 7, krank: true, name: "Herzförmige Zungenspitze", text: "Einziehung beim Anheben." },
+      { x: 50, y: 88, rx: 22, ry: 6, name: "Untere Schneidezähne", text: "Orientierung." },
+    ],
+  },
+  "aphthe": {
+    art: "mund", naeherung: ["normal-mundhoehle"],
+    hinweis: "Weit geöffneter Mund, der Fall zeigt einen Ausschnitt.",
+    ort: "Schleimhaut, Nahaufnahme.",
+    kriterien: [
+      "Minor unter 1 cm, Major über 1 cm mit Narbe, herpetiform multipel klein.",
+      "Unverhorntes Epithel betroffen, HSV bevorzugt verhornte Schleimhaut.",
+      "Rezidivierend: Behçet, Zöliakie, CED, Eisen, B12, Folsäure, HIV.",
+    ],
+    schluss: "Rundes Ulkus mit Fibrin und rotem Hof: Aphthe, heilt in 7 bis 14 Tagen. Über drei Wochen persistierend: Biopsie zum Karzinomausschluss.",
+    marken: [
+      { x: 40, y: 60, rx: 10, ry: 11, krank: true, name: "Ulkus", text: "Flach, Fibrinbelag." },
+      { x: 40, y: 60, rx: 18, ry: 19, krank: true, name: "Erythematöser Randsaum", text: "Halo." },
+      { x: 15, y: 28, rx: 9, ry: 14, name: "Zahn", text: "Orientierung." },
+    ],
+  },
+  "schwarze-haarzunge": {
+    art: "mund", normalbild: ["normal-zunge"],
+    ort: "Zungenrücken.",
+    kriterien: [
+      "Verlängerte Papillae filiformes mit chromogenen Bakterien.",
+      "Auslöser: Antibiotika, Rauchen, schwarzer Tee, Wismut, Chlorhexidin, Mundtrockenheit.",
+      "Klinische Diagnose.",
+    ],
+    schluss: "Schwarzer Belag mittig mit freien Rändern: Lingua villosa nigra, harmlos. Die orale Haarleukoplakie liegt weiß am Zungenrand. Zungenreinigung, Auslöser meiden.",
+    marken: [
+      { x: 45, y: 45, rx: 24, ry: 22, krank: true, name: "Schwarzer, haarförmiger Belag", text: "Hyperkeratose der Papillae filiformes." },
+      { x: 45, y: 80, rx: 22, ry: 11, name: "Zungenspitze", text: "Unauffällig." },
+    ],
+  },
+  "dentalfluorose": {
+    art: "mund", naeherung: ["normal-gingiva"],
+    hinweis: "Gingiva und Zähne der Unterkieferfront.",
+    ort: "Frontzähne Ober- und Unterkiefer.",
+    kriterien: [
+      "Dean-Index: fraglich, sehr mild, mild, mäßig, schwer.",
+      "Überhöhte Fluoridaufnahme während der Schmelzbildung, bis etwa zum 8. Lebensjahr.",
+      "Symmetrisch, homologe Zähne.",
+    ],
+    schluss: "Symmetrische, fleckige Schmelzverfärbung: Dentalfluorose. Tetrazykline färben bandförmig und fluoreszieren gelb, Karies erweicht den Zahn.",
+    marken: [
+      { x: 60, y: 16, rx: 24, ry: 11, krank: true, name: "Braune Schmelzflecken", text: "Obere Zahnreihe, symmetrisch." },
+      { x: 58, y: 38, rx: 18, ry: 11, krank: true, name: "Untere Zahnreihe", text: "Gleicher Befund." },
+      { x: 50, y: 65, rx: 20, ry: 6, name: "Gingiva", text: "Unauffällig." },
+    ],
+  },
+  "lingua-geographica": {
+    art: "mund", normalbild: ["normal-zunge"],
+    ort: "Zungenrücken.",
+    kriterien: [
+      "Wechselnde Lokalisation innerhalb von Tagen bis Wochen: diagnostisch.",
+      "Assoziation: Psoriasis, Lingua plicata, Atopie.",
+      "Histologie: psoriasiform.",
+    ],
+    schluss: "Wandernde, landkartenartige Areale: Lingua geographica, harmlos. Hunter-Glossitis ist diffus glatt und brennt: B12 bestimmen.",
+    marken: [
+      { x: 22, y: 35, rx: 10, ry: 16, krank: true, name: "Depapilliertes Areal", text: "Rot, glatt." },
+      { x: 80, y: 62, rx: 9, ry: 18, krank: true, name: "Girlandenförmiger Randsaum", text: "Weißlich." },
+      { x: 45, y: 45, rx: 14, ry: 16, name: "Regelrechte Papillen", text: "Belegt." },
+    ],
+  },
+  "gingivahyperplasie": {
+    art: "mund", normalbild: ["normal-gingiva"],
+    ort: "Frontzähne und Gingiva.",
+    kriterien: [
+      "Plaqueinduziert, medikamentös (Phenytoin, Ciclosporin, Nifedipin), Schwangerschaft, Pubertät.",
+      "AML mit monozytärer Differenzierung: Blutbild mit Differenzierung.",
+      "Skorbut, Granulomatose mit Polyangiitis („Erdbeergingiva“).",
+    ],
+    schluss: "Entzündlich geschwollene Papillen: Gingivahyperplasie. Bei rascher Zunahme, Blässe oder Fieber sofort Blutbild zum Leukämieausschluss.",
+    marken: [
+      { x: 50, y: 27, rx: 10, ry: 9, krank: true, name: "Hyperplastische Papille Oberkiefer", text: "Hochrot, livide." },
+      { x: 73, y: 30, rx: 7, ry: 10, krank: true, name: "Papille lateral", text: "Blutungsneigung." },
+      { x: 45, y: 64, rx: 20, ry: 8, krank: true, name: "Gingiva Unterkiefer", text: "Ödematös." },
+      { x: 50, y: 42, rx: 12, ry: 9, name: "Zähne", text: "Orientierung." },
+    ],
+  },
+  "hutchinson-zaehne": {
+    art: "mund", naeherung: ["normal-mundhoehle"],
+    hinweis: "Weit geöffneter Mund, der Fall zeigt einen Ausschnitt.",
+    ort: "Historische Aufnahme, Oberkiefer von okklusal.",
+    kriterien: [
+      "Hutchinson-Trias: Tonnenzähne, interstitielle Keratitis, Innenohrschwerhörigkeit.",
+      "Lues connata tarda, ab dem zweiten Lebensjahr. Weitere: Säbelscheidentibia, Sattelnase, Parrot-Furchen.",
+      "TPPA und VDRL, Liquor.",
+    ],
+    schluss: "Tonnenzähne mit halbmondförmiger Kerbe: konnatale Syphilis. Trauma betrifft einzelne Zähne asymmetrisch. Screening in der Frühschwangerschaft verhindert sie.",
+    marken: [
+      { x: 40, y: 32, rx: 6, ry: 7, krank: true, name: "Mittlerer Schneidezahn", text: "Tonnenförmig, inzisale Kerbe." },
+      { x: 54, y: 32, rx: 6, ry: 7, krank: true, name: "Gegenseite", text: "Symmetrisch." },
+      { x: 79, y: 68, rx: 6, ry: 9, krank: true, name: "Molar", text: "Auf Maulbeermolar achten." },
+    ],
+  },
+  "orale-leukoplakie": {
+    art: "mund", naeherung: ["normal-mundhoehle"],
+    hinweis: "Weit geöffneter Mund, der Fall zeigt einen Ausschnitt.",
+    ort: "Wangenschleimhaut links.",
+    kriterien: [
+      "Ausschlussdiagnose: weiße, nicht abwischbare Plaque ohne andere Ursache.",
+      "Entartung etwa 1 bis 3 % pro Jahr, höher bei inhomogener Form, Zungenrand, Mundboden.",
+      "Reizfaktor beseitigen, nach zwei Wochen Biopsie.",
+    ],
+    schluss: "Nicht abwischbare weiße Plaque beim Raucher: Leukoplakie. Candida ist abwischbar, der Lichen planus netzförmig. Bei Dysplasie Exzision.",
+    marken: [
+      { x: 53, y: 60, rx: 13, ry: 12, krank: true, name: "Weiße Plaque", text: "Homogen, nicht abwischbar." },
+      { x: 62, y: 30, rx: 12, ry: 14, name: "Übrige Wangenschleimhaut", text: "Rosig." },
+      { x: 20, y: 50, rx: 14, ry: 12, name: "Zähne", text: "Orientierung." },
+    ],
+  },
+  "mundsoor": {
+    art: "mund", normalbild: ["normal-rachen"],
+    ort: "Gaumen und Rachen.",
+    kriterien: [
+      "Mikroskopie: Pseudohyphen und Blastosporen. Kultur bei Therapieversagen.",
+      "Ursachen: Antibiotika, inhalative Steroide, Diabetes, HIV, Zytostatika.",
+      "Dysphagie: Soorösophagitis, AIDS-definierend.",
+    ],
+    schluss: "Abwischbare Beläge: pseudomembranöse Candidose. Ohne Risikofaktor HIV-Test. Nystatin oder Miconazol, schwer Fluconazol 7 bis 14 Tage.",
+    marken: [
+      { x: 68, y: 42, rx: 16, ry: 17, krank: true, name: "Weißlich-gelbe Beläge", text: "Abwischbar, konfluierend." },
+      { x: 45, y: 35, rx: 12, ry: 11, krank: true, name: "Erythem der Schleimhaut", text: "Blutet nach Abwischen." },
+      { x: 30, y: 52, rx: 5, ry: 10, krank: true, name: "Beläge an der Tonsillenloge", text: "Ausgedehnter Befall." },
+    ],
+  },
+  "peritonsillarabszess": {
+    art: "mund", normalbild: ["normal-rachen"],
+    ort: "Oropharynx mit Spatel, Pfeil der Quelle.",
+    kriterien: [
+      "Kieferklemme, kloßige Sprache, einseitiger Schmerz, Speichelfluss.",
+      "Sonographie enoral oder CT bei Verdacht auf Ausbreitung.",
+      "Komplikation: Parapharyngealabszess, Lemierre-Syndrom, Mediastinitis.",
+    ],
+    schluss: "Einseitige Vorwölbung mit Uvulaverlagerung und Trismus: Peritonsillarabszess. Punktion oder Inzision, Aminopenicillin mit Betalaktamasehemmer.",
+    marken: [
+      { x: 40, y: 43, rx: 15, ry: 12, krank: true, name: "Vorwölbung des Gaumenbogens rechts", text: "Erythematös." },
+      { x: 64, y: 46, rx: 6, ry: 8, krank: true, name: "Verdrängte Uvula", text: "Zur Gegenseite." },
+      { x: 50, y: 68, rx: 20, ry: 10, name: "Zunge und Spatel", text: "Orientierung." },
+    ],
+  },
+  "ranula": {
+    art: "mund", naeherung: ["normal-mundhoehle"],
+    hinweis: "Weit geöffneter Mund, der Fall zeigt einen Ausschnitt.",
+    ort: "Mundboden rechts.",
+    kriterien: [
+      "Extravasationsmukozele der Glandula sublingualis.",
+      "Tiefe (plunging) Ranula: Schwellung am Hals, Sonographie oder MRT.",
+      "Dermoidzyste: median, teigig.",
+    ],
+    schluss: "Bläuliche, laterale Zyste des Mundbodens: Ranula. Exstirpation der Glandula sublingualis senkt das Rezidivrisiko.",
+    marken: [
+      { x: 40, y: 64, rx: 11, ry: 13, krank: true, name: "Zystische Schwellung", text: "Bläulich, durchscheinend." },
+      { x: 55, y: 62, rx: 4, ry: 12, name: "Frenulum linguae", text: "Mittellinie." },
+      { x: 66, y: 65, rx: 6, ry: 9, name: "Mundboden links", text: "Unauffällig." },
+    ],
+  },
+  "skorbut": {
+    art: "mund", normalbild: ["normal-gingiva"],
+    ort: "Historische Aufnahme, Gingiva.",
+    kriterien: [
+      "Vitamin C im Plasma unter 11 µmol/l (0,2 mg/dl).",
+      "Perifollikuläre Blutungen, Korkenzieherhaare, Wundheilungsstörung, Gelenkblutungen.",
+      "Risiko: Alkohol, einseitige Ernährung, Dialyse, bariatrische Operation.",
+    ],
+    schluss: "Livide, blutende Gingiva bei Mangelernährung: Skorbut. Leukämie per Blutbild ausschließen. Vitamin C 1 g täglich, Besserung in Tagen. Zahnlose haben keine Gingivitis.",
+    marken: [
+      { x: 50, y: 47, rx: 18, ry: 7, krank: true, name: "Geschwollene Gingiva", text: "Dunkel, hämorrhagisch." },
+      { x: 50, y: 38, rx: 4, ry: 9, krank: true, name: "Interdentalpapille", text: "Einblutung." },
+      { x: 50, y: 34, rx: 17, ry: 5, name: "Obere Zahnreihe", text: "Orientierung." },
+    ],
+  },
+  "angina-tonsillaris": {
+    art: "mund", normalbild: ["normal-rachen"],
+    ort: "Oropharynx.",
+    kriterien: [
+      "McIsaac-Score: Fieber über 38 °C, kein Husten, zervikale Lymphknoten, Exsudat, Alter unter 15 (+1), ab 45 (−1).",
+      "Ab 3 Punkten: Schnelltest oder Kultur auf Streptokokken A.",
+      "EBV: Serologie, atypische Lymphozyten, Splenomegalie. Kein Aminopenicillin.",
+    ],
+    schluss: "Beidseitige Beläge mit Fieber ohne Husten: Streptokokken-Tonsillitis. Penicillin V für 5 bis 7 Tage. Einseitig mit Ulkus: Plaut-Vincent, bei Neutropenie Agranulozytose.",
+    marken: [
+      { x: 40, y: 53, rx: 9, ry: 14, krank: true, name: "Belegte Tonsille rechts", text: "Hyperplastisch, Stippchen." },
+      { x: 73, y: 57, rx: 9, ry: 12, krank: true, name: "Belegte Tonsille links", text: "Konfluierende Beläge." },
+      { x: 55, y: 42, rx: 8, ry: 9, krank: true, name: "Gaumen und Uvula", text: "Erythem." },
+      { x: 50, y: 77, rx: 18, ry: 7, name: "Zunge", text: "Orientierung." },
+    ],
+  },
+  "torus-mandibularis": {
+    art: "mund", naeherung: ["normal-mundhoehle"],
+    hinweis: "Weit geöffneter Mund, der Fall zeigt einen Ausschnitt.",
+    ort: "Lingualseite des Unterkiefers.",
+    kriterien: [
+      "Meist bilateral, langsames Wachstum, autosomal-dominant mitbedingt.",
+      "Knochenhart, unverschieblich, schmerzlos.",
+      "Röntgen: kortikale Verdichtung. Multiple Osteome: Gardner-Syndrom.",
+    ],
+    schluss: "Knochenharte, linguale Vorwölbung: Torus mandibularis, Normvariante. Speichelsteine liegen im Mundboden und sind verschieblich. Abtragung nur vor Prothese.",
+    marken: [
+      { x: 53, y: 71, rx: 12, ry: 12, krank: true, name: "Knöcherne Exostose", text: "Hart, normale Schleimhaut." },
+      { x: 50, y: 28, rx: 24, ry: 13, name: "Prämolaren", text: "Typische Höhe." },
+    ],
+  },
+  "torus-palatinus": {
+    art: "mund", normalbild: ["normal-mundhoehle"],
+    ort: "Harter Gaumen.",
+    kriterien: [
+      "Median am harten Gaumen, knochenhart.",
+      "Häufigkeit etwa 20 %, Frauen öfter.",
+      "Lateral oder weich: Speicheldrüsentumor, Biopsie.",
+    ],
+    schluss: "Mediane, harte Vorwölbung: Torus palatinus, harmlos. Unter Bisphosphonaten Verletzung meiden, sonst Kiefernekrose.",
+    marken: [
+      { x: 46, y: 57, rx: 9, ry: 18, krank: true, name: "Mediane Exostose", text: "Längsoval, hart." },
+      { x: 45, y: 33, rx: 14, ry: 7, name: "Rugae palatinae", text: "Regelrecht." },
+      { x: 72, y: 50, rx: 7, ry: 16, name: "Zahnreihe", text: "Orientierung." },
+    ],
+  },
+  "cornea-verticillata": {
+    art: "auge", naeherung: ["normal-spaltlampe"],
+    hinweis: "Diffuse Beleuchtung statt optischem Schnitt.",
+    ort: "Spaltlampe, optischer Schnitt durch die Hornhaut.",
+    kriterien: [
+      "Morbus Fabry: bei Männern über 70 %, auch bei Überträgerinnen.",
+      "Medikamente: Amiodaron, Chloroquin, Hydroxychloroquin.",
+      "Alpha-Galaktosidase A beim Mann, GLA-Genetik bei der Frau. Lyso-Gb3.",
+    ],
+    schluss: "Wirbel im Hornhautepithel ohne auslösendes Medikament: Morbus Fabry. Akroparästhesien, Angiokeratome, Proteinurie, Herzhypertrophie erfragen. Enzymersatz oder Migalastat.",
+    marken: [
+      { x: 55, y: 45, rx: 9, ry: 22, krank: true, name: "Wirbelförmige Linien", text: "Epithelial, cremefarben." },
+      { x: 73, y: 45, rx: 5, ry: 22, name: "Iris", text: "Regelrecht." },
+    ],
+  },
+  "mps-hornhauttruebung": {
+    art: "auge", naeherung: ["normal-auge"],
+    hinweis: "Nahaufnahme ohne Spaltlampe.",
+    ort: "Vorderer Augenabschnitt.",
+    kriterien: [
+      "MPS I (Hurler), VI, VII mit Trübung. MPS II (Hunter) ohne.",
+      "Glykosaminoglykane im Urin, Enzymaktivität in Leukozyten, Genetik.",
+      "Begleitend: grobe Gesichtszüge, Dysostosis multiplex, Hepatosplenomegalie.",
+    ],
+    schluss: "Gleichmäßige Trübung bei Kind mit Skelettbefall: Mukopolysaccharidose. Beim kongenitalen Glaukom ist die Hornhaut zusätzlich vergrößert. Enzymersatz, früh Stammzelltransplantation bei Hurler.",
+    marken: [
+      { x: 53, y: 52, rx: 12, ry: 14, krank: true, name: "Diffuse Hornhauttrübung", text: "Milchglasartig, bilateral." },
+      { x: 32, y: 50, rx: 9, ry: 10, name: "Sklera", text: "Unauffällig." },
+    ],
+  },
+  "blumenkohlohr": {
+    art: "mund", normalbild: ["normal-ohr"],
+    ort: "Ohrmuschel, lateral.",
+    kriterien: [
+      "Folge eines nicht entlasteten Othämatoms zwischen Perichondrium und Knorpel.",
+      "Akut: fluktuierende Schwellung, Entlastung innerhalb von 48 bis 72 Stunden mit Druckverband.",
+      "Rezidivierende Polychondritis: Ohrläppchen ausgespart, Nase und Trachea betroffen.",
+    ],
+    schluss: "Verdickte, reliefarme Ohrmuschel beim Kampfsportler: Blumenkohlohr. Ohne Trauma und beidseitig schmerzhaft: Polychondritis.",
+    marken: [
+      { x: 60, y: 37, rx: 15, ry: 14, krank: true, name: "Fibrosierter Knorpel", text: "Wulstig, Relief aufgehoben." },
+      { x: 52, y: 68, rx: 14, ry: 14, krank: true, name: "Verdickte Concha", text: "Derb." },
+      { x: 20, y: 40, rx: 8, ry: 14, name: "Haaransatz", text: "Orientierung." },
+    ],
+  },
+  "winkelblockglaukom": {
+    art: "auge", normalbild: ["normal-auge"],
+    ort: "Vorderer Augenabschnitt.",
+    kriterien: [
+      "Augeninnendruck meist über 40 mmHg, Bulbus steinhart.",
+      "Halos, Kopfschmerz, Erbrechen, Visusabfall.",
+      "Gonioskopie: geschlossener Kammerwinkel. Auslöser: Mydriatika, Anticholinergika, Dunkelheit.",
+    ],
+    schluss: "Rotes Auge, matte Hornhaut, weite starre Pupille: akuter Winkelblock. Bei Iritis ist die Pupille eng. Acetazolamid i.v., Timolol, Pilocarpin, dann beidseits Laseriridotomie.",
+    marken: [
+      { x: 48, y: 52, rx: 15, ry: 19, krank: true, name: "Mittelweite, entrundete Pupille", text: "Lichtstarr." },
+      { x: 25, y: 45, rx: 13, ry: 20, krank: true, name: "Hornhautödem", text: "Matt, hauchig." },
+      { x: 92, y: 40, rx: 8, ry: 20, krank: true, name: "Gemischte Injektion", text: "Ziliar betont." },
+    ],
+  },
+  "allergische-konjunktivitis": {
+    art: "auge", normalbild: ["normal-auge"],
+    ort: "Vorderer Augenabschnitt.",
+    kriterien: [
+      "Leitsymptom Juckreiz, beidseitig, saisonal.",
+      "Papillen tarsal. Prick-Test, spezifisches IgE.",
+      "Vernale Keratokonjunktivitis: Kind, Pflastersteinpapillen, Hornhautbeteiligung.",
+    ],
+    schluss: "Juckende, beidseitige Chemosis: allergische Konjunktivitis. Antihistaminische Tropfen mit Mastzellstabilisierung, Allergenkarenz, spezifische Immuntherapie.",
+    marken: [
+      { x: 32, y: 60, rx: 9, ry: 9, krank: true, name: "Chemosis", text: "Glasig geschwollene Bindehaut." },
+      { x: 50, y: 32, rx: 20, ry: 9, krank: true, name: "Lidödem", text: "Oberlid." },
+      { x: 49, y: 52, rx: 11, ry: 11, name: "Hornhaut", text: "Klar." },
+    ],
+  },
+  "virale-konjunktivitis": {
+    art: "auge", normalbild: ["normal-auge"],
+    ort: "Vorderer Augenabschnitt.",
+    kriterien: [
+      "Follikel tarsal, präaurikulärer Lymphknoten, wässriges Sekret.",
+      "Adenovirus: Antigennachweis im Bindehautabstrich ist meldepflichtig.",
+      "Nummuli: subepitheliale Infiltrate nach zwei Wochen.",
+    ],
+    schluss: "Wässrige, follikuläre Konjunktivitis mit präaurikulärem Lymphknoten: viral. Bakteriell: eitrig, morgendlich verklebt. Händehygiene, eigenes Handtuch, keine Antibiotika.",
+    marken: [
+      { x: 65, y: 40, rx: 12, ry: 14, krank: true, name: "Konjunktivale Hyperämie", text: "Kräftig rot, am Lidrand betont." },
+      { x: 10, y: 72, rx: 9, ry: 10, krank: true, name: "Injektion am Lidwinkel", text: "Seröses Sekret." },
+      { x: 44, y: 66, rx: 16, ry: 20, name: "Hornhaut und Iris", text: "Klar." },
+    ],
+  },
+  "chalazion": {
+    art: "auge", naeherung: ["normal-lidkante"],
+    hinweis: "Oberlid, andere Ansicht.",
+    ort: "Unterlid, ektropioniert.",
+    kriterien: [
+      "Lipogranulom der Meibom-Drüse, schmerzlos, über Wochen.",
+      "Assoziation: Rosazea, Blepharitis.",
+      "Rezidiv an gleicher Stelle, Wimpernverlust: Talgdrüsenkarzinom, Biopsie.",
+    ],
+    schluss: "Schmerzloser, derber Lidknoten: Chalazion. Das Hordeolum ist akut und schmerzhaft. Wärme und Lidrandpflege, nach vier Wochen Inzision und Kürettage.",
+    marken: [
+      { x: 72, y: 78, rx: 15, ry: 13, krank: true, name: "Granulomatöser Knoten", text: "Tarsal, glatt." },
+      { x: 47, y: 48, rx: 13, ry: 17, name: "Hornhaut und Pupille", text: "Klar." },
+    ],
+  },
+  "blepharitis": {
+    art: "auge", naeherung: ["normal-lidkante"],
+    hinweis: "Oberlid, andere Ansicht.",
+    ort: "Spaltlampe, Oberlidrand.",
+    kriterien: [
+      "Anterior: Staphylokokken, seborrhoisch, Demodex (zylindrische Manschetten). Posterior: Meibom-Drüsen-Dysfunktion.",
+      "Assoziation: Rosazea, seborrhoisches Ekzem.",
+      "Einseitig therapierefraktär: Talgdrüsenkarzinom.",
+    ],
+    schluss: "Schuppen und Krusten an den Wimpern: Blepharitis. Lidrandhygiene dauerhaft, Wärme, bei Rosazea Doxycyclin.",
+    marken: [
+      { x: 15, y: 30, rx: 14, ry: 15, krank: true, name: "Krusten am Wimpernansatz", text: "Schuppig, haftend." },
+      { x: 60, y: 25, rx: 22, ry: 9, krank: true, name: "Erythem des Lidrands", text: "Verdickt." },
+      { x: 60, y: 80, rx: 20, ry: 10, name: "Bulbus", text: "Orientierung." },
+    ],
+  },
+  "trachom": {
+    art: "auge", naeherung: ["normal-lidkante"],
+    hinweis: "Oberlid, andere Ansicht.",
+    ort: "Historische Aufnahme, Lidoperation.",
+    kriterien: [
+      "WHO: TF Follikel, TI intensive Entzündung, TS Narben, TT Trichiasis, CO Hornhauttrübung.",
+      "Erreger: Chlamydia trachomatis A bis C.",
+      "SAFE-Strategie: Operation, Antibiotika (Azithromycin), Gesichtshygiene, Umwelt.",
+    ],
+    schluss: "Narbiges Entropium mit Trichiasis: Endstadium des Trachoms, häufigste infektiöse Erblindungsursache weltweit. Das Altersentropium hat keine tarsalen Narben.",
+    marken: [
+      { x: 50, y: 59, rx: 14, ry: 6, krank: true, name: "Lidkante mit Nähten", text: "Operative Auswärtsdrehung." },
+      { x: 50, y: 38, rx: 14, ry: 6, name: "Augenbraue", text: "Orientierung." },
+      { x: 75, y: 28, rx: 12, ry: 12, name: "Hand des Operateurs", text: "Hält das Lid." },
+    ],
+  },
+  "dermatochalasis": {
+    art: "auge", naeherung: ["normal-gesicht"],
+    hinweis: "Schwarz-Weiß-Aufnahme, Hautrötungen sind nicht vergleichbar.",
+    ort: "Augenpartie beidseits.",
+    kriterien: [
+      "Margin-Reflex-Distanz 1 normal (4 bis 5 mm): keine Ptosis.",
+      "Gesichtsfeld mit und ohne angehobenes Lid.",
+      "Brauenptosis mitbeurteilen.",
+    ],
+    schluss: "Überhängende Lidhaut bei normaler Lidkante: Dermatochalasis. Bei Ptosis steht die Lidkante tief. Blepharoplastik, Kassenleistung nur bei Gesichtsfeldeinschränkung.",
+    marken: [
+      { x: 22, y: 35, rx: 18, ry: 14, krank: true, name: "Hautüberschuss des Oberlids rechts", text: "Überhängend." },
+      { x: 80, y: 42, rx: 16, ry: 12, krank: true, name: "Hautüberschuss links", text: "Bilateral." },
+      { x: 78, y: 60, rx: 9, ry: 8, name: "Lidspalte", text: "Lidkante normal hoch." },
+    ],
+  },
+  "zentrale-seroese-chorioretinopathie": {
+    art: "oct", normalbild: ["retina-oct"],
+    ort: "OCT der Makula, horizontal.",
+    kriterien: [
+      "OCT: subretinale Flüssigkeit, verdickte Choroidea.",
+      "Fluoreszenzangiographie: Leckagepunkt, „Rauchfahne“.",
+      "Risiko: Glukokortikoide, Stress, Männer von 30 bis 50 Jahren.",
+    ],
+    schluss: "Kuppelförmige Abhebung ohne Drusen: zentrale seröse Chorioretinopathie. Feuchte AMD zeigt zusätzlich Neovaskularisation. Meist spontan in drei bis vier Monaten, Steroide absetzen.",
+    marken: [
+      { x: 52, y: 58, rx: 10, ry: 7, krank: true, name: "Subretinale Flüssigkeit", text: "Hyporeflektiv, kuppelförmig." },
+      { x: 52, y: 40, rx: 13, ry: 6, krank: true, name: "Abgehobene neurosensorische Netzhaut", text: "Schichten erhalten." },
+      { x: 15, y: 55, rx: 12, ry: 5, name: "Retinales Pigmentepithel", text: "Hyperreflektive Linie." },
+    ],
+  },
+  "makulaforamen": {
+    art: "oct", normalbild: ["retina-oct"],
+    ort: "OCT der Makula, zwei Schnitte.",
+    kriterien: [
+      "Gass: 1 drohend, 2 unter 400 µm, 3 über 400 µm, 4 mit hinterer Glaskörperabhebung.",
+      "Watzke-Allen-Zeichen: Lichtspalt unterbrochen.",
+      "Zentralskotom und Metamorphopsien.",
+    ],
+    schluss: "Durchgehender foveolärer Defekt: Makulaforamen. Pseudoforamen: epiretinale Membran mit erhaltenen Photorezeptoren. Vitrektomie mit ILM-Peeling und Gastamponade.",
+    marken: [
+      { x: 77, y: 53, rx: 5, ry: 10, krank: true, name: "Defekt der Netzhaut", text: "Durchgreifend oder lamellär." },
+      { x: 25, y: 42, rx: 8, ry: 7, krank: true, name: "Veränderte Foveakontur", text: "Traktion." },
+      { x: 75, y: 32, rx: 7, ry: 6, krank: true, name: "Glaskörperansatz", text: "Hintere Grenzmembran." },
+      { x: 30, y: 55, rx: 14, ry: 5, name: "Retinales Pigmentepithel", text: "Durchgehend." },
+    ],
+  },
+  "drusen": {
+    art: "fundus", normalbild: ["normal-fundus-rechts"],
+    ort: "Fundusfotografie, Makula zentriert.",
+    kriterien: [
+      "Harte Drusen: klein, scharf, alterstypisch. Weiche Drusen: über 125 µm, unscharf, Risiko für Spätform.",
+      "Retikuläre Pseudodrusen: subretinal, erhöhtes Risiko.",
+      "OCT und Autofluoreszenz zur Verlaufskontrolle.",
+    ],
+    schluss: "Weiche, konfluierende Drusen: intermediäre trockene AMD. Harte Exsudate sind scharf, wachsig und bilden Ringe. Selbstkontrolle mit Amsler-Netz.",
+    marken: [
+      { x: 47, y: 48, rx: 21, ry: 20, krank: true, name: "Weiche Drusen", text: "Konfluierend, perifoveal." },
+      { x: 65, y: 28, rx: 6, ry: 5, krank: true, name: "Weitere Druse", text: "Gelblich." },
+      { x: 97, y: 43, rx: 3, ry: 13, name: "Papille", text: "Am Bildrand." },
+    ],
+  },
+  "cmv-retinitis": {
+    art: "fundus", normalbild: ["normal-fundus-links","normal-fundus-rechts"],
+    ort: "Fundusfotografie.",
+    kriterien: [
+      "CD4-Zellen unter 50/µl oder schwere Immunsuppression.",
+      "Kaum Glaskörperreaktion. PCR aus Kammerwasser bei Zweifel.",
+      "HIV-Mikroangiopathie: nur Cotton-Wool-Herde.",
+    ],
+    schluss: "Nekrose mit Blutungen entlang der Gefäße bei Immunsuppression: CMV-Retinitis. VZV-Nekrose verläuft rasch und peripher. Valganciclovir, antiretrovirale Therapie, Netzhautablösung beachten.",
+    marken: [
+      { x: 57, y: 42, rx: 12, ry: 22, krank: true, name: "Retinale Nekrose", text: "Weiß-gelb, entlang der Gefäße." },
+      { x: 48, y: 25, rx: 8, ry: 14, krank: true, name: "Retinale Blutungen", text: "„Pizzafundus“." },
+      { x: 49, y: 87, rx: 6, ry: 7, name: "Papille", text: "Noch frei." },
+    ],
+  },
+  "hypertensive-retinopathie": {
+    art: "fundus", normalbild: ["normal-fundus-rechts"],
+    ort: "Fundusfotografie.",
+    kriterien: [
+      "Mild: enge Arteriolen, Kreuzungszeichen. Mäßig: Blutungen, Exsudate, Cotton-Wool-Herde. Maligne: Papillenödem.",
+      "AV-Quotient normal etwa 2:3.",
+      "Papillenödem mit Blutdruck über 180/120 mmHg: hypertensiver Notfall.",
+    ],
+    schluss: "Arterioläre Verengung und Kreuzungszeichen: milde hypertensive Retinopathie. Blutdruck über Stunden senken, bei maligner Form nicht mehr als 20 bis 25 % in der ersten Stunde.",
+    marken: [
+      { x: 65, y: 22, rx: 9, ry: 12, krank: true, name: "Verengte Arteriolen", text: "Verminderter AV-Quotient." },
+      { x: 73, y: 65, rx: 8, ry: 10, krank: true, name: "Kreuzungszeichen", text: "Vene eingedellt (Gunn-Zeichen)." },
+      { x: 69, y: 52, rx: 7, ry: 9, name: "Papille", text: "Randscharf." },
+      { x: 34, y: 52, rx: 9, ry: 10, name: "Makula", text: "Unauffällig." },
+    ],
+  },
+  "erosio-corneae": {
+    art: "auge", naeherung: ["normal-auge"],
+    hinweis: "Diffuses Licht, der Fall wurde unter Kobaltblau nach Fluoreszein aufgenommen. Normales Epithel färbt sich nicht an.",
+    ort: "Vorderer Augenabschnitt nach Fluoreszein, Pfeil der Quelle.",
+    kriterien: [
+      "Fluoreszein mit Kobaltblau. Oberlid ektropionieren: Fremdkörper.",
+      "Seidel-Test: Perforation ausschließen.",
+      "Infiltrat (weiße Trübung): Keratitis.",
+    ],
+    schluss: "Scharf begrenzter Defekt ohne Infiltrat: Erosio corneae, heilt in ein bis drei Tagen. Antibiotische Salbe, kein Lokalanästhetikum mitgeben. Kontaktlinsenträger: Pseudomonas abdecken.",
+    marken: [
+      { x: 54, y: 57, rx: 5, ry: 8, krank: true, name: "Epitheldefekt", text: "Fluoreszein-positiv, grünlich." },
+      { x: 47, y: 62, rx: 5, ry: 6, name: "Pupille", text: "Rund." },
+      { x: 40, y: 85, rx: 18, ry: 6, name: "Untere Bindehaut", text: "Fluoreszeinmeniskus." },
+    ],
+  },
+  "hornhautulkus": {
+    art: "auge", naeherung: ["normal-auge"],
+    hinweis: "Diffuses Licht, der Fall wurde unter Kobaltblau nach Fluoreszein aufgenommen. Normales Epithel färbt sich nicht an.",
+    ort: "Spaltlampe, Kobaltblau nach Fluoreszein.",
+    kriterien: [
+      "Infiltrat mit Epitheldefekt, Vorderkammerreiz, Hypopyon möglich.",
+      "Hornhautabstrich vor Antibiose: Gram, Kultur. Kontaktlinse mit untersuchen.",
+      "Erreger: Pseudomonas bei Kontaktlinsen, Staphylokokken, Pilze nach Pflanzenverletzung, Akanthamöben mit starkem Schmerz.",
+    ],
+    schluss: "Infiltrat mit Stromadefekt: Hornhautulkus, Notfall. Die Erosio hat kein Infiltrat. Fluorchinolon stündlich, auch nachts, tägliche Kontrolle.",
+    marken: [
+      { x: 43, y: 55, rx: 5, ry: 13, krank: true, name: "Stromaler Defekt", text: "Fluoreszein-positiv." },
+      { x: 56, y: 45, rx: 9, ry: 16, name: "Pupille", text: "Orientierung." },
+      { x: 80, y: 50, rx: 11, ry: 14, name: "Bindehaut", text: "Injiziert." },
+    ],
+  },
+  "akute-otitis-media": {
+    art: "mund", normalbild: ["normal-trommelfell-rechts","normal-trommelfell-links"],
+    ort: "Otoskopie.",
+    kriterien: [
+      "Akuter Beginn, Vorwölbung oder Otorrhö, Rötung oder Schmerz.",
+      "Erreger: Pneumokokken, Haemophilus influenzae, Moraxella.",
+      "Mastoiditis: abstehendes Ohr, retroaurikuläre Schwellung.",
+    ],
+    schluss: "Vorgewölbtes, gerötetes Trommelfell: akute Otitis media. Paukenerguss ohne Rötung ist kein Infekt. Analgesie, Amoxicillin sofort unter 6 Monaten, bei beidseitigem Befall unter 2 Jahren oder Otorrhö, sonst abwarten 48 Stunden.",
+    marken: [
+      { x: 45, y: 55, rx: 26, ry: 20, krank: true, name: "Verdicktes, gerötetes Trommelfell", text: "Vorgewölbt." },
+      { x: 48, y: 35, rx: 24, ry: 9, krank: true, name: "Aufgehobener Lichtreflex", text: "Diffuse Reflexe." },
+    ],
+  },
+  "cholesteatom": {
+    art: "mund", normalbild: ["normal-trommelfell-rechts","normal-trommelfell-links"],
+    ort: "Otoskopie, Pfeil der Quelle.",
+    kriterien: [
+      "Fötide, schmerzlose Otorrhö, Schallleitungsschwerhörigkeit.",
+      "CT Felsenbein: Knochenarrosion. DWI-MRT (non-EPI): Diffusionsrestriktion.",
+      "Komplikation: Labyrinthfistel, Fazialisparese, Hirnabszess.",
+    ],
+    schluss: "Randständiger Defekt mit Keratin: Cholesteatom. Die chronische Schleimhauteiterung hat eine zentrale Perforation. Immer operativ: Tympanoplastik mit Mastoidektomie.",
+    marken: [
+      { x: 32, y: 28, rx: 16, ry: 14, krank: true, name: "Epitympanaler Defekt mit Keratin", text: "Pars flaccida." },
+      { x: 48, y: 68, rx: 16, ry: 17, name: "Pars tensa", text: "Erhalten." },
+    ],
+  },
+  "trommelfellperforation": {
+    art: "mund", normalbild: ["normal-trommelfell-rechts","normal-trommelfell-links"],
+    ort: "Otoskopie.",
+    kriterien: [
+      "Zentral: Anulus erhalten, gutartig. Randständig: Cholesteatomrisiko.",
+      "Audiogramm: Schallleitungsverlust bis 40 bis 60 dB.",
+      "Traumatisch: 80 bis 90 % Spontanverschluss in Wochen.",
+    ],
+    schluss: "Zentraler Defekt mit erhaltenem Rand: Trommelfellperforation. Ohr trocken halten, keine ototoxischen Tropfen. Persistierend: Tympanoplastik.",
+    marken: [
+      { x: 55, y: 58, rx: 25, ry: 19, krank: true, name: "Zentrale Perforation", text: "Subtotal, Rand erhalten." },
+      { x: 52, y: 38, rx: 5, ry: 14, name: "Manubrium mallei", text: "Freiliegend." },
+      { x: 50, y: 68, rx: 12, ry: 6, name: "Promontorium", text: "Mediale Paukenwand." },
+    ],
+  },
+  "nasenpolyp": {
+    art: "mund", naeherung: ["normal-mundhoehle"],
+    hinweis: "Mundhöhle. Eine freie Nasenendoskopie mit Normalbefund wurde nicht gefunden: normal ist blassrosa Schleimhaut mit freiem mittlerem Nasengang.",
+    ort: "Nasenendoskopie.",
+    kriterien: [
+      "Beidseitig: chronische Rhinosinusitis mit Nasenpolypen, Typ-2-Entzündung.",
+      "Einseitig: CT und Biopsie, invertiertes Papillom oder Karzinom.",
+      "Morbus Samter: Polypen, Asthma, NSAR-Intoleranz. Kind: Schweißtest.",
+    ],
+    schluss: "Blasser Polyp aus dem mittleren Nasengang: Nasenpolyp. Er ist berührungsunempfindlich, die Muschel nicht. Topische Steroide, Operation, Dupilumab.",
+    marken: [
+      { x: 40, y: 45, rx: 18, ry: 32, krank: true, name: "Polyp", text: "Glasig, blass, glatt." },
+      { x: 85, y: 30, rx: 9, ry: 20, name: "Nasenseptum", text: "Orientierung." },
+      { x: 12, y: 45, rx: 7, ry: 18, name: "Laterale Nasenwand", text: "Schleimhaut." },
+    ],
+  },
+  "praeaurikulaere-fistel": {
+    art: "mund", normalbild: ["normal-ohr"],
+    ort: "Region vor der Ohrmuschel.",
+    kriterien: [
+      "Fehlverschmelzung der Aurikularhöcker.",
+      "Hörscreening. Nierensonographie bei weiteren Fehlbildungen (branchiootorenales Syndrom).",
+      "Halsfistel der ersten Kiemenfurche: Öffnung am Kieferwinkel.",
+    ],
+    schluss: "Grübchen vor der Helixwurzel: präaurikuläre Fistel. Reizlos keine Therapie, rezidivierende Infekte: komplette Exstirpation im reizfreien Intervall.",
+    marken: [
+      { x: 55, y: 56, rx: 4, ry: 6, krank: true, name: "Fistelöffnung", text: "Punktförmig, reizlos." },
+      { x: 25, y: 35, rx: 18, ry: 20, name: "Helix", text: "Orientierung." },
+    ],
+  },
+  "zungenkarzinom": {
+    art: "mund", naeherung: ["normal-zunge"],
+    hinweis: "Zunge frontal.",
+    ort: "Zunge, herausgezogen, lateraler Rand.",
+    kriterien: [
+      "Ulkus über zwei bis drei Wochen: Biopsie vom Rand.",
+      "Histologie: Plattenepithelkarzinom. Invasionstiefe bestimmt das T-Stadium.",
+      "Staging: MRT, CT Thorax, Panendoskopie. Risiko: Tabak und Alkohol multiplikativ.",
+    ],
+    schluss: "Induriertes, persistierendes Ulkus am Zungenrand: Karzinom. Die Aphthe heilt in 14 Tagen. Resektion mit Neck Dissection, adjuvante Radiochemotherapie bei Risiko.",
+    marken: [
+      { x: 48, y: 46, rx: 11, ry: 11, krank: true, name: "Exophytisch-ulzerierter Tumor", text: "Weißlich belegt." },
+      { x: 48, y: 60, rx: 9, ry: 6, krank: true, name: "Infiltrierter Zungenrand", text: "Induriert." },
+      { x: 68, y: 65, rx: 9, ry: 18, name: "Zungenrücken", text: "Unauffällig." },
+    ],
+  },
+  "oraler-lichen-planus": {
+    art: "mund", naeherung: ["normal-zunge"],
+    hinweis: "Zunge frontal.",
+    ort: "Zunge und Lippe.",
+    kriterien: [
+      "Retikulär, plaqueförmig, erosiv, atroph, bullös.",
+      "Biopsie: bandförmiges Infiltrat, Basalzelldegeneration. Direkte Immunfluoreszenz grenzt Pemphigoid ab.",
+      "Entartung etwa 1 %, jährliche Kontrolle.",
+    ],
+    schluss: "Nicht abwischbare, symmetrische Streifung: oraler Lichen planus. Einseitig neben Amalgam: lichenoide Kontaktreaktion. Topische Steroide, bei Erosionen Tacrolimus.",
+    marken: [
+      { x: 50, y: 47, rx: 24, ry: 9, krank: true, name: "Weißliche Plaques der Zunge", text: "Retikulär bis plaqueförmig." },
+      { x: 70, y: 63, rx: 12, ry: 4, krank: true, name: "Lippenbefall", text: "Weißliche Streifung." },
+    ],
+  },
+  "tonsillenstein": {
+    art: "mund", normalbild: ["normal-rachen"],
+    ort: "Oropharynx, Pfeil der Quelle.",
+    kriterien: [
+      "Verkalkter Detritus mit Bakterien, Halitosis, Fremdkörpergefühl.",
+      "Kein Fieber, keine Rötung.",
+      "Großer oder einseitig wachsender Befund: Tumorausschluss.",
+    ],
+    schluss: "Pfropf in reizloser Tonsille: Tonsillenstein, harmlos. Bei Angina sind beide Tonsillen gerötet und belegt. Spülen, selten Tonsillektomie.",
+    marken: [
+      { x: 61, y: 51, rx: 4, ry: 5, krank: true, name: "Tonsillolith", text: "Weißlich-gelb, in der Krypte." },
+      { x: 78, y: 38, rx: 4, ry: 9, name: "Uvula", text: "Orientierung." },
+      { x: 53, y: 45, rx: 7, ry: 14, name: "Gaumenbogen und Tonsille", text: "Reizlos." },
+    ],
+  },
+  "sialolithiasis": {
+    art: "mund", naeherung: ["normal-mundhoehle"],
+    hinweis: "Weit geöffneter Mund, der Fall zeigt einen Ausschnitt.",
+    ort: "Mundboden, Pfeil der Quelle.",
+    kriterien: [
+      "80 % Glandula submandibularis: visköser Speichel, aufsteigender Gang.",
+      "Schwellung und Schmerz beim Essen.",
+      "Sonographie: Reflex mit Schallschatten ab 2 mm.",
+    ],
+    schluss: "Gelber Punkt am Ostium des Wharton-Gangs: Sialolithiasis. Speichellocker, Massage, Gangschlitzung bei distalem Stein, sonst Sialendoskopie.",
+    marken: [
+      { x: 51, y: 75, rx: 4, ry: 4, krank: true, name: "Konkrement", text: "An der Caruncula sublingualis." },
+      { x: 53, y: 58, rx: 6, ry: 10, name: "Frenulum linguae", text: "Mittellinie." },
+      { x: 85, y: 55, rx: 9, ry: 10, name: "Molaren", text: "Orientierung." },
+    ],
+  },
+  "mukozele": {
+    art: "mund", naeherung: ["normal-mundhoehle"],
+    hinweis: "Weit geöffneter Mund, der Fall zeigt einen Ausschnitt.",
+    ort: "Lippeninnenseite.",
+    kriterien: [
+      "Extravasation aus kleinen Speicheldrüsen nach Bissverletzung.",
+      "Prädilektion: Unterlippe. An der Oberlippe eher Speicheldrüsentumor.",
+      "Wechselnde Größe durch Ruptur.",
+    ],
+    schluss: "Glasige, wechselnd große Schwellung der Unterlippe: Mukozele. Fibrome sind derb und konstant. Exzision mit der zugehörigen Drüse.",
+    marken: [
+      { x: 58, y: 58, rx: 20, ry: 26, krank: true, name: "Zystische Vorwölbung", text: "Glatt, prall, durchscheinend." },
+      { x: 15, y: 45, rx: 12, ry: 20, name: "Zähne", text: "Orientierung." },
+    ],
+  },
+  "nekrotisierende-gingivitis": {
+    art: "mund", normalbild: ["normal-gingiva"],
+    ort: "Gingiva, untere Front.",
+    kriterien: [
+      "Trias: Papillennekrose, spontane Blutung, Schmerz. Foetor ex ore.",
+      "Fusobakterien und Treponemen.",
+      "Risiko: Rauchen, Stress, Mangelernährung, HIV: Test anbieten.",
+    ],
+    schluss: "Ausgestanzte Papillen mit Schmerz: nekrotisierende Gingivitis. Die Herpes-Gingivostomatitis zeigt Bläschen am gesamten Zahnfleisch. Débridement, Chlorhexidin, Metronidazol bei Allgemeinsymptomen.",
+    marken: [
+      { x: 25, y: 78, rx: 12, ry: 12, krank: true, name: "Nekrose der Interdentalpapille", text: "Ausgestanzt." },
+      { x: 75, y: 75, rx: 12, ry: 14, krank: true, name: "Weitere Papille", text: "Pseudomembran." },
+      { x: 45, y: 40, rx: 20, ry: 22, name: "Zähne", text: "Orientierung." },
+    ],
+  },
+  "perikoronitis": {
+    art: "mund", naeherung: ["normal-mundhoehle"],
+    hinweis: "Weit geöffneter Mund, der Fall zeigt einen Ausschnitt.",
+    ort: "Unterkiefer, distal des letzten Molaren, Pfeil der Quelle.",
+    kriterien: [
+      "Schmerz, Kieferklemme, Lymphknoten. Meist 17 bis 25 Jahre.",
+      "OPG: Lage und Achse.",
+      "Warnzeichen: Trismus, Schluckstörung, Ausbreitung nach parapharyngeal.",
+    ],
+    schluss: "Entzündete Schleimhautkapuze über dem Weisheitszahn: Perikoronitis. Spülung, Analgesie, Antibiose bei Fieber oder Trismus, Entfernung im Intervall.",
+    marken: [
+      { x: 43, y: 36, rx: 10, ry: 11, krank: true, name: "Operculum", text: "Gerötet, geschwollen." },
+      { x: 32, y: 56, rx: 9, ry: 14, krank: true, name: "Partiell retinierter Weisheitszahn", text: "Nahrungsretention." },
+      { x: 60, y: 80, rx: 16, ry: 12, name: "Benachbarte Molaren", text: "Orientierung." },
+    ],
+  },
+  "zahnfistel": {
+    art: "mund", naeherung: ["normal-gingiva"],
+    hinweis: "Gingiva und Zähne der Unterkieferfront.",
+    ort: "Vestibuläre Gingiva.",
+    kriterien: [
+      "Avitaler Zahn, chronisch apikale Parodontitis.",
+      "Röntgen mit Guttapercha-Stift im Fistelgang.",
+      "Vitalitätsprobe negativ. Parodontalabszess: vitaler Zahn mit tiefer Tasche.",
+    ],
+    schluss: "Fistel unterhalb eines zerstörten Zahns: dentoalveolärer Abszess mit spontaner Drainage. Wurzelkanalbehandlung oder Extraktion, danach schließt sich die Fistel.",
+    marken: [
+      { x: 44, y: 67, rx: 14, ry: 13, krank: true, name: "Fistelmaul mit Granulation", text: "Gelblich-rot." },
+      { x: 50, y: 38, rx: 18, ry: 9, krank: true, name: "Zerstörte Zahnkrone", text: "Eintrittspforte." },
+      { x: 20, y: 35, rx: 10, ry: 18, name: "Nachbarzahn", text: "Orientierung." },
+    ],
+  },
+  "karies": {
+    art: "mund", naeherung: ["normal-mundhoehle"],
+    hinweis: "Weit geöffneter Mund, der Fall zeigt einen Ausschnitt.",
+    ort: "Oberkiefer, okklusal.",
+    kriterien: [
+      "ICDAS 0 bis 6. Bissflügelaufnahme für approximale Karies.",
+      "Pulpitis: reversibel (Reizschmerz), irreversibel (Spontanschmerz, nachts).",
+      "Erreger: Streptococcus mutans, Laktobazillen.",
+    ],
+    schluss: "Tiefer Defekt mit Pulpanähe: Caries profunda. Vitalität prüfen, Füllung, Wurzelkanalbehandlung oder Extraktion. Fluorid, Ernährung, Mundhygiene.",
+    marken: [
+      { x: 45, y: 46, rx: 7, ry: 9, krank: true, name: "Kavität", text: "Tief, dunkel." },
+      { x: 48, y: 34, rx: 10, ry: 6, krank: true, name: "Restkrone", text: "Schmelzfraktur." },
+      { x: 68, y: 30, rx: 8, ry: 12, name: "Nachbarzahn", text: "Intakt." },
+    ],
+  },
+  "mesiodens": {
+    art: "knochen", naeherung: ["normal-opg"],
+    hinweis: "Orthopantomogramm statt CT oder Zahnfilm.",
+    ort: "Zahnfilm, Oberkieferfront.",
+    normal: "Zwei mittlere und zwei seitliche Schneidezähne ohne überzählige Anlage.",
+    kriterien: [
+      "Überzähliger Zahn in der Mittellinie des Oberkiefers, konisch, tuberkuliert oder inzisiviform.",
+      "DVT zur Lagebestimmung. Folgen: Durchbruchstörung, Diastema, Zyste.",
+      "Multiple Hyperdontie: kleidokraniale Dysplasie, Gardner-Syndrom.",
+    ],
+    schluss: "Zusätzliche Zahnanlagen median: Mesiodentes. Das Odontom besteht aus zahnähnlichen Konglomeraten. Entfernung vor Abschluss der Wurzelbildung der Inzisivi.",
+    marken: [
+      { x: 41, y: 62, rx: 9, ry: 17, krank: true, name: "Überzählige Zahnanlage rechts", text: "Retiniert, zwischen den Inzisivi." },
+      { x: 60, y: 50, rx: 8, ry: 20, krank: true, name: "Weitere Zahnanlage", text: "Median." },
+      { x: 37, y: 90, rx: 9, ry: 9, name: "Mittlerer Schneidezahn", text: "Durchgebrochen." },
+      { x: 57, y: 90, rx: 8, ry: 8, name: "Mittlerer Schneidezahn der Gegenseite", text: "Durchgebrochen." },
+    ],
+  },
+  "amelogenesis-imperfecta": {
+    art: "mund", naeherung: ["normal-gingiva"],
+    hinweis: "Gingiva und Zähne der Unterkieferfront.",
+    ort: "Gebiss frontal mit Lippenhalter.",
+    kriterien: [
+      "Milch- und bleibende Zähne, alle betroffen, familiär.",
+      "Typen: hypoplastisch, hypomaturiert, hypokalzifiziert. Gene: AMELX, ENAM.",
+      "Röntgen: dünner oder wenig kontrastierender Schmelz, normales Dentin.",
+    ],
+    schluss: "Generalisierter Schmelzdefekt aller Zähne: Amelogenesis imperfecta. Fluorose verschont Milchzähne meist. Dentinogenesis: opaleszent, obliterierte Pulpa.",
+    marken: [
+      { x: 47, y: 35, rx: 14, ry: 11, krank: true, name: "Hypoplastischer Schmelz Oberkiefer", text: "Gelblich, mit Grübchen." },
+      { x: 50, y: 60, rx: 18, ry: 9, krank: true, name: "Unterkieferfront", text: "Gleicher Befund." },
+      { x: 45, y: 48, rx: 12, ry: 4, krank: true, name: "Frontal offener Biss", text: "Häufig assoziiert." },
+    ],
+  },
+  "sonnenblumenkatarakt": {
+    art: "auge", normalbild: ["normal-spaltlampe"],
+    ort: "Spaltlampe, weite Pupille.",
+    kriterien: [
+      "Kupfer in Descemet-Membran und vorderer Linsenkapsel.",
+      "Coeruloplasmin unter 0,2 g/l, Urinkupfer über 1,6 µmol/24 h, ATP7B.",
+      "Unter Chelattherapie rückläufig.",
+    ],
+    schluss: "Ring und Linsentrübung zusammen: Morbus Wilson. Chalkosis nach Kupfersplitter ist einseitig. Penicillamin, Trientin oder Zink, Familienscreening.",
+    marken: [
+      { x: 27, y: 55, rx: 8, ry: 26, krank: true, name: "Kayser-Fleischer-Ring", text: "Bräunlich-grün, breit." },
+      { x: 60, y: 40, rx: 16, ry: 14, krank: true, name: "Sonnenblumenkatarakt", text: "Strahlenförmige vordere Kapseltrübung." },
+      { x: 15, y: 60, rx: 7, ry: 25, name: "Sklera im Spaltlicht", text: "Orientierung." },
+    ],
+  },
+  "netzhautabloesung": {
+    art: "fundus", normalbild: ["normal-fundus-links","normal-fundus-rechts"],
+    ort: "Ultraweitwinkel-Fundusaufnahme.",
+    kriterien: [
+      "Rhegmatogen (Riss), traktiv (Diabetes), exsudativ (Tumor, Entzündung).",
+      "Blitze, Rußregen, Vorhang. Makula anliegend oder abgehoben bestimmt die Prognose.",
+      "Sonographie bei Glaskörperblutung.",
+    ],
+    schluss: "Gefaltete Netzhaut mit Riss: rhegmatogene Ablatio. Makula anliegend: Operation innerhalb von 24 Stunden. Vitrektomie mit Gas oder Plombe.",
+    marken: [
+      { x: 45, y: 42, rx: 19, ry: 28, krank: true, name: "Abgehobene Netzhaut", text: "Gefaltet, grünlich." },
+      { x: 23, y: 37, rx: 8, ry: 10, krank: true, name: "Netzhautriss", text: "Aderhaut sichtbar." },
+      { x: 57, y: 71, rx: 4, ry: 5, name: "Papille", text: "Orientierung." },
+      { x: 85, y: 45, rx: 9, ry: 16, name: "Anliegende Netzhaut", text: "Rötlicher Fundusreflex." },
+    ],
+  },
+  "bandkeratopathie": {
+    art: "auge", naeherung: ["normal-auge"],
+    hinweis: "Nahaufnahme ohne Spaltlampe.",
+    ort: "Vorderer Augenabschnitt.",
+    kriterien: [
+      "Kalziumphosphat in Bowman-Membran, klarer Saum zum Limbus.",
+      "Ursachen: chronische Uveitis (JIA), Hyperkalzämie, Silikonöl, Niereninsuffizienz.",
+      "Kalzium, Phosphat, PTH, ACE.",
+    ],
+    schluss: "Horizontale Trübung der Lidspaltenzone: Bandkeratopathie. EDTA-Abrasio, Ursache behandeln. Beim Kind mit JIA regelmäßig Uveitis-Screening.",
+    marken: [
+      { x: 60, y: 58, rx: 14, ry: 11, krank: true, name: "Bandförmige Hornhauttrübung", text: "Interpalpebral, weißgrau." },
+      { x: 60, y: 41, rx: 9, ry: 5, name: "Obere Hornhaut", text: "Weitgehend klar." },
+      { x: 88, y: 65, rx: 8, ry: 14, name: "Bindehaut", text: "Leicht injiziert." },
+    ],
+  },
+  "epiretinale-membran": {
+    art: "oct", normalbild: ["retina-oct"],
+    ort: "OCT der Makula, horizontal.",
+    kriterien: [
+      "Govetto 1 bis 4: Verlust der Foveamulde, ektope innere Schichten.",
+      "Metamorphopsien, Mikropsie, langsame Visusminderung.",
+      "Idiopathisch nach hinterer Glaskörperabhebung, sekundär nach Riss, Uveitis, Gefäßverschluss.",
+    ],
+    schluss: "Hyperreflektive Linie mit Traktionsfalten: epiretinale Gliose. Beim Makulaforamen fehlt Gewebe. Vitrektomie mit Membran-Peeling bei störenden Verzerrungen.",
+    marken: [
+      { x: 70, y: 35, rx: 14, ry: 5, krank: true, name: "Epiretinale Membran", text: "Hyperreflektive Linie mit Fältelung." },
+      { x: 53, y: 38, rx: 11, ry: 5, krank: true, name: "Aufgehobene Foveamulde", text: "Verdickte Netzhaut." },
+      { x: 53, y: 51, rx: 6, ry: 4, name: "Photorezeptorschicht", text: "Prominenz unter der Fovea." },
+    ],
+  },
+  "keratische-praezipitate": {
+    art: "auge", naeherung: ["normal-spaltlampe"],
+    hinweis: "Diffuse Beleuchtung statt optischem Schnitt.",
+    ort: "Spaltlampe, optischer Schnitt.",
+    kriterien: [
+      "Fein: nicht granulomatös (HLA-B27). Speckig: granulomatös (Sarkoidose, Tuberkulose, Syphilis, Herpes).",
+      "Tyndall und Zellen in der Vorderkammer, SUN-Klassifikation.",
+      "Fuchs-Dystrophie: Guttae ohne Entzündung.",
+    ],
+    schluss: "Endothelbeschläge mit Tyndall: Uveitis anterior. Erste einseitige akute Episode braucht wenig Diagnostik, granulomatös oder rezidivierend: Thoraxbild, IGRA, ACE, Syphilis. Prednisolon und Zykloplegie.",
+    marken: [
+      { x: 55, y: 50, rx: 8, ry: 26, krank: true, name: "Endotheliale Präzipitate", text: "Punktförmig, hell." },
+      { x: 45, y: 75, rx: 8, ry: 10, krank: true, name: "Dichte inferiore Verteilung", text: "Arlt-Dreieck." },
+      { x: 20, y: 45, rx: 7, ry: 20, name: "Iris im Spaltlicht", text: "Orientierung." },
+    ],
+  },
+  "ptosis": {
+    art: "auge", naeherung: ["normal-gesicht"],
+    hinweis: "Schwarz-Weiß-Aufnahme, Hautrötungen sind nicht vergleichbar.",
+    ort: "Kolorierte Fotografie, 1852.",
+    kriterien: [
+      "Margin-Reflex-Distanz 1 unter 4 mm. Levatorfunktion messen.",
+      "Myogen: Myasthenie (Simpson-Test, Eistest), CPEO, okulopharyngeal. Neurogen: N. III, Horner. Aponeurotisch: Alter.",
+      "Ptosis mit weiter Pupille und Kopfschmerz: Aneurysma der A. communicans posterior.",
+    ],
+    schluss: "Tief stehende Oberlidkante: Ptosis. Bei Dermatochalasis steht die Kante normal. Belastungsabhängigkeit spricht für Myasthenie. Beim Säugling droht Amblyopie.",
+    marken: [
+      { x: 57, y: 42, rx: 7, ry: 4, krank: true, name: "Ptosis des linken Oberlids", text: "Pupille teilweise verdeckt." },
+      { x: 36, y: 40, rx: 7, ry: 4, krank: true, name: "Rechtes Oberlid", text: "Geringer betroffen." },
+      { x: 47, y: 30, rx: 14, ry: 5, name: "Stirn", text: "Auf kompensatorisches Runzeln achten." },
+    ],
+  },
+  "morning-glory": {
+    art: "fundus", normalbild: ["normal-fundus-links","normal-fundus-rechts"],
+    ort: "Fundusfotografie.",
+    kriterien: [
+      "Meist einseitig, weiblich, Visus reduziert.",
+      "Netzhautablösung in etwa 30 %.",
+      "MRT und MRA: basale Enzephalozele, Moyamoya, Hypophyseninsuffizienz.",
+    ],
+    schluss: "Trichterpapille mit radiären Gefäßen und Gliazentrum: Morning-Glory-Anomalie. Beim Papillenkolobom ist die untere Hälfte ausgespart und die Gefäße verlaufen normal.",
+    marken: [
+      { x: 45, y: 50, rx: 24, ry: 24, krank: true, name: "Trichterförmig exkavierte Papille", text: "Deutlich vergrößert." },
+      { x: 42, y: 48, rx: 10, ry: 10, krank: true, name: "Zentrales Gliagewebe", text: "Weiß." },
+      { x: 65, y: 58, rx: 8, ry: 14, krank: true, name: "Peripapillärer Pigmentring", text: "Chorioretinal." },
+      { x: 60, y: 35, rx: 11, ry: 6, name: "Radiär verlaufende Gefäße", text: "Speichenartig." },
+    ],
+  },
+  "drusenpapille-ct": {
+    art: "ctkopf", naeherung: ["normal-ct-orbita"],
+    hinweis: "Koronares CT der Nasennebenhöhlen im Knochenfenster, der Fall zeigt die Papille axial.",
+    ort: "CT Orbita nativ, axial, Weichteilfenster.",
+    normal: "Papillenregion ohne Verkalkung.",
+    kriterien: [
+      "CT: Verkalkung am Sehnervenkopf. Sensitiver: Sonographie (Reflex mit Schallschatten), Autofluoreszenz, EDI-OCT.",
+      "Papille prominent, höckerig, ohne Hyperämie, Gefäße nicht verdeckt.",
+      "Gesichtsfeldausfälle möglich, autosomal-dominant.",
+    ],
+    schluss: "Punktförmiger Kalk am Sehnervenkopf: Drusenpapille, keine Stauungspapille. Damit entfällt die Hirndruckdiagnostik. Beim Kleinkind mit Kalk im Bulbus an Retinoblastom denken.",
+    marken: [
+      { x: 32, y: 41, rx: 3, ry: 4, krank: true, name: "Verkalkung der Papille rechts", text: "Punktförmig, hyperdens." },
+      { x: 68, y: 41, rx: 3, ry: 4, krank: true, name: "Verkalkung der Papille links", text: "Bilateral." },
+      { x: 27, y: 27, rx: 8, ry: 13, name: "Bulbus oculi", text: "Glaskörper hypodens." },
+      { x: 34, y: 56, rx: 4, ry: 10, name: "N. opticus", text: "Regelrecht." },
+    ],
+  },
+  "malaria-tropica": {
+    art: "ausstrich", normalbild: ["normal-blut"],
+    ort: "Dünner Blutausstrich, Giemsa-Färbung.",
+    normal: "Erythrozyten ohne Einschlüsse.",
+    gewebe: [
+      "Kernlose, blassgraue Scheiben mit zentraler Aufhellung: Erythrozyten.",
+      "Blaue Ringe mit violettem Chromatinpunkt: intraerythrozytäre Trophozoiten.",
+    ],
+    kriterien: [
+      "P. falciparum: Mehrfachbefall, Doppelpunkte, Accolé-Formen, bananenförmige Gametozyten.",
+      "Dicker Tropfen: Nachweis. Dünner Ausstrich: Spezies und Parasitämie. Bei negativem Befund nach 12 bis 24 Stunden wiederholen.",
+      "Kompliziert: Bewusstseinsstörung, Parasitämie über 5 bis 10 %, Laktat, Niereninsuffizienz, Hb unter 7 g/dl, Hypoglykämie.",
+    ],
+    schluss: "Zarte Ringe in normal großen Erythrozyten mit Mehrfachbefall: P. falciparum. P. vivax vergrößert die Zelle, Babesien bilden Tetraden. Artesunat i.v. bei komplizierter, ACT bei unkomplizierter Form.",
+    marken: [
+      { x: 35, y: 41, rx: 5, ry: 4, krank: true, name: "Siegelringform", text: "Zarter Ring, teils zwei Chromatinpunkte." },
+      { x: 57, y: 41, rx: 4, ry: 3, krank: true, name: "Randständiger Ring", text: "Accolé-Form." },
+      { x: 22, y: 84, rx: 4, ry: 4, krank: true, name: "Ring mit Chromatinpunkt", text: "Erythrozyt nicht vergrößert." },
+      { x: 74, y: 50, rx: 6, ry: 6, name: "Nicht befallener Erythrozyt", text: "Gleiche Größe." },
+    ],
+  },
+  "ziehl-neelsen": {
+    art: "mikro",
+    ort: "Sputum, Ziehl-Neelsen-Färbung, Ölimmersion.",
+    kriterien: [
+      "Mikroskopie positiv ab etwa 5000 bis 10 000 Erregern pro ml.",
+      "Sicherung: PCR mit Rifampicin-Resistenz, Kultur 2 bis 8 Wochen, drei Sputumproben.",
+      "Nocardien: partiell säurefest, verzweigt.",
+    ],
+    schluss: "Säurefeste Stäbchen im Sputum: offene Tuberkulose bis zum Beweis des Gegenteils, Isolation. Nichttuberkulöse Mykobakterien trennt nur die PCR. Vierfachtherapie, Meldepflicht.",
+    marken: [
+      { x: 40, y: 31, rx: 6, ry: 4, krank: true, name: "Säurefestes Stäbchen", text: "Rot, schlank, leicht gebogen." },
+      { x: 28, y: 46, rx: 5, ry: 5, krank: true, name: "Säurefestes Stäbchen", text: "Karbolfuchsin haftet an Mykolsäuren." },
+      { x: 52, y: 54, rx: 5, ry: 6, krank: true, name: "Säurefestes Stäbchen", text: "Körnige Anfärbung." },
+      { x: 75, y: 65, rx: 12, ry: 12, name: "Hintergrund", text: "Methylenblau." },
+    ],
+  },
+  "kryptokokken": {
+    art: "mikro",
+    ort: "Liquor, Tuschepräparat.",
+    kriterien: [
+      "Kryptokokken-Antigen in Serum und Liquor: Sensitivität über 95 %.",
+      "CD4-Zellen unter 100/µl. Liquoreröffnungsdruck messen.",
+      "Kultur auf Sabouraud, Urease positiv.",
+    ],
+    schluss: "Hefen mit breiter Kapsel: Cryptococcus neoformans. Leukozyten haben keinen scharfen Hof. Liposomales Amphotericin B mit Flucytosin, Druckentlastung, antiretrovirale Therapie erst nach 4 bis 6 Wochen.",
+    marken: [
+      { x: 24, y: 37, rx: 4, ry: 6, krank: true, name: "Bekapselte Hefezelle", text: "Breiter, heller Hof." },
+      { x: 62, y: 83, rx: 4, ry: 6, krank: true, name: "Bekapselte Hefezelle", text: "Kapsel verdrängt die Tusche." },
+      { x: 50, y: 63, rx: 16, ry: 22, krank: true, name: "Zellhaufen unterschiedlicher Größe", text: "Schmalbasige Sprossung." },
+      { x: 25, y: 75, rx: 12, ry: 12, name: "Hintergrund", text: "Tusche." },
+    ],
+  },
+  "giardia": {
+    art: "mikro",
+    ort: "Stuhl, Trophozoit, gefärbt, Maßstab 10 µm.",
+    kriterien: [
+      "Antigennachweis oder PCR im Stuhl, Mikroskopie von drei Proben.",
+      "Zysten: oval, vier Kerne, infektiös.",
+      "Klinik: fettige, übelriechende Diarrhö, Malabsorption. IgA-Mangel disponiert.",
+    ],
+    schluss: "Birnenförmig, zweikernig, begeißelt: Giardia duodenalis. Trichomonas hat einen Kern und eine undulierende Membran. Metronidazol oder Tinidazol.",
+    marken: [
+      { x: 40, y: 23, rx: 5, ry: 5, krank: true, name: "Nukleus", text: "Großes Karyosom." },
+      { x: 53, y: 25, rx: 5, ry: 7, krank: true, name: "Zweiter Nukleus", text: "Symmetrisch, „Gesicht“." },
+      { x: 35, y: 41, rx: 10, ry: 5, krank: true, name: "Mediankörper", text: "Quer liegend, Artmerkmal." },
+      { x: 72, y: 35, rx: 12, ry: 14, krank: true, name: "Geißel", text: "Vier Paare." },
+    ],
+  },
+  "trypanosomen": {
+    art: "ausstrich", normalbild: ["normal-blut"],
+    ort: "Dünner Blutausstrich, Giemsa-Färbung.",
+    normal: "Zwischen den Erythrozyten nur Thrombozyten.",
+    gewebe: [
+      "Rosa, kernlose Scheiben: Erythrozyten.",
+      "Extrazelluläre, spindelförmige Einzeller mit Geißel: Trypomastigoten.",
+    ],
+    kriterien: [
+      "T. brucei gambiense: chronisch, Westafrika, etwa 97 %. T. b. rhodesiense: akut, Ostafrika.",
+      "Stadium II: Liquor mit über 5 Leukozyten/µl oder Trypanosomen.",
+      "Vektor Tsetsefliege. Schanker, Winterbottom-Zeichen.",
+    ],
+    schluss: "Extrazelluläre Flagellaten mit kleinem Kinetoplast: T. brucei. T. cruzi ist C-förmig mit großem Kinetoplast. Fexinidazol oral, bei Rhodesiense nach Stadium.",
+    marken: [
+      { x: 11, y: 30, rx: 10, ry: 14, krank: true, name: "Trypomastigote", text: "Schlank, geschlängelt." },
+      { x: 50, y: 25, rx: 11, ry: 9, krank: true, name: "Undulierende Membran", text: "Gewellt mit Geißel." },
+      { x: 54, y: 80, rx: 9, ry: 11, krank: true, name: "Zentraler Nukleus", text: "Kleiner, subterminaler Kinetoplast." },
+      { x: 20, y: 85, rx: 8, ry: 8, name: "Erythrozyt", text: "Nicht befallen." },
+    ],
+  },
+  "spulwurm": {
+    art: "parasit",
+    ort: "Adulter Wurm, makroskopisch.",
+    kriterien: [
+      "Eier im Stuhl: goldbraun, höckrige Eiweißhülle.",
+      "Zyklus: Ei, Dünndarm, Leber, Lunge (Löffler-Infiltrat), erneut Darm.",
+      "Komplikation: Ileus, biliäre Obstruktion, Pankreatitis.",
+    ],
+    schluss: "Großer, runder, unsegmentierter Wurm: Ascaris lumbricoides. Bandwürmer sind flach und gegliedert. Albendazol 400 mg einmalig.",
+    marken: [
+      { x: 40, y: 45, rx: 30, ry: 38, krank: true, name: "Adulter Rundwurm", text: "Glatt, nicht segmentiert, bis 35 cm." },
+      { x: 45, y: 53, rx: 5, ry: 6, krank: true, name: "Zugespitztes Ende", text: "Beim Männchen eingerollt." },
+    ],
+  },
+  "schweinebandwurm": {
+    art: "parasit",
+    ort: "Skolex, Karminfärbung.",
+    kriterien: [
+      "T. solium: Rostellum mit Haken. T. saginata: ohne Haken.",
+      "Proglottiden: 7 bis 13 Uterusäste, bei T. saginata 15 bis 20.",
+      "Eiaufnahme: Neurozystizerkose, MRT mit Skolex in der Zyste.",
+    ],
+    schluss: "Vier Saugnäpfe und Hakenkranz: Taenia solium. Darmbefall durch rohes Schweinefleisch, Zystizerkose durch Eier. Praziquantel erst nach Ausschluss der Neurozystizerkose.",
+    marken: [
+      { x: 65, y: 40, rx: 14, ry: 14, krank: true, name: "Hakenkranz", text: "Rostellum mit zwei Hakenreihen." },
+      { x: 22, y: 32, rx: 14, ry: 14, krank: true, name: "Saugnapf", text: "Vier insgesamt." },
+      { x: 51, y: 76, rx: 14, ry: 13, krank: true, name: "Saugnapf", text: "Rundlich, muskulär." },
+    ],
+  },
+  "madenwurm": {
+    art: "mikro",
+    ort: "Klebestreifenpräparat, Lichtmikroskop.",
+    kriterien: [
+      "Klebestreifentest morgens vor dem Waschen, an drei Tagen: etwa 90 %.",
+      "Stuhlmikroskopie meist negativ.",
+      "Klinik: nächtlicher perianaler Pruritus, Kinder.",
+    ],
+    schluss: "Asymmetrische, dünnschalige Eier: Enterobius vermicularis. Trichuris-Eier haben Polpfropfen. Mebendazol oder Pyrantel, Wiederholung nach zwei Wochen, Haushalt mitbehandeln.",
+    marken: [
+      { x: 20, y: 14, rx: 11, ry: 11, krank: true, name: "Enterobius-Ei", text: "Einseitig abgeflacht, 50 bis 60 µm." },
+      { x: 62, y: 53, rx: 12, ry: 9, krank: true, name: "Ei mit Larve", text: "Dünne, doppelt konturierte Schale." },
+      { x: 42, y: 44, rx: 7, ry: 17, krank: true, name: "Weiteres Ei", text: "D-förmig." },
+    ],
+  },
+  "schistosoma": {
+    art: "mikro",
+    ort: "Stuhl, Nativpräparat.",
+    kriterien: [
+      "S. mansoni: seitlicher Stachel. S. haematobium: Endstachel, Urin. S. japonicum: rudimentär.",
+      "Stuhl mit Kato-Katz, Serologie bei Reisenden, Antigen im Urin.",
+      "Akut: Katayama-Syndrom. Chronisch: periportale Fibrose, portale Hypertension.",
+    ],
+    schluss: "Seitlicher Stachel: Schistosoma mansoni. Fasciola-Eier tragen einen Deckel. Praziquantel, frühestens 6 bis 8 Wochen nach Exposition.",
+    marken: [
+      { x: 47, y: 42, rx: 34, ry: 24, krank: true, name: "Großes, ovales Ei", text: "110 bis 180 µm, Mirazidium im Inneren." },
+      { x: 25, y: 67, rx: 7, ry: 11, krank: true, name: "Lateraler Stachel", text: "Artmerkmal." },
+    ],
+  },
+  "koplik": {
+    art: "mund", naeherung: ["normal-mundhoehle"],
+    hinweis: "Weit geöffneter Mund, der Fall zeigt einen Ausschnitt.",
+    ort: "Wangenschleimhaut gegenüber den Molaren.",
+    kriterien: [
+      "Pathognomonisch, ein bis zwei Tage vor dem Exanthem.",
+      "Sicherung: IgM und PCR (Rachenabstrich, Urin). Verdacht meldepflichtig.",
+      "Prodromi: Fieber, Husten, Konjunktivitis, Rhinitis.",
+    ],
+    schluss: "Nicht abwischbare Stippchen gegenüber den Molaren: Masern. Fordyce-Drüsen sind gelblich ohne Erythem. Isolation, Riegelungsimpfung innerhalb von 72 Stunden.",
+    marken: [
+      { x: 38, y: 62, rx: 12, ry: 11, krank: true, name: "Enanthem mit weißlichen Stippchen", text: "Auf erythematösem Grund." },
+      { x: 42, y: 41, rx: 7, ry: 6, krank: true, name: "Weiterer Herd", text: "Kleinfleckig." },
+      { x: 80, y: 62, rx: 11, ry: 14, name: "Molar", text: "Orientierung." },
+    ],
+  },
+  "scharlachzunge": {
+    art: "mund", normalbild: ["normal-zunge"],
+    ort: "Zunge und weicher Gaumen.",
+    kriterien: [
+      "Feinfleckiges, sandpapierartiges Exanthem, periorale Blässe, Pastia-Zeichen.",
+      "Schnelltest oder Kultur auf Streptococcus pyogenes.",
+      "Ab Tag 4: rote Himbeerzunge. Später groblamelläre Schuppung.",
+    ],
+    schluss: "Erdbeerzunge mit Tonsillopharyngitis: Scharlach. Kawasaki-Syndrom: Fieber über fünf Tage, Lacklippen, keine Tonsillitis. Penicillin V.",
+    marken: [
+      { x: 48, y: 65, rx: 24, ry: 25, krank: true, name: "Weißer Belag mit hyperplastischen Papillen", text: "Weiße Erdbeerzunge, Tag 1 bis 3." },
+      { x: 52, y: 23, rx: 14, ry: 8, krank: true, name: "Gaumenenanthem", text: "Petechial." },
+      { x: 18, y: 45, rx: 6, ry: 14, name: "Wangenschleimhaut", text: "Unauffällig." },
+    ],
+  },
+  "zecke": {
+    art: "parasit",
+    ort: "Adultes Weibchen auf einer Ähre, dorsal.",
+    kriterien: [
+      "Überträgt Borrelia burgdorferi (nach 12 bis 24 Stunden), FSME-Virus (sofort), Anaplasmen, Babesien.",
+      "Dermacentor: marmoriertes Scutum. Hyalomma: geringelte Beine.",
+      "FSME-Risikogebiete: Bayern, Baden-Württemberg und weitere Kreise.",
+    ],
+    schluss: "Einfarbig dunkles Scutum mit rotbraunem Alloscutum: Ixodes ricinus. Zecke hautnah gerade herausziehen, Stelle sechs Wochen beobachten, keine Antibiotikaprophylaxe.",
+    marken: [
+      { x: 53, y: 59, rx: 10, ry: 11, krank: true, name: "Scutum", text: "Bedeckt nur den vorderen Rücken: Weibchen." },
+      { x: 66, y: 61, rx: 7, ry: 11, krank: true, name: "Alloscutum", text: "Rotbraun, dehnbar." },
+      { x: 38, y: 60, rx: 7, ry: 15, krank: true, name: "Vier Beinpaare", text: "Spinnentier, Larve nur drei Paare." },
+    ],
+  },
+  "hautmilzbrand": {
+    art: "haut", naeherung: ["normal-hautrelief"],
+    hinweis: "Unauffällige Haut in Nahaufnahme, Körperregion nicht angegeben.",
+    ort: "Haut, Nahaufnahme.",
+    kriterien: [
+      "Verlauf: Papel, Vesikel, Eschar in 2 bis 6 Tagen.",
+      "Gram: grampositive Stäbchen in Ketten, Kultur, PCR. BSL-3.",
+      "Exposition: Tierhäute, Injektion von Heroin.",
+    ],
+    schluss: "Schmerzlose Eschar mit starkem Ödem: Hautmilzbrand. Rickettsiosen haben mehrere Symptome mit Exanthem, die Orf ist nicht nekrotisch. Ciprofloxacin oder Doxycyclin, nicht inzidieren, sofortige Meldung.",
+    marken: [
+      { x: 51, y: 48, rx: 11, ry: 17, krank: true, name: "Schwarze Eschar", text: "Eingesunken, schmerzlos." },
+      { x: 62, y: 48, rx: 8, ry: 20, krank: true, name: "Ödem und Randwall", text: "Ausgeprägt, nicht eitrig." },
+      { x: 85, y: 60, rx: 11, ry: 18, name: "Umgebende Haut", text: "Erythematös." },
+    ],
+  },
+  "varizellen": {
+    art: "haut", naeherung: ["normal-rumpf"],
+    hinweis: "Erwachsener, der Fall zeigt ein Kind.",
+    ort: "Rumpf und Arme, Kind.",
+    kriterien: [
+      "Heubner-Sternkarte: alle Stadien gleichzeitig, zentripetal, Kopfhaut betroffen.",
+      "PCR aus Bläscheninhalt bei Unsicherheit, IgG zum Immunstatus.",
+      "Ansteckend 1 bis 2 Tage vor Exanthem bis zur Verkrustung.",
+    ],
+    schluss: "Verschiedene Stadien am Stamm: Varizellen. Mpox und Pocken: gleiches Stadium, akral. Kein Acetylsalicylsäure beim Kind (Reye). Aciclovir bei Risikopatienten.",
+    marken: [
+      { x: 48, y: 35, rx: 18, ry: 20, krank: true, name: "Polymorphes Exanthem", text: "Maculae, Papeln, Vesikel, Krusten nebeneinander." },
+      { x: 53, y: 62, rx: 10, ry: 8, krank: true, name: "Frische Läsionen", text: "Erythematöser Hof." },
+      { x: 45, y: 78, rx: 4, ry: 4, name: "Bauchnabel", text: "Orientierung." },
+    ],
+  },
+  "rachendiphtherie": {
+    art: "mund", normalbild: ["normal-rachen"],
+    ort: "Oropharynx mit Spatel.",
+    kriterien: [
+      "Membran überschreitet die Tonsillen, süßlicher Foetor.",
+      "Kultur (Löffler, Tellurit), Toxin-PCR und Elek-Test.",
+      "Toxinwirkung: Myokarditis, Polyneuropathie. Caesarenhals.",
+    ],
+    schluss: "Festhaftende, blutende Membran über die Tonsille hinaus: Diphtherie. EBV-Beläge bleiben auf der Tonsille. Antitoxin sofort bei Verdacht, Penicillin G, Isolation, Meldung.",
+    marken: [
+      { x: 55, y: 37, rx: 9, ry: 8, krank: true, name: "Pseudomembran", text: "Grauweiß, festhaftend." },
+      { x: 38, y: 38, rx: 7, ry: 7, krank: true, name: "Erythem des Gaumenbogens", text: "Blutet bei Ablösung." },
+      { x: 48, y: 63, rx: 18, ry: 13, name: "Zunge", text: "Orientierung." },
+    ],
+  },
+  "ringelroeteln": {
+    art: "haut", naeherung: ["normal-gesicht"],
+    hinweis: "Erwachsene, Schwarz-Weiß-Aufnahme. Der Fall zeigt ein Kind.",
+    ort: "Gesicht, Kleinkind.",
+    kriterien: [
+      "Parvovirus B19. Danach girlandenförmiges Exanthem der Streckseiten.",
+      "Serologie oder PCR nur bei Schwangerschaft, Anämie, Immunsuppression.",
+      "Beim Exanthem nicht mehr ansteckend.",
+    ],
+    schluss: "Symmetrisches Wangenerythem mit perioraler Blässe ohne Fieber: Ringelröteln. Schwangere Kontaktpersonen: Serologie, Sonographie wegen Hydrops fetalis. Bei Hämolyse aplastische Krise.",
+    marken: [
+      { x: 42, y: 50, rx: 15, ry: 20, krank: true, name: "Wangenerythem", text: "Flammend, „Ohrfeigengesicht“." },
+      { x: 92, y: 40, rx: 5, ry: 16, krank: true, name: "Gegenseite", text: "Symmetrisch." },
+      { x: 73, y: 45, rx: 10, ry: 12, name: "Perioral und Nase", text: "Ausgespart." },
+    ],
+  },
+  "gasbrand": {
+    art: "haut", naeherung: ["normal-unterschenkel"],
+    hinweis: "Dorsalansicht, der Fall zeigt eine andere Seite des Unterschenkels.",
+    ort: "Bein, Patient auf der Intensivstation.",
+    kriterien: [
+      "Schmerz stärker als der Befund, Krepitation, Schock.",
+      "Bildgebung: gefiederte Gaseinschlüsse im Muskel.",
+      "Gram: plumpe grampositive Stäbchen, kaum Granulozyten. C. perfringens. C. septicum: Koloskopie.",
+    ],
+    schluss: "Livide Extremität mit hämorrhagischen Blasen und Gas: Clostridien-Myonekrose. Sofortiges Débridement oder Amputation, Penicillin G mit Clindamycin.",
+    marken: [
+      { x: 25, y: 48, rx: 12, ry: 14, krank: true, name: "Bronzefarbene bis livide Haut", text: "Gespannt, ödematös." },
+      { x: 38, y: 47, rx: 7, ry: 14, krank: true, name: "Hämorrhagische Blasen", text: "Prall, dunkel." },
+      { x: 72, y: 45, rx: 18, ry: 13, krank: true, name: "Ausbreitung nach distal", text: "Rasch progredient." },
+      { x: 45, y: 77, rx: 12, ry: 8, name: "Hand", text: "Unauffällig." },
+    ],
+  },
+  "gonokokken": {
+    art: "mikro",
+    ort: "Urethralabstrich, Gram-Färbung.",
+    kriterien: [
+      "Mikroskopie beim symptomatischen Mann: Sensitivität über 90 %. Bei Frauen unzureichend.",
+      "NAAT Standard, Kultur mit Antibiogramm vor Therapie.",
+      "Chlamydien, Syphilis, HIV mituntersuchen.",
+    ],
+    schluss: "Intrazelluläre gramnegative Diplokokken: Gonorrhö. Meningokokken sind morphologisch gleich. Ceftriaxon 1 bis 2 g einmalig, bei nicht gesicherter Adhärenz plus Azithromycin, Partnerbehandlung.",
+    marken: [
+      { x: 41, y: 28, rx: 6, ry: 8, krank: true, name: "Granulozyt mit intrazellulären Diplokokken", text: "Gramnegativ, semmelförmig." },
+      { x: 75, y: 38, rx: 6, ry: 8, krank: true, name: "Weiterer Granulozyt", text: "Zytoplasma dicht besetzt." },
+      { x: 60, y: 95, rx: 5, ry: 5, krank: true, name: "Weitere Zelle", text: "Gleicher Befund." },
+      { x: 9, y: 50, rx: 6, ry: 8, name: "Granulozyt", text: "Ohne sichtbare Kokken." },
+    ],
+  },
+  "herpes-labialis": {
+    art: "haut", normalbild: ["normal-lippen"],
+    ort: "Unterlippe, Pfeil der Quelle.",
+    kriterien: [
+      "Klinische Diagnose, PCR bei Immunsuppression.",
+      "Prodromi: Brennen, Kribbeln. Trigger: UV, Infekt, Stress.",
+      "Komplikation: Eczema herpeticatum, Keratitis, Erythema multiforme.",
+    ],
+    schluss: "Einseitige gruppierte Bläschen: Herpes labialis. Rhagaden liegen im Mundwinkel ohne Bläschen, Impetigo bildet honiggelbe Krusten. Aciclovir innerhalb der ersten Stunden. Kontakt zu Neugeborenen meiden.",
+    marken: [
+      { x: 48, y: 53, rx: 9, ry: 11, krank: true, name: "Gruppierte Vesikel", text: "Am Lippenrot-Haut-Übergang." },
+      { x: 50, y: 60, rx: 12, ry: 8, krank: true, name: "Erythematöser Grund", text: "Ödematös." },
+      { x: 15, y: 52, rx: 10, ry: 8, name: "Übrige Unterlippe", text: "Unauffällig." },
+    ],
+  },
+  "herpetisches-panaritium": {
+    art: "haut", naeherung: ["normal-nagel"],
+    hinweis: "Handrücken und Finger, gleiche Region, andere Haltung.",
+    ort: "Fingerendglied, Kind.",
+    kriterien: [
+      "HSV-PCR aus Bläscheninhalt.",
+      "Oft mit Herpes-Gingivostomatitis (Daumenlutschen).",
+      "Bakteriell: eitrig, fluktuierend, Granulozyten im Gram.",
+    ],
+    schluss: "Gruppierte Bläschen am Endglied: herpetisches Panaritium. Nicht inzidieren: Ausbreitung und Superinfektion. Aciclovir, trockener Verband.",
+    marken: [
+      { x: 68, y: 37, rx: 12, ry: 12, krank: true, name: "Konfluierende Vesikel", text: "Gruppiert, weißlich." },
+      { x: 55, y: 57, rx: 8, ry: 8, krank: true, name: "Mitbeteiligung des Nagelwalls", text: "Erosion." },
+      { x: 48, y: 45, rx: 18, ry: 22, krank: true, name: "Erythem und Ödem", text: "Druckschmerzhaft." },
+      { x: 38, y: 68, rx: 12, ry: 14, name: "Nagelplatte", text: "Unauffällig." },
+    ],
+  },
+  "mononukleose": {
+    art: "mund", normalbild: ["normal-rachen"],
+    ort: "Oropharynx.",
+    kriterien: [
+      "Lymphozytose mit über 10 % atypischen Lymphozyten.",
+      "VCA-IgM und IgG positiv, EBNA-1-IgG negativ: akut.",
+      "Splenomegalie: drei bis vier Wochen kein Kontaktsport.",
+    ],
+    schluss: "Flächige Beläge mit generalisierter Lymphadenopathie: infektiöse Mononukleose. HIV-Primärinfektion mittesten. Aminopenicillin löst ein Exanthem aus. Symptomatisch, Steroide nur bei Atemwegsverlegung.",
+    marken: [
+      { x: 39, y: 43, rx: 9, ry: 12, krank: true, name: "Hyperplastische Tonsille rechts", text: "Flächiger, grauweißer Belag." },
+      { x: 58, y: 43, rx: 10, ry: 13, krank: true, name: "Hyperplastische Tonsille links", text: "„Kissing tonsils“." },
+      { x: 60, y: 33, rx: 14, ry: 7, krank: true, name: "Gaumenbogen", text: "Gerötet." },
+      { x: 50, y: 75, rx: 30, ry: 15, name: "Zunge", text: "Belegt." },
+    ],
+  },
+  "lepra": {
+    art: "haut", normalbild: ["normal-nagel"],
+    ort: "Hände, dorsal.",
+    kriterien: [
+      "WHO: hypopigmentierter Fleck mit Sensibilitätsverlust, verdickter Nerv, säurefeste Stäbchen im Hautabstrich.",
+      "Paucibacillär bis 5 Läsionen, multibacillär über 5.",
+      "Reaktionen: Typ 1 (Nerv), Typ 2 (Erythema nodosum leprosum).",
+    ],
+    schluss: "Krallenhand, Mutilation und Sensibilitätsverlust: Lepra. Bei rheumatoider Arthritis ist die Sensibilität erhalten. Rifampicin, Dapson, Clofazimin für 6 bis 12 Monate.",
+    marken: [
+      { x: 27, y: 78, rx: 16, ry: 14, krank: true, name: "Krallenhand rechts", text: "Beugekontraktur, Ulnarisparese." },
+      { x: 80, y: 65, rx: 14, ry: 16, krank: true, name: "Verkürzte Finger links", text: "Resorption der Endglieder." },
+      { x: 64, y: 70, rx: 4, ry: 6, krank: true, name: "Ulzeration", text: "Sensibilitätsverlust." },
+    ],
+  },
+  "masern-exanthem": {
+    art: "haut", naeherung: ["normal-gesicht"],
+    hinweis: "Erwachsene, Schwarz-Weiß-Aufnahme. Der Fall zeigt ein Kind.",
+    ort: "Gesicht und Rumpf, Kleinkind.",
+    kriterien: [
+      "Zweigipfliges Fieber, Exanthem ab Tag 3 bis 5, bräunlich abblassend mit Schuppung.",
+      "IgM und PCR, Genotypisierung. Meldung bei Verdacht.",
+      "Komplikation: Pneumonie, Otitis, Enzephalitis (1:1000), SSPE.",
+    ],
+    schluss: "Konfluierendes Exanthem nach katarrhalischem Prodrom: Masern. Röteln sind feinfleckig, nicht konfluierend. Vitamin A, Isolation bis Tag 4 nach Exanthembeginn.",
+    marken: [
+      { x: 50, y: 67, rx: 22, ry: 18, krank: true, name: "Makulopapulöses Exanthem", text: "Konfluierend." },
+      { x: 60, y: 32, rx: 13, ry: 10, krank: true, name: "Gesichtsbefall", text: "Beginn retroaurikulär, kraniokaudal." },
+      { x: 58, y: 24, rx: 10, ry: 4, krank: true, name: "Konjunktivitis", text: "Lichtscheu." },
+    ],
+  },
+  "purpura-fulminans": {
+    art: "haut", naeherung: ["normal-nagel"],
+    hinweis: "Handrücken und Finger, gleiche Region, andere Haltung.",
+    ort: "Handrücken, Kind.",
+    kriterien: [
+      "Glasspateltest: nicht wegdrückbar.",
+      "Labor: Thrombozytopenie, Quick und Fibrinogen erniedrigt, D-Dimere erhöht: DIC.",
+      "Blutkultur, PCR. Waterhouse-Friderichsen-Syndrom: Nebennierenblutung.",
+    ],
+    schluss: "Nicht wegdrückbare Purpura mit Fieber: Meningokokkensepsis. Ceftriaxon sofort, vor jeder Diagnostik. IgA-Vaskulitis: Allgemeinzustand gut. Enge Kontakte: Rifampicin oder Ciprofloxacin.",
+    marken: [
+      { x: 14, y: 41, rx: 5, ry: 7, krank: true, name: "Sternförmige Purpura", text: "Nicht wegdrückbar." },
+      { x: 43, y: 46, rx: 8, ry: 7, krank: true, name: "Konfluierende Hämorrhagie", text: "Livide, beginnende Nekrose." },
+      { x: 67, y: 74, rx: 5, ry: 9, krank: true, name: "Größere Läsion", text: "Mikrovaskuläre Thrombose." },
+      { x: 78, y: 45, rx: 6, ry: 6, name: "Fingergrundgelenk", text: "Einzelne Petechien." },
+    ],
+  },
+  "mumps": {
+    art: "haut", naeherung: ["normal-gesicht"],
+    hinweis: "Erwachsene, Schwarz-Weiß-Aufnahme. Der Fall zeigt ein Kind.",
+    ort: "Gesicht und Hals, Kind.",
+    kriterien: [
+      "IgM, bei Geimpften PCR aus Wangenabstrich.",
+      "Amylase erhöht (Speichel oder Pankreas).",
+      "Komplikation: Orchitis, Meningitis, Innenohrschwerhörigkeit, Pankreatitis.",
+    ],
+    schluss: "Schwellung mit abstehendem Ohrläppchen: Parotitis epidemica. Eitrige Parotitis: einseitig, Eiter am Stenon-Gang. Lymphknoten lassen den Kieferwinkel frei. Symptomatisch.",
+    marken: [
+      { x: 48, y: 65, rx: 20, ry: 16, krank: true, name: "Schwellung der Glandula parotidea", text: "Teigig, Kieferwinkel verstrichen." },
+      { x: 30, y: 47, rx: 7, ry: 7, krank: true, name: "Abstehendes Ohrläppchen", text: "Angehoben." },
+      { x: 68, y: 28, rx: 5, ry: 4, name: "Auge", text: "Orientierung." },
+    ],
+  },
+  "kopflaus": {
+    art: "parasit",
+    ort: "Lichtmikroskop, dorsal.",
+    kriterien: [
+      "Nachweis lebender Läuse durch nasses Auskämmen.",
+      "Nissen: haften fest, über 1 cm von der Kopfhaut leer.",
+      "Größe 2 bis 3 mm, überlebt ohne Wirt bis 55 Stunden.",
+    ],
+    schluss: "Längliche Laus mit gleich langen Beinpaaren: Pediculus humanus. Kopf- und Kleiderlaus trennt der Fundort. Dimeticon, Wiederholung an Tag 8 bis 10.",
+    marken: [
+      { x: 28, y: 47, rx: 24, ry: 20, krank: true, name: "Segmentiertes Abdomen", text: "Länglich, seitlich pigmentiert." },
+      { x: 74, y: 30, rx: 9, ry: 14, krank: true, name: "Drei Beinpaare mit Klauen", text: "Umgreifen das Haar." },
+      { x: 86, y: 50, rx: 5, ry: 8, krank: true, name: "Caput mit Antennen", text: "Schmaler als der Thorax." },
+    ],
+  },
+  "roeteln": {
+    art: "haut", naeherung: ["normal-ruecken"],
+    hinweis: "Erwachsener, der Fall zeigt ein Kind.",
+    ort: "Rücken, Kind.",
+    kriterien: [
+      "IgM mit Aviditätstest, PCR. IgG-Titeranstieg.",
+      "Nuchale und retroaurikuläre Lymphadenopathie.",
+      "Embryopathie (Gregg): Katarakt, Innenohrschwerhörigkeit, Herzfehler (Ductus arteriosus).",
+    ],
+    schluss: "Nicht konfluierendes Exanthem mit nuchalen Lymphknoten: Röteln. Masern konfluieren und verlaufen schwerer. Klinisch unsicher, daher Serologie. Zwei MMR-Impfungen vor Schwangerschaft.",
+    marken: [
+      { x: 40, y: 45, rx: 24, ry: 26, krank: true, name: "Kleinfleckiges Exanthem", text: "Blassrot, diskret stehend." },
+      { x: 68, y: 67, rx: 13, ry: 14, krank: true, name: "Verdichtetes Erythem", text: "Dekubitale Seite." },
+    ],
+  },
+  "pocken": {
+    art: "haut", naeherung: ["normal-gesicht"],
+    hinweis: "Schwarz-Weiß-Aufnahme, nur das Gesicht.",
+    ort: "Gesicht und Arm, historische Aufnahme 1970er-Jahre.",
+    kriterien: [
+      "Monomorph, derb, tief sitzend, genabelt, Handflächen betroffen.",
+      "Hauptkriterien: Fieberprodrom ab 38,3 °C, klassische Läsionen, gleiches Stadium.",
+      "Letalität etwa 30 %. Eradikation 1980.",
+    ],
+    schluss: "Gleichförmige Pusteln mit akraler Betonung: Variola major. Varizellen sind polymorph und stammbetont, Mpox zeigt Lymphadenopathie. Jeder Verdacht ist sofort zu melden, Tecovirimat.",
+    marken: [
+      { x: 45, y: 48, rx: 24, ry: 24, krank: true, name: "Konfluierende Pusteln im Gesicht", text: "Gleiches Stadium." },
+      { x: 55, y: 85, rx: 26, ry: 11, krank: true, name: "Pusteln am Arm", text: "Zentrifugale Verteilung." },
+    ],
+  },
+  "syphilis-sekundaer": {
+    art: "haut", normalbild: ["normal-handflaeche"],
+    ort: "Handflächen beidseits.",
+    kriterien: [
+      "TPPA oder CLIA als Suchtest, FTA-ABS Bestätigung, VDRL für Aktivität.",
+      "Stadium II: 4 bis 10 Wochen nach Primäraffekt. Condylomata lata, Plaques muqueuses, Alopecia specifica.",
+      "HIV-Test, Neurosyphilis bei Seh- oder Hörstörung.",
+    ],
+    schluss: "Nicht juckende palmoplantare Papeln: Syphilis II. Hand-Fuß-Mund-Krankheit zeigt Bläschen. Benzathin-Penicillin 2,4 Mio. IE i.m., Jarisch-Herxheimer-Reaktion bedenken.",
+    marken: [
+      { x: 25, y: 28, rx: 15, ry: 14, krank: true, name: "Palmare Papeln rechts", text: "Scharf begrenzt, schuppend." },
+      { x: 75, y: 25, rx: 15, ry: 14, krank: true, name: "Palmare Papeln links", text: "Symmetrisch." },
+    ],
+  },
+  "loa-loa": {
+    art: "ausstrich", naeherung: ["normal-blut"],
+    hinweis: "Gleiche Färbung, stärkere Vergrößerung.",
+    ort: "Dünner Blutausstrich, Giemsa-Färbung.",
+    normal: "Nur Erythrozyten, Leukozyten und Thrombozyten, keine mehrzelligen Strukturen.",
+    gewebe: [
+      "Braunviolette Zellverbände: Erythrozyten.",
+      "Fadenförmige, kernhaltige Struktur, ein Vielfaches der Erythrozytenlänge: Mikrofilarie.",
+    ],
+    kriterien: [
+      "L. loa: gescheidet, Kerne bis zur Schwanzspitze, tagsüber im Blut.",
+      "W. bancrofti: Schwanzspitze kernfrei, nachts. Mansonella: ungescheidet.",
+      "Calabar-Schwellung, Wurm unter der Bindehaut, Eosinophilie. Vektor Chrysops.",
+    ],
+    schluss: "Gescheidete Mikrofilarie mit Kernen bis zum Ende: Loa loa. Mikrofilarienzahl vor Therapie bestimmen: Diethylcarbamazin und Ivermectin können bei hoher Last eine Enzephalopathie auslösen.",
+    marken: [
+      { x: 45, y: 40, rx: 22, ry: 18, krank: true, name: "Mikrofilarie", text: "230 bis 300 µm, dichte Kernreihe." },
+      { x: 8, y: 23, rx: 5, ry: 8, krank: true, name: "Zugespitztes Ende", text: "Kerne bis in die Schwanzspitze." },
+      { x: 71, y: 44, rx: 4, ry: 6, name: "Erythrozyt", text: "Größenvergleich." },
+    ],
+  },
+  "trichinellen": {
+    art: "histo", normalbild: ["normal-skelettmuskel"],
+    ort: "Skelettmuskel, HE-Färbung.",
+    normal: "Polygonale Muskelfasern mit randständigen Kernen.",
+    gewebe: [
+      "Eosinophile Fasern mit Bindegewebe: quergestreifte Muskulatur, hier weitgehend umgebaut.",
+      "Runde Kapseln mit basophilem Inhalt: Ammenzellen mit Larven.",
+    ],
+    atypien: [
+      "Umgebende Myositis mit Lymphozyten und Eosinophilen.",
+    ],
+    kriterien: [
+      "Eosinophilie, CK erhöht, periorbitales Ödem, Myalgie, Fieber.",
+      "Serologie ab Woche 2 bis 4. Biopsie (M. deltoideus) ab Woche 3.",
+      "Zystizerkus: ein Skolex pro Zyste, deutlich größer.",
+    ],
+    schluss: "Larven in Ammenzellen: Trichinellose nach rohem Schweine- oder Wildfleisch. Albendazol mit Prednisolon, früh beginnen.",
+    marken: [
+      { x: 23, y: 43, rx: 6, ry: 13, krank: true, name: "Eingerollte Larve", text: "Längs angeschnitten." },
+      { x: 55, y: 41, rx: 5, ry: 6, krank: true, name: "Quer getroffene Larve", text: "In Kollagenkapsel." },
+      { x: 65, y: 9, rx: 5, ry: 6, krank: true, name: "Ammenzelle", text: "Umgewandelte Muskelfaser." },
+      { x: 22, y: 80, rx: 5, ry: 7, krank: true, name: "Weitere Larve", text: "Dichter Befall." },
+    ],
+  },
+  "trichomonas": {
+    art: "mikro",
+    ort: "Vaginalsekret, Giemsa-Färbung.",
+    kriterien: [
+      "Nativpräparat: ruckartige Beweglichkeit, Sensitivität 50 bis 60 %. NAAT: über 95 %.",
+      "pH über 4,5, gelbgrüner, schaumiger Fluor, Kolpitis macularis.",
+      "Bakterielle Vaginose: Clue Cells ohne Entzündung.",
+    ],
+    schluss: "Einkerniger Flagellat: Trichomonas vaginalis. Giardia hat zwei Kerne. Metronidazol 2 × 500 mg für 7 Tage, Partner mitbehandeln.",
+    marken: [
+      { x: 45, y: 55, rx: 33, ry: 27, krank: true, name: "Trophozoit", text: "Birnenförmig, 10 bis 20 µm." },
+      { x: 28, y: 54, rx: 9, ry: 10, krank: true, name: "Nukleus", text: "Exzentrisch, oval." },
+      { x: 28, y: 17, rx: 8, ry: 14, krank: true, name: "Vordere Geißeln", text: "Vier, plus undulierende Membran." },
+    ],
+  },
+  "filzlaus": {
+    art: "parasit",
+    ort: "Lichtmikroskop, dorsal, Maßstab 0,5 mm.",
+    kriterien: [
+      "Prädilektion: Schamhaar, Axilla, Wimpern.",
+      "Maculae coeruleae: bläuliche Flecken.",
+      "STI-Screening. Bei Kindern Befall der Wimpern: Übertragungsweg klären.",
+    ],
+    schluss: "Krabbenförmige Laus mit kräftigen Klauen: Pthirus pubis. Permethrin 5 %, Wimpern mit Vaseline, Partner mitbehandeln.",
+    marken: [
+      { x: 50, y: 55, rx: 18, ry: 32, krank: true, name: "Gedrungener Körper", text: "Breiter als lang, krabbenförmig." },
+      { x: 24, y: 52, rx: 12, ry: 16, krank: true, name: "Kräftige Klauen", text: "Umgreifen das Haar." },
+      { x: 74, y: 35, rx: 10, ry: 12, krank: true, name: "Mittlere und hintere Beine", text: "Stärker als die vorderen." },
+    ],
+  },
+  "kraetzmilbe": {
+    art: "parasit",
+    ort: "Hautgeschabsel, Lichtmikroskop.",
+    kriterien: [
+      "Weibchen gräbt Gang im Stratum corneum, 2 bis 3 Eier pro Tag.",
+      "Nachweis: Dermatoskop, Hautgeschabsel, Klebestreifen.",
+      "Erstinfestation: Juckreiz nach 2 bis 6 Wochen, Reinfestation nach 1 bis 4 Tagen.",
+    ],
+    schluss: "Rundliche Milbe mit kurzen Beinen: Sarcoptes scabiei. Demodex ist wurmförmig. Permethrin 5 %, Ivermectin 200 µg/kg bei Ausbruch oder Crustosa.",
+    marken: [
+      { x: 47, y: 47, rx: 22, ry: 24, krank: true, name: "Milbenkörper", text: "Rundlich, 0,3 bis 0,4 mm, Rückendornen." },
+      { x: 78, y: 49, rx: 7, ry: 6, krank: true, name: "Vordere Beine", text: "Mit Haftstielen." },
+      { x: 52, y: 77, rx: 12, ry: 6, krank: true, name: "Weitere Beine", text: "Kurz, konisch." },
+    ],
+  },
+  "tunga-penetrans": {
+    art: "haut", naeherung: ["normal-fuss"],
+    hinweis: "Seitenansicht, der Fall zeigt eine andere Ansicht des Fußes.",
+    ort: "Fuß, Nahaufnahme.",
+    kriterien: [
+      "Fortaleza-Klassifikation I bis V.",
+      "Prädilektion: periungual, Zehen, Ferse. Dermatoskopie: weiße Kette.",
+      "Tropen Lateinamerikas und Afrikas, Barfußlaufen.",
+    ],
+    schluss: "Perlartige Papel mit schwarzem Zentrum: Tungiasis. Bei Myiasis bewegt sich die Larve. Entfernung mit steriler Nadel, Dimeticon, Tetanusschutz prüfen.",
+    marken: [
+      { x: 32, y: 63, rx: 11, ry: 16, krank: true, name: "Weißliche Papel", text: "Mit Eiern gefülltes Weibchen." },
+      { x: 33, y: 55, rx: 4, ry: 5, krank: true, name: "Zentraler dunkler Punkt", text: "Hinterende mit Atem- und Legeöffnung." },
+      { x: 70, y: 60, rx: 15, ry: 10, name: "Umgebende Haut", text: "Reizlos." },
+    ],
+  },
+  "myiasis": {
+    art: "haut", naeherung: ["normal-hautrelief"],
+    hinweis: "Unauffällige Haut in Nahaufnahme, Körperregion nicht angegeben.",
+    ort: "Haut, Nahaufnahme.",
+    kriterien: [
+      "Dermatobia hominis (Lateinamerika), Cordylobia anthropophaga (Afrika).",
+      "Bewegungsgefühl im Knoten, Luftblasen unter Flüssigkeit. Sonographie: bewegliche Larve.",
+      "Kein Ansprechen auf Antibiotika.",
+    ],
+    schluss: "Furunkel mit Porus nach Tropenreise: furunkulöse Myiasis. Porus mit Vaseline okkludieren, Larve extrahieren, nicht zerquetschen.",
+    marken: [
+      { x: 46, y: 50, rx: 7, ry: 11, krank: true, name: "Furunkelartiger Knoten", text: "Erythematös, livide." },
+      { x: 46, y: 49, rx: 3, ry: 4, krank: true, name: "Zentraler Porus", text: "Atemöffnung der Larve." },
+      { x: 80, y: 70, rx: 12, ry: 14, name: "Umgebende Haut", text: "Unauffällig." },
+    ],
+  },
+  "peitschenwurm": {
+    art: "parasit",
+    ort: "Adulter Wurm, Dunkelfeld.",
+    kriterien: [
+      "Eier: zitronenförmig mit zwei Polpfropfen.",
+      "Klinik: meist asymptomatisch, massiv: Dysenterie, Rektumprolaps, Eisenmangel.",
+      "Kato-Katz zur Quantifizierung.",
+    ],
+    schluss: "Fadendünnes Vorder- und dickes Hinterende: Trichuris trichiura. Mebendazol oder Albendazol über drei Tage, kombiniert mit Ivermectin.",
+    marken: [
+      { x: 27, y: 20, rx: 26, ry: 18, krank: true, name: "Dünnes Vorderende", text: "Peitschenförmig, in der Mukosa verankert." },
+      { x: 58, y: 78, rx: 34, ry: 16, krank: true, name: "Dickes Hinterende", text: "Darm und Genitalorgane." },
+    ],
+  },
+  "hakenwurm-larve": {
+    art: "parasit",
+    ort: "Larve, Lichtmikroskop.",
+    kriterien: [
+      "Ancylostoma duodenale, Necator americanus. Perkutane Invasion.",
+      "Eisenmangelanämie und Eosinophilie. Eier dünnschalig im Stuhl.",
+      "Rhabditiforme Hakenwurmlarve: lange Mundhöhle.",
+    ],
+    schluss: "Schlanke Larve mit spitzem Schwanz: Hakenwurm. Strongyloides hat eine kurze Mundhöhle und einen gekerbten Schwanz. Albendazol 400 mg, Eisen.",
+    marken: [
+      { x: 30, y: 40, rx: 24, ry: 30, krank: true, name: "Filariforme Larve", text: "Schlank, etwa 0,6 mm." },
+      { x: 73, y: 78, rx: 7, ry: 16, krank: true, name: "Zugespitztes Hinterende", text: "Strongyloides: gekerbt." },
+    ],
+  },
+  "rinderbandwurm": {
+    art: "parasit",
+    ort: "Adulter Wurm, Maßstab am unteren Rand.",
+    kriterien: [
+      "T. saginata: Skolex ohne Haken, 15 bis 20 Uterusäste.",
+      "Bewegliche Proglottiden im Stuhl. Eier von T. solium nicht unterscheidbar.",
+      "Rohes Rindfleisch, keine Zystizerkose beim Menschen.",
+    ],
+    schluss: "Meterlanger, gegliederter Wurm: Taenia, Artbestimmung über Skolex oder Proglottide. Praziquantel 10 mg/kg einmalig oder Niclosamid.",
+    marken: [
+      { x: 45, y: 45, rx: 36, ry: 38, krank: true, name: "Strobila", text: "4 bis 10 m, über 1000 Proglottiden." },
+      { x: 94, y: 55, rx: 3, ry: 22, krank: true, name: "Schmaler Halsteil", text: "Nahe dem Skolex." },
+      { x: 53, y: 94, rx: 12, ry: 3, name: "Maßstab", text: "Größenangabe." },
+    ],
+  },
+  "fischbandwurm": {
+    art: "parasit",
+    ort: "Proglottidenkette, Dunkelfeld.",
+    kriterien: [
+      "Skolex mit zwei Sauggruben (Bothrien), bis 15 m.",
+      "Eier: gedeckelt, oval.",
+      "Vitamin-B12-Mangel mit megaloblastärer Anämie in wenigen Prozent.",
+    ],
+    schluss: "Breite Glieder mit zentraler Uterusrosette: Diphyllobothrium latum. Bei Taenia liegt der Genitalporus seitlich. Roher Süßwasserfisch. Praziquantel.",
+    marken: [
+      { x: 45, y: 42, rx: 40, ry: 16, krank: true, name: "Proglottiden", text: "Breiter als lang." },
+      { x: 45, y: 40, rx: 30, ry: 5, krank: true, name: "Zentraler Uterus", text: "Rosettenförmig, dunkel." },
+    ],
+  },
+  "grosser-leberegel": {
+    art: "parasit",
+    ort: "Adulter Egel, makroskopisch.",
+    kriterien: [
+      "Infektion über Brunnenkresse mit Metazerkarien.",
+      "Akut: Fieber, Oberbauchschmerz, Eosinophilie, hypodense Straßen in der Leber. Chronisch: Cholangitis.",
+      "Serologie, Eier erst nach 3 bis 4 Monaten.",
+    ],
+    schluss: "Blattform mit Kopfkegel und Schultern: Fasciola hepatica. Clonorchis ist schlanker und kleiner. Triclabendazol, Praziquantel ist unwirksam.",
+    marken: [
+      { x: 13, y: 38, rx: 7, ry: 7, krank: true, name: "Kopfkegel", text: "Mit Mundsaugnapf." },
+      { x: 27, y: 36, rx: 9, ry: 9, krank: true, name: "Schultern", text: "Artmerkmal." },
+      { x: 62, y: 48, rx: 28, ry: 14, krank: true, name: "Blattförmiger Körper", text: "2 bis 4 cm, verzweigter Darm." },
+    ],
+  },
+  "clonorchis": {
+    art: "parasit",
+    ort: "Adulter Egel, Karminfärbung.",
+    kriterien: [
+      "Länge 10 bis 25 mm. Eier gedeckelt, 30 µm.",
+      "Roher Süßwasserfisch, Ostasien.",
+      "Risiko: Cholangiokarzinom, rezidivierende pyogene Cholangitis.",
+    ],
+    schluss: "Lanzettförmig mit verzweigten Hoden: Clonorchis sinensis. Opisthorchis hat gelappte Hoden. Praziquantel.",
+    marken: [
+      { x: 45, y: 48, rx: 18, ry: 18, krank: true, name: "Uterus mit Eiern", text: "Dunkel, geschlängelt." },
+      { x: 82, y: 48, rx: 13, ry: 16, krank: true, name: "Verzweigte Hoden", text: "Posterior, Artmerkmal." },
+      { x: 5, y: 55, rx: 5, ry: 9, krank: true, name: "Mundsaugnapf", text: "Vorderende." },
+    ],
+  },
+  "paragonimus": {
+    art: "mikro",
+    ort: "Sputum oder Stuhl, Nativpräparat.",
+    kriterien: [
+      "Sputum rostbraun, Hämoptysen, Eosinophilie, Pleuraerguss.",
+      "Rohe Süßwasserkrabben.",
+      "Röntgen: Kavernen, imitiert Tuberkulose, säurefeste Stäbchen fehlen.",
+    ],
+    schluss: "Großes, gedeckeltes Ei mit verdicktem Gegenpol: Paragonimus. Fasciola-Eier haben gleichmäßig dünne Schalen. Praziquantel über drei Tage.",
+    marken: [
+      { x: 55, y: 48, rx: 34, ry: 36, krank: true, name: "Großes, ovales Ei", text: "80 bis 120 µm, goldbraun." },
+      { x: 86, y: 30, rx: 7, ry: 17, krank: true, name: "Deckelpol", text: "Operculum mit Schulter." },
+      { x: 26, y: 64, rx: 6, ry: 14, krank: true, name: "Verdickter Gegenpol", text: "Schalenverdickung." },
+    ],
+  },
+  "entamoeba-histolytica": {
+    art: "mikro",
+    ort: "Stuhl, Trophozoit, Trichromfärbung.",
+    kriterien: [
+      "Erythrophagozytose: E. histolytica. Zysten: PCR oder Antigen zur Abgrenzung von E. dispar.",
+      "E. coli: exzentrisches Karyosom, bis acht Kerne in der Zyste.",
+      "Leberabszess: Serologie positiv über 90 %, Stuhl oft negativ.",
+    ],
+    schluss: "Trophozoit mit Erythrozyten: invasive Amöbiasis. Metronidazol, danach Paromomycin gegen Darmlumenformen. CED vor Steroidgabe abgrenzen.",
+    marken: [
+      { x: 48, y: 31, rx: 8, ry: 6, krank: true, name: "Nukleus", text: "Zentrales Karyosom, feines randständiges Chromatin." },
+      { x: 65, y: 38, rx: 5, ry: 4, krank: true, name: "Phagozytierter Erythrozyt", text: "Beweis für Pathogenität." },
+      { x: 49, y: 69, rx: 5, ry: 4, krank: true, name: "Weiterer Erythrozyt", text: "Intrazytoplasmatisch." },
+      { x: 57, y: 52, rx: 7, ry: 5, krank: true, name: "Weitere Einschlüsse", text: "Rötlich." },
+    ],
+  },
+  "akanthamoeben": {
+    art: "mikro",
+    ort: "Zyste, Phasenkontrast.",
+    kriterien: [
+      "Keratitis: Kontaktlinsen, Leitungswasser, Schmerz stärker als Befund, Ringinfiltrat, Perineuritis.",
+      "Hornhautabrasio: PCR, Kultur auf E.-coli-Rasen, konfokale Mikroskopie.",
+      "Granulomatöse Enzephalitis bei Immunsuppression.",
+    ],
+    schluss: "Doppelwandige, polygonale Zyste: Acanthamoeba. Naegleria bildet glatte Zysten. PHMB oder Chlorhexidin mit Propamidin über Monate, Steroide zunächst meiden.",
+    marken: [
+      { x: 51, y: 47, rx: 13, ry: 15, krank: true, name: "Zyste mit Doppelwand", text: "Ektozyste gewellt." },
+      { x: 51, y: 48, rx: 9, ry: 11, krank: true, name: "Endozyste", text: "Polygonal, Zellinhalt." },
+    ],
+  },
+  "plasmodium-vivax": {
+    art: "ausstrich", normalbild: ["normal-blut"],
+    ort: "Dünner Blutausstrich, Giemsa-Färbung.",
+    normal: "Gleich große Erythrozyten ohne Einschlüsse.",
+    gewebe: [
+      "Blassblaue Scheiben mit zentraler Aufhellung: Erythrozyten.",
+      "Größere Zelle mit violetter Körnelung und Parasit: befallener Erythrozyt.",
+    ],
+    kriterien: [
+      "P. vivax und ovale: Vergrößerung, Schüffner-Tüpfelung, Retikulozyten. P. malariae: Bandform, normale Größe.",
+      "Hypnozoiten in der Leber: Rezidiv nach Monaten.",
+      "Glukose-6-Phosphat-Dehydrogenase vor Primaquin.",
+    ],
+    schluss: "Vergrößerter Erythrozyt mit amöboidem Parasit: Malaria tertiana. P. falciparum lässt die Größe unverändert. ACT oder Chloroquin, danach Primaquin.",
+    marken: [
+      { x: 53, y: 55, rx: 8, ry: 11, krank: true, name: "Vergrößerter, befallener Erythrozyt", text: "Schüffner-Tüpfelung." },
+      { x: 25, y: 20, rx: 6, ry: 8, krank: true, name: "Amöboider Trophozoit", text: "Unregelmäßig geformt." },
+      { x: 58, y: 32, rx: 6, ry: 8, name: "Nicht befallener Erythrozyt", text: "Größenvergleich." },
+    ],
+  },
+  "trypanosoma-cruzi": {
+    art: "ausstrich", normalbild: ["normal-blut"],
+    ort: "Dünner Blutausstrich, sechs Ausschnitte, Giemsa-Färbung.",
+    normal: "Zwischen den Erythrozyten nur Thrombozyten.",
+    gewebe: [
+      "Blaue, kernlose Scheiben: Erythrozyten.",
+      "Extrazellulärer Flagellat: Trypomastigote.",
+    ],
+    kriterien: [
+      "Akut: Parasiten im Blut. Chronisch: zwei verschiedene Serologien.",
+      "Chagom, Romaña-Zeichen. Chronisch: dilatative Kardiomyopathie, Megaösophagus, Megakolon.",
+      "Vektor Raubwanze, konnatal, Transfusion.",
+    ],
+    schluss: "C-förmige Trypomastigote mit großem Kinetoplast: T. cruzi, Chagas-Krankheit. Benznidazol akut, konnatal und im Reaktivierungsfall. EKG mit Rechtsschenkelblock beachten.",
+    marken: [
+      { x: 28, y: 17, rx: 13, ry: 8, krank: true, name: "Trypomastigote", text: "C- oder S-förmig." },
+      { x: 26, y: 51, rx: 9, ry: 8, krank: true, name: "Trypomastigote mit Kinetoplast", text: "Groß, terminal." },
+      { x: 28, y: 85, rx: 12, ry: 7, krank: true, name: "C-Form", text: "Artmerkmal." },
+      { x: 40, y: 45, rx: 6, ry: 5, name: "Erythrozyt", text: "Nicht befallen." },
+    ],
+  },
+  "leishmania-amastigot": {
+    art: "ausstrich", naeherung: ["normal-knochenmark"],
+    hinweis: "HE-Schnitt statt Ausstrich.",
+    ort: "Knochenmarkausstrich, Giemsa-Färbung.",
+    normal: "Makrophagen mit leerem oder detritushaltigem Zytoplasma, keine Einschlüsse mit Kern und Kinetoplast.",
+    gewebe: [
+      "Große optisch leere Räume: Fettvakuolen des Markausstrichs.",
+      "Zelle mit exzentrischem Kern und vakuolisiertem Zytoplasma: Makrophage.",
+    ],
+    kriterien: [
+      "Kern plus stäbchenförmiger Kinetoplast: Leishmania. Histoplasma: Hof, kein Kinetoplast.",
+      "Pentade: Fieber, Splenomegalie, Panzytopenie, Hypergammaglobulinämie, Gewichtsverlust.",
+      "PCR aus Blut oder Mark, rK39-Schnelltest. HIV-Test.",
+    ],
+    schluss: "Amastigoten im Makrophagen: viszerale Leishmaniose. Vektor Sandmücke, auch Mittelmeerraum. Liposomales Amphotericin B.",
+    marken: [
+      { x: 55, y: 52, rx: 11, ry: 14, krank: true, name: "Befallener Makrophage", text: "Multiple Einschlüsse." },
+      { x: 53, y: 56, rx: 7, ry: 6, krank: true, name: "Amastigoten", text: "2 bis 4 µm, Kern und Kinetoplast." },
+      { x: 30, y: 75, rx: 9, ry: 12, name: "Fettvakuole", text: "Normalbestandteil." },
+    ],
+  },
+  "pneumokokken-liquor": {
+    art: "mikro",
+    ort: "Liquor, Fluoreszenz-Antikörperfärbung.",
+    kriterien: [
+      "Gram: grampositive Diplokokken. Alpha-Hämolyse, optochinempfindlich, gallelöslich.",
+      "Liquor: Pleozytose über 1000/µl, Laktat über 3,5 mmol/l, Glukosequotient unter 0,3.",
+      "Antigen in Urin und Liquor.",
+    ],
+    schluss: "Bekapselte Diplokokken: S. pneumoniae. Meningokokken sind gramnegativ und semmelförmig. Dexamethason vor oder mit Ceftriaxon und Ampicillin.",
+    marken: [
+      { x: 55, y: 32, rx: 7, ry: 11, krank: true, name: "Diplokokken", text: "Lanzettförmig, paarig." },
+      { x: 20, y: 91, rx: 4, ry: 5, krank: true, name: "Einzelnes Paar", text: "Kapselrand leuchtend." },
+      { x: 84, y: 50, rx: 6, ry: 7, krank: true, name: "Kurze Kette", text: "Gleiche Morphologie." },
+    ],
+  },
+  "staphylokokken-rem": {
+    art: "mikro",
+    ort: "Rasterelektronenmikroskop, nachträglich koloriert, Maßstab 1 µm.",
+    kriterien: [
+      "Koagulase positiv, Katalase positiv, Beta-Hämolyse.",
+      "MRSA: mecA oder mecC (PBP2a), Cefoxitin-Resistenz.",
+      "Bakteriämie: Echokardiographie, Kontrollkulturen alle 48 Stunden.",
+    ],
+    schluss: "Kokken in Haufen: Staphylokokken, die Spezies zeigt erst die Koagulase. Streptokokken teilen sich in einer Ebene und bilden Ketten. MSSA: Flucloxacillin oder Cefazolin.",
+    marken: [
+      { x: 60, y: 68, rx: 24, ry: 20, krank: true, name: "Haufenförmig gelagerte Kokken", text: "Traubenform." },
+      { x: 31, y: 13, rx: 6, ry: 10, krank: true, name: "Einzelner Kokkus", text: "Etwa 0,8 µm." },
+      { x: 38, y: 38, rx: 10, ry: 12, krank: true, name: "Teilungsstadium", text: "Teilung in mehreren Ebenen." },
+    ],
+  },
+  "borrelien-dunkelfeld": {
+    art: "mikro",
+    ort: "Dunkelfeldmikroskopie.",
+    kriterien: [
+      "Borrelien: weit gewunden, Giemsa-anfärbbar. Treponemen: eng, regelmäßig. Leptospiren: Endhaken.",
+      "Klinisch: Serologie zweistufig (ELISA, Immunoblot), PCR aus Haut oder Gelenk.",
+      "IgM ist kein Therapiemarker.",
+    ],
+    schluss: "Weit gewundene Spirochäten: Borrelia. Das Stadium bestimmt die Therapie: Doxycyclin, bei Neuroborreliose auch Ceftriaxon.",
+    marken: [
+      { x: 45, y: 27, rx: 9, ry: 9, krank: true, name: "Spirochäte", text: "10 bis 30 µm, 4 bis 10 weite Windungen." },
+      { x: 52, y: 52, rx: 5, ry: 8, krank: true, name: "Weitere Spirochäte", text: "Unregelmäßige Windungen." },
+      { x: 72, y: 37, rx: 3, ry: 9, krank: true, name: "Gestreckte Form", text: "Lebhaft beweglich." },
+    ],
+  },
+  "proteus-schwaermen": {
+    art: "mikro",
+    ort: "Agarplatte mit drei Impfstellen.",
+    kriterien: [
+      "Peritriche Begeißelung, Schwärmen auf Blutagar, Hemmung auf MacConkey und CLED.",
+      "Urease stark positiv, Indol negativ (P. mirabilis), H2S positiv.",
+      "Harn-pH über 7: Struvitsteine.",
+    ],
+    schluss: "Wellenförmiges Schwärmen: Proteus. Pseudomonas breitet sich ohne Ringe aus und riecht süßlich. Intrinsisch resistent gegen Nitrofurantoin und Colistin.",
+    marken: [
+      { x: 26, y: 45, rx: 13, ry: 22, krank: true, name: "Konzentrische Schwarmringe", text: "Phasenweise Ausbreitung." },
+      { x: 66, y: 32, rx: 14, ry: 17, krank: true, name: "Zweite Impfstelle", text: "Ringförmig." },
+      { x: 62, y: 68, rx: 15, ry: 18, krank: true, name: "Dritte Impfstelle", text: "Trennlinie zwischen den Kolonien." },
+    ],
+  },
+  "clostridium-tetani": {
+    art: "mikro",
+    ort: "Reinkultur, Sporenfärbung.",
+    kriterien: [
+      "Tetanus ist eine klinische Diagnose: Trismus, Opisthotonus, Krämpfe bei klarem Bewusstsein.",
+      "Erregernachweis gelingt nur in etwa 30 %.",
+      "Tetanospasmin hemmt GABA- und Glycinfreisetzung.",
+    ],
+    schluss: "Terminale runde Spore: C. tetani. C. botulinum und C. difficile bilden subterminale, ovale Sporen. Humanes Tetanus-Immunglobulin, Débridement, Metronidazol, Magnesium.",
+    marken: [
+      { x: 25, y: 50, rx: 14, ry: 16, krank: true, name: "Stäbchen mit terminaler Spore", text: "Trommelschlegelform." },
+      { x: 50, y: 68, rx: 4, ry: 9, krank: true, name: "Einzelnes Stäbchen", text: "Runde, aufgetriebene Spore." },
+      { x: 70, y: 45, rx: 17, ry: 30, krank: true, name: "Konglomerat", text: "Obligat anaerob." },
+    ],
+  },
+  "bakteriophage": {
+    art: "mikro",
+    ort: "Transmissionselektronenmikroskop, Negativkontrast, Maßstab 100 nm.",
+    kriterien: [
+      "Lytisch: Zerstörung der Zelle. Lysogen: Integration als Prophage.",
+      "Transduktion von Toxinen: Diphtherie, Cholera, Shiga, Botulinum, erythrogenes Toxin.",
+      "Phagentherapie: Einzelfallanwendung bei Multiresistenz.",
+    ],
+    schluss: "Kopf-Schwanz-Aufbau: Bakteriophage. Humanpathogene Viren haben keinen Schwanz.",
+    marken: [
+      { x: 60, y: 33, rx: 15, ry: 18, krank: true, name: "Kapsid", text: "Länglich-ikosaedrisch, enthält DNA." },
+      { x: 46, y: 63, rx: 6, ry: 14, krank: true, name: "Kontraktile Schwanzscheide", text: "Injektion des Genoms." },
+      { x: 37, y: 85, rx: 9, ry: 5, krank: true, name: "Basalplatte und Fasern", text: "Rezeptorbindung." },
+    ],
+  },
+  "clue-cells": {
+    art: "mikro",
+    ort: "Vaginalabstrich, Nativ- oder Papanicolaou-Präparat.",
+    kriterien: [
+      "Amsel (3 von 4): dünner homogener Fluor, pH über 4,5, Amingeruch mit KOH, Clue Cells über 20 %.",
+      "Nugent-Score im Gram ab 7.",
+      "Kaum Leukozyten, sonst Mischinfektion.",
+    ],
+    schluss: "Epithelzellen mit Bakterienrasen: bakterielle Vaginose. Trichomonaden bewegen sich und verursachen Entzündung. Metronidazol oder Clindamycin, in der Schwangerschaft bei Symptomen behandeln.",
+    marken: [
+      { x: 13, y: 23, rx: 13, ry: 15, krank: true, name: "Clue Cell", text: "Bakterienrasen, Rand unscharf." },
+      { x: 20, y: 71, rx: 13, ry: 10, krank: true, name: "Weitere Clue Cells", text: "Gardnerella-Biofilm." },
+      { x: 56, y: 22, rx: 8, ry: 7, name: "Plattenepithelzelle", text: "Scharfer Rand, transparent." },
+    ],
+  },
+  "candida-gram": {
+    art: "mikro", normalbild: ["normal-gram-rachen"],
+    ort: "Abstrich, Gram-Färbung.",
+    kriterien: [
+      "Pseudohyphen: Gewebeinvasion. Blastosporen allein: Kolonisation möglich.",
+      "Keimschlauchtest positiv: C. albicans. C. glabrata bildet keine Pseudohyphen.",
+      "Candidämie: Echinocandin, Katheter entfernen, Augenspiegelung, Echokardiographie.",
+    ],
+    schluss: "Pseudohyphen mit Sprosszellen: Candida. Aspergillus hat echte septierte Hyphen mit 45°-Verzweigung.",
+    marken: [
+      { x: 57, y: 32, rx: 10, ry: 20, krank: true, name: "Pseudohyphe", text: "Eingeschnürt, grampositiv." },
+      { x: 27, y: 18, rx: 4, ry: 7, krank: true, name: "Blastospore", text: "Oval, 4 bis 6 µm." },
+      { x: 38, y: 53, rx: 5, ry: 6, krank: true, name: "Sprossende Hefe", text: "Dunkel violett." },
+      { x: 45, y: 88, rx: 8, ry: 7, name: "Epithelzelle", text: "Gramnegativ, rosa." },
+    ],
+  },
+  "blastomyces": {
+    art: "histo", naeherung: ["normal-lunge"],
+    hinweis: "HE statt Versilberung oder Zytologie. Alveolen normal leer, keine Pilzelemente.",
+    ort: "Gewebe, Grocott-Versilberung.",
+    normal: "In der Grocott-Versilberung keine schwarz konturierten Körper.",
+    gewebe: [
+      "Grün gegengefärbter Hintergrund: Wirtsgewebe.",
+      "Schwarze, runde Wände: Pilzzellen.",
+    ],
+    atypien: [
+      "Wand doppelt konturiert, meist eine Tochterzelle.",
+    ],
+    kriterien: [
+      "Größe und Sprossung: Blastomyces breitbasig, Cryptococcus schmalbasig mit Kapsel, Histoplasma 2 bis 4 µm intrazellulär, Paracoccidioides multipel.",
+      "Kultur bei 25 und 37 °C, Antigen in Urin.",
+      "Nordamerika, Große Seen und Mississippi.",
+    ],
+    schluss: "Große Hefe mit breitbasiger Sprossung: Blastomykose. Lunge, Haut, Knochen. Itraconazol, schwer liposomales Amphotericin B.",
+    marken: [
+      { x: 62, y: 34, rx: 14, ry: 13, krank: true, name: "Hefezelle", text: "8 bis 15 µm, dicke Wand." },
+      { x: 48, y: 34, rx: 6, ry: 8, krank: true, name: "Breitbasige Sprossung", text: "Artmerkmal." },
+      { x: 52, y: 70, rx: 12, ry: 13, krank: true, name: "Zweites sprossendes Paar", text: "Tochterzelle am Rand." },
+    ],
+  },
+  "tularaemie": {
+    art: "haut", naeherung: ["normal-nagel"],
+    hinweis: "Handrücken und Finger, gleiche Region, andere Haltung.",
+    ort: "Handrücken.",
+    kriterien: [
+      "Ulzeroglandulär: Ulkus plus schmerzhafte regionale Lymphadenopathie.",
+      "Serologie ab Woche 2, PCR aus Ulkus. Labor vorwarnen (BSL-3).",
+      "Exposition: Hasen, Zecken, Bremsen.",
+    ],
+    schluss: "Ulkus mit Lymphknotenschwellung nach Hasenkontakt: Tularämie. Milzbrand ist schmerzlos mit schwarzer Eschar. Ciprofloxacin, schwer Gentamicin. Betalaktame sind wirkungslos.",
+    marken: [
+      { x: 56, y: 45, rx: 11, ry: 15, krank: true, name: "Ulkus", text: "Ausgestanzt, gelblicher Grund." },
+      { x: 54, y: 43, rx: 17, ry: 22, krank: true, name: "Erythematöser Randwall", text: "Induriert." },
+      { x: 25, y: 75, rx: 14, ry: 12, name: "Umgebende Haut", text: "Leicht gerötet." },
+    ],
+  },
+  "mpox": {
+    art: "haut", naeherung: ["normal-nagel"],
+    hinweis: "Handrücken und Finger, gleiche Region, andere Haltung.",
+    ort: "Finger, Verlauf A bis D.",
+    kriterien: [
+      "PCR aus Läsion. Monomorphe Stadien, genital und perioral betont.",
+      "Lymphadenopathie: Abgrenzung zu Varizellen.",
+      "Kontakt innerhalb von 21 Tagen. HIV und weitere STI testen.",
+    ],
+    schluss: "Derbe Pustel mit Übergang zur Eschar und Lymphknotenschwellung: Mpox. Symptomatisch, Impfung mit MVA-BN bis 4 Tage nach Exposition. Isolation bis zum Abfallen der Krusten.",
+    marken: [
+      { x: 25, y: 25, rx: 5, ry: 5, krank: true, name: "Frühe Pustel (A)", text: "Weißlich, derb." },
+      { x: 76, y: 26, rx: 6, ry: 5, krank: true, name: "Vergrößerte Läsion (B)", text: "Ödem, zentrale Dellung." },
+      { x: 24, y: 77, rx: 6, ry: 6, krank: true, name: "Hämorrhagisch-nekrotisches Stadium (C)", text: "Dunkel." },
+      { x: 76, y: 76, rx: 5, ry: 6, krank: true, name: "Eschar mit Randwall (D)", text: "Abheilung." },
+    ],
+  },
+  "frambosie": {
+    art: "haut", naeherung: ["normal-unterschenkel"],
+    hinweis: "Dorsalansicht, der Fall zeigt eine andere Seite des Unterschenkels.",
+    ort: "Unterschenkel, Kind.",
+    kriterien: [
+      "Treponema pallidum subsp. pertenue, nicht sexuell übertragen.",
+      "Syphilisserologie positiv, nicht unterscheidbar. PCR differenziert.",
+      "Spätstadium: Knochen- und Knorpeldestruktion.",
+    ],
+    schluss: "Schmerzloses, granulierendes Ulkus beim Kind in den Tropen: Frambösie. Haemophilus ducreyi verursacht ein gleiches Bild, PCR. Azithromycin 30 mg/kg einmalig.",
+    marken: [
+      { x: 42, y: 34, rx: 9, ry: 7, krank: true, name: "Primärläsion („Mutterpapel“)", text: "Ulzeriert, granulierend." },
+      { x: 45, y: 70, rx: 18, ry: 16, name: "Umgebende Haut", text: "Unauffällig." },
+    ],
+  },
+  "erythema-marginatum": {
+    art: "haut", naeherung: ["normal-unterschenkel"],
+    hinweis: "Dorsalansicht, der Fall zeigt eine andere Seite des Unterschenkels.",
+    ort: "Unterschenkel, historisches Aquarell.",
+    kriterien: [
+      "Jones-Kriterien 2015, Major: Karditis, Polyarthritis, Chorea, Erythema marginatum, subkutane Knoten. Minor: Fieber, Arthralgie, BSG oder CRP, PR-Verlängerung.",
+      "Diagnose: zwei Major oder ein Major und zwei Minor plus Streptokokkennachweis.",
+      "Flüchtig, stammbetont, nicht juckend, unter 5 %.",
+    ],
+    schluss: "Flüchtige polyzyklische Erytheme nach Streptokokkenangina: rheumatisches Fieber. Erythema migrans persistiert. Echokardiographie, Penicillin, Sekundärprophylaxe über Jahre.",
+    marken: [
+      { x: 38, y: 48, rx: 22, ry: 16, krank: true, name: "Anuläre, polyzyklische Erytheme", text: "Rosa, zentral blass." },
+      { x: 78, y: 60, rx: 14, ry: 18, name: "Fuß und distaler Unterschenkel", text: "Ausgespart." },
+    ],
+  },
+  "epidermophyton": {
+    art: "mikro",
+    ort: "Kultur, Lactophenolblau.",
+    kriterien: [
+      "Epidermophyton: nur Makrokonidien, keulenförmig, in Gruppen. Trichophyton: viele Mikrokonidien. Microsporum: spindelförmig, raue Wand.",
+      "Befällt Haut und Nägel, nie das Haar.",
+      "Kolonie: gelb-grünlich, samtig.",
+    ],
+    schluss: "Glatte Keulen ohne Mikrokonidien: E. floccosum. Typisch Tinea inguinalis und pedis. Terbinafin.",
+    marken: [
+      { x: 43, y: 38, rx: 21, ry: 21, krank: true, name: "Makrokonidie", text: "Keulenförmig, glatte Wand, 2 bis 5 Kammern." },
+      { x: 57, y: 58, rx: 9, ry: 20, krank: true, name: "Chlamydosporen", text: "Rundlich, in Ketten." },
+      { x: 92, y: 60, rx: 6, ry: 20, name: "Hyphe", text: "Septiert." },
+    ],
+  },
+  "aktinomykose-druse": {
+    art: "histo", naeherung: ["normal-haut"],
+    hinweis: "Haut als Referenzgewebe, der Fall stammt aus einem Weichgewebsabszess.",
+    ort: "Gewebe, HE-Färbung.",
+    normal: "Kein Abszess, keine basophile Kolonie.",
+    gewebe: [
+      "Dichte Ansammlung segmentkerniger Granulozyten: Abszess.",
+      "Basophile, amorphe Struktur ohne Zellkerne: Bakterienkolonie.",
+    ],
+    atypien: [
+      "Peripher eosinophile Kolben (Splendore-Hoeppli-Phänomen).",
+    ],
+    kriterien: [
+      "Gram-positiv, fadenförmig verzweigt, nicht säurefest. Nocardia: partiell säurefest, aerob.",
+      "Kultur anaerob 10 bis 14 Tage, Labor informieren.",
+      "Klinik: brettharte zervikofaziale Schwellung, Fisteln, Schwefelkörner. Pelvin bei Spirale.",
+    ],
+    schluss: "Druse im Abszess: Aktinomykose. Ausbreitung ohne Rücksicht auf Gewebegrenzen imitiert ein Karzinom. Aminopenicillin hoch dosiert über Monate.",
+    marken: [
+      { x: 43, y: 50, rx: 9, ry: 11, krank: true, name: "Druse", text: "Basophil, strahliger Rand." },
+      { x: 43, y: 50, rx: 20, ry: 22, krank: true, name: "Granulozytärer Saum", text: "Eitrige Entzündung." },
+      { x: 80, y: 30, rx: 12, ry: 14, name: "Entzündliches Infiltrat", text: "Plasmazellen, Erythrozyten." },
+    ],
+  },
+  "chromomykose": {
+    art: "histo", normalbild: ["normal-haut"],
+    ort: "Haut, HE-Färbung.",
+    normal: "Stratum corneum ohne Einschlüsse.",
+    gewebe: [
+      "Lamelläres Keratin und eosinophile Matrix: hyperkeratotische Epidermis.",
+      "Braune, doppelt konturierte Körper: pigmentierte Pilzzellen.",
+    ],
+    atypien: [
+      "Pseudoepitheliomatöse Hyperplasie und eitrig-granulomatöse Entzündung.",
+    ],
+    kriterien: [
+      "Sklerotiekörper sind beweisend. Melanin färbt sie ohne Spezialfärbung.",
+      "Erreger: Fonsecaea pedrosoi, Cladophialophora carrionii.",
+      "Verruköse Plaque nach Verletzung in den Tropen, Jahre.",
+    ],
+    schluss: "Braune, septierte Rundkörper: Chromoblastomykose. Das Plattenepithelkarzinom sieht klinisch ähnlich aus und kann entstehen. Itraconazol, Terbinafin, Kryotherapie.",
+    marken: [
+      { x: 65, y: 25, rx: 9, ry: 10, krank: true, name: "Sklerotiekörper", text: "„Kupferpfennige“, braun." },
+      { x: 40, y: 72, rx: 10, ry: 10, krank: true, name: "Weitere Sklerotiekörper", text: "Septiert in zwei Ebenen." },
+      { x: 13, y: 36, rx: 4, ry: 7, krank: true, name: "Transepidermale Elimination", text: "Randständig." },
+    ],
+  },
+  "hiv-rem": {
+    art: "mikro",
+    ort: "Rasterelektronenmikroskop, koloriert.",
+    kriterien: [
+      "Suchtest: HIV-1/2-Antikörper und p24-Antigen, ab 6 Wochen sicher negativ. Bestätigung: Immunoblot oder PCR.",
+      "Fiebig-Stadien, CD4-Zellen und Viruslast.",
+      "AIDS: CD4 unter 200/µl oder definierende Erkrankung.",
+    ],
+    schluss: "Knospung an der Zellmembran eines Lymphozyten: Retrovirus. Morphologie ersetzt keine Diagnostik. Therapie bei jeder CD4-Zahl, meist Integraseinhibitor-basiert. Nicht nachweisbar heißt nicht übertragbar.",
+    marken: [
+      { x: 25, y: 77, rx: 9, ry: 7, krank: true, name: "Knospende Virionen", text: "Grün, etwa 120 nm." },
+      { x: 70, y: 45, rx: 24, ry: 32, krank: true, name: "Virionen an der Zelloberfläche", text: "Multipel." },
+      { x: 22, y: 60, rx: 13, ry: 20, name: "Zellfortsatz", text: "Rot koloriert." },
+    ],
+  },
+  "yersinia-pestis": {
+    art: "mikro",
+    ort: "Rasterelektronenmikroskop, Proventriculus eines Flohs.",
+    kriterien: [
+      "Gram- oder Wayson-Färbung: bipolar, „Sicherheitsnadel“.",
+      "F1-Antigen-Schnelltest, PCR, Kultur aus Bubo, Blut, Sputum.",
+      "Formen: Bubonen-, Lungen-, septische Pest.",
+    ],
+    schluss: "Plumpe, bipolare Stäbchen aus dem Floh: Yersinia pestis. Morphologisch nicht von anderen Enterobakterien zu trennen. Gentamicin, Ciprofloxacin, Isolation, sofortige Meldung.",
+    marken: [
+      { x: 34, y: 67, rx: 14, ry: 10, krank: true, name: "Kokkoide Stäbchen", text: "1 bis 3 µm, plump." },
+      { x: 42, y: 27, rx: 6, ry: 11, krank: true, name: "Bakterium in Biofilm", text: "Extrazelluläre Matrix." },
+      { x: 16, y: 68, rx: 6, ry: 13, krank: true, name: "Weiteres Stäbchen", text: "Abgerundete Enden." },
+    ],
+  },
+  "vibrio-tcbs": {
+    art: "mikro",
+    ort: "TCBS-Agar, Ausstrich.",
+    kriterien: [
+      "V. cholerae: gelb. V. parahaemolyticus und vulnificus: meist grün.",
+      "Oxidase positiv, Serogruppen O1 und O139, Toxin-PCR.",
+      "Reiswasserstuhl, Exsikkose, meist kein Fieber.",
+    ],
+    schluss: "Gelbe Kolonien auf TCBS: V. cholerae. Orale oder intravenöse Rehydratation entscheidet, Doxycyclin 300 mg einmalig verkürzt. Meldepflicht.",
+    marken: [
+      { x: 20, y: 80, rx: 16, ry: 17, krank: true, name: "Gelbe Kolonien", text: "Saccharosevergärung." },
+      { x: 62, y: 45, rx: 22, ry: 18, krank: true, name: "Einzelkolonien", text: "Glatt, 2 bis 3 mm." },
+      { x: 75, y: 75, rx: 14, ry: 15, name: "TCBS-Agar", text: "Grün, ohne Säurebildung." },
+    ],
+  },
+  "strongyloides": {
+    art: "mikro",
+    ort: "Stuhl, Nativpräparat.",
+    kriterien: [
+      "Larven statt Eier im Stuhl. Serologie sensitiver, Agarplattenkultur.",
+      "Autoinfektion: Persistenz über Jahrzehnte. Larva currens, Eosinophilie.",
+      "Hyperinfektion unter Glukokortikoiden: gramnegative Sepsis, Eosinophile fehlen.",
+    ],
+    schluss: "Larve mit kurzer Mundhöhle: Strongyloides stercoralis. Hakenwurmlarven haben eine lange Mundhöhle. Vor Immunsuppression bei Herkunft aus den Tropen screenen. Ivermectin.",
+    marken: [
+      { x: 45, y: 83, rx: 32, ry: 11, krank: true, name: "Rhabditiforme Larve", text: "200 bis 300 µm, bereits geschlüpft." },
+      { x: 6, y: 72, rx: 6, ry: 7, krank: true, name: "Vorderende", text: "Kurze Mundhöhle." },
+      { x: 93, y: 25, rx: 5, ry: 14, krank: true, name: "Hinterende", text: "Zugespitzt." },
+      { x: 36, y: 18, rx: 7, ry: 17, name: "Stuhlbestandteil", text: "Kein Befund." },
+    ],
+  },
+  "treponema": {
+    art: "mikro",
+    ort: "Rasterelektronenmikroskop, Zelloberfläche.",
+    kriterien: [
+      "Im Labor: Dunkelfeld aus Reizsekret oder PCR. Nicht kultivierbar.",
+      "Serologie: TPPA, VDRL. Vierfacher Titerabfall in 6 bis 12 Monaten zeigt Therapieerfolg.",
+      "8 bis 20 regelmäßige Windungen, nicht Gram-anfärbbar.",
+    ],
+    schluss: "Eng und regelmäßig gewundene Spirochäten: T. pallidum. Borrelien sind weiter, Leptospiren enden hakenförmig. Benzathin-Penicillin.",
+    marken: [
+      { x: 58, y: 42, rx: 28, ry: 26, krank: true, name: "Spirochätenkonvolut", text: "Schraubenförmig." },
+      { x: 45, y: 75, rx: 7, ry: 20, krank: true, name: "Einzelnes Bakterium", text: "6 bis 15 µm, eng gewunden." },
+      { x: 85, y: 80, rx: 12, ry: 12, name: "Zelloberfläche", text: "Kaninchenepithel in Kultur." },
+    ],
+  },
+  "streptokokken-gram": {
+    art: "mikro",
+    ort: "Eiter, gefärbtes Präparat.",
+    kriterien: [
+      "Katalase negativ. Beta-Hämolyse, Lancefield A, bacitracinempfindlich, PYR positiv.",
+      "Folgekrankheiten: rheumatisches Fieber, Glomerulonephritis.",
+      "Toxinvermittelt: Scharlach, Toxic-Shock-Syndrom, Fasziitis.",
+    ],
+    schluss: "Kokken in Ketten: Streptokokken. Staphylokokken liegen in Haufen und sind katalasepositiv. Penicillin, bei Toxinbildung plus Clindamycin.",
+    marken: [
+      { x: 28, y: 42, rx: 11, ry: 14, krank: true, name: "Kokkenkette", text: "Teilung in einer Ebene." },
+      { x: 65, y: 80, rx: 24, ry: 15, krank: true, name: "Lange Ketten", text: "Runde Kokken, gleich groß." },
+      { x: 76, y: 40, rx: 5, ry: 12, krank: true, name: "Kette", text: "Ohne Haufenbildung." },
+      { x: 78, y: 20, rx: 8, ry: 12, name: "Granulozyt", text: "Eitrige Entzündung." },
+    ],
+  },
+  "staphylokokken-gram": {
+    art: "mikro",
+    ort: "Reinkultur, Gram-Färbung, Maßstab 10 µm.",
+    kriterien: [
+      "Katalase positiv. Koagulase positiv: S. aureus. Negativ: S. epidermidis, S. lugdunensis.",
+      "Blutkultur: koagulasenegativ in einer von mehreren Flaschen meist Kontamination, S. aureus immer relevant.",
+      "PVL: rezidivierende Abszesse.",
+    ],
+    schluss: "Grampositive Haufenkokken: Staphylokokken. Spezies über Koagulase oder MALDI-TOF. Bei Verdacht auf MRSA zunächst Vancomycin.",
+    marken: [
+      { x: 66, y: 37, rx: 6, ry: 8, krank: true, name: "Haufen grampositiver Kokken", text: "Blauviolett." },
+      { x: 91, y: 41, rx: 5, ry: 8, krank: true, name: "Traubenförmige Lagerung", text: "Teilung in mehreren Ebenen." },
+      { x: 30, y: 60, rx: 5, ry: 6, krank: true, name: "Weiterer Haufen", text: "Kokken etwa 1 µm." },
+      { x: 57, y: 18, rx: 3, ry: 4, name: "Kokkenpaar", text: "Kleinste Einheit." },
+    ],
+  },
+  "rotavirus": {
+    art: "mikro",
+    ort: "Transmissionselektronenmikroskop, Immunogold.",
+    kriterien: [
+      "Reovirus, segmentierte Doppelstrang-RNA, elf Segmente.",
+      "Antigentest oder PCR im Stuhl. Meldepflicht.",
+      "Säugling: Dehydratation, Gewichtsverlust über 5 %.",
+    ],
+    schluss: "Radform: Rotavirus. Norovirus ist halb so groß und unscharf. Orale Rehydratation. Schluckimpfung ab 6 Wochen, letzte Dosis bis 24 oder 32 Wochen. Warnzeichen Invagination.",
+    marken: [
+      { x: 35, y: 50, rx: 9, ry: 7, krank: true, name: "Virion", text: "Radförmig, 70 bis 75 nm." },
+      { x: 20, y: 19, rx: 8, ry: 7, krank: true, name: "Weiteres Virion", text: "Doppelte Kapsidhülle." },
+      { x: 45, y: 25, rx: 13, ry: 10, krank: true, name: "Goldpartikel", text: "Antikörpermarkierung." },
+    ],
+  },
+  "norovirus": {
+    art: "mikro",
+    ort: "Transmissionselektronenmikroskop, Negativkontrast.",
+    kriterien: [
+      "Calicivirus, Einzelstrang-RNA, häufigster Typ GII.4.",
+      "PCR im Stuhl. Infektionsdosis 10 bis 100 Viren.",
+      "Schwallartiges Erbrechen, Dauer 12 bis 72 Stunden.",
+    ],
+    schluss: "Kleine, unscharf begrenzte Partikel: Norovirus. Alkoholische Desinfektion nur mit Viruzidie. Kontaktisolierung bis 48 Stunden nach Symptomende.",
+    marken: [
+      { x: 39, y: 24, rx: 6, ry: 7, krank: true, name: "Virion", text: "27 bis 40 nm, unscharfer Rand." },
+      { x: 80, y: 60, rx: 7, ry: 7, krank: true, name: "Weiteres Virion", text: "Kelchartige Eindellungen." },
+      { x: 30, y: 48, rx: 7, ry: 7, krank: true, name: "Weiteres Virion", text: "Unbehüllt." },
+    ],
+  },
+  "helicobacter-rem": {
+    art: "mikro",
+    ort: "Rasterelektronenmikroskop, Maßstab 2 µm.",
+    kriterien: [
+      "Invasiv: Urease-Schnelltest, Histologie, Kultur, PCR. Nicht invasiv: Atemtest, Stuhlantigen.",
+      "Zwei Wochen ohne Protonenpumpenhemmer, vier Wochen ohne Antibiotika.",
+      "Folgen: Ulkus, MALT-Lymphom, Magenkarzinom.",
+    ],
+    schluss: "Spiralig gebogene Stäbchen: Helicobacter. Campylobacter ist kürzer und möwenflügelförmig. Bismut-Quadrupeltherapie über 10 bis 14 Tage, Erfolgskontrolle nach 4 Wochen.",
+    marken: [
+      { x: 20, y: 42, rx: 12, ry: 20, krank: true, name: "Gebogenes Stäbchen", text: "3 bis 5 µm." },
+      { x: 88, y: 40, rx: 10, ry: 24, krank: true, name: "Spiralige Form", text: "Leicht gewunden." },
+      { x: 45, y: 38, rx: 14, ry: 6, krank: true, name: "Weiteres Bakterium", text: "Lophotrich begeißelt." },
+    ],
+  },
+  "talaromyces": {
+    art: "mikro",
+    ort: "Pilzkultur, Aufsicht.",
+    kriterien: [
+      "Dimorph: 25 °C Schimmel mit rotem Pigment, 37 °C Hefe.",
+      "Gewebe: intrazelluläre Hefen mit Querseptum, keine Sprossung.",
+      "AIDS mit CD4 unter 100/µl, Südostasien. Genabelte Papeln.",
+    ],
+    schluss: "Rotes diffundierendes Pigment: Talaromyces marneffei. Histoplasma sprosst, Talaromyces teilt sich. Amphotericin B, danach Itraconazol.",
+    marken: [
+      { x: 50, y: 50, rx: 40, ry: 42, krank: true, name: "Kolonie mit rotem Pigment", text: "Diffundiert in den Agar." },
+      { x: 50, y: 58, rx: 20, ry: 18, krank: true, name: "Zentrale Fältelung", text: "Gyriert." },
+    ],
+  },
+  "influenza": {
+    art: "mikro",
+    ort: "Transmissionselektronenmikroskop, Negativkontrast.",
+    kriterien: [
+      "Orthomyxovirus, acht RNA-Segmente. Drift: Punktmutation. Shift: Reassortment.",
+      "PCR, Schnelltest wenig sensitiv.",
+      "Risiko: Alter ab 60, Schwangerschaft, chronische Krankheit.",
+    ],
+    schluss: "Pleomorphe Partikel mit dichtem Saum: Influenza. Coronaviren haben weit stehende Spikes. Oseltamivir innerhalb von 48 Stunden. Bei Verschlechterung S.-aureus-Pneumonie bedenken.",
+    marken: [
+      { x: 18, y: 43, rx: 6, ry: 8, krank: true, name: "Virion", text: "80 bis 120 nm, rundlich." },
+      { x: 74, y: 40, rx: 6, ry: 9, krank: true, name: "Dichter Spike-Saum", text: "Hämagglutinin und Neuraminidase." },
+      { x: 93, y: 24, rx: 5, ry: 9, krank: true, name: "Pleomorphe Form", text: "Behüllt." },
+    ],
+  },
+  "adenovirus": {
+    art: "mikro",
+    ort: "Transmissionselektronenmikroskop, Negativkontrast.",
+    kriterien: [
+      "Unbehüllt, Doppelstrang-DNA, Ikosaeder mit Pentonfasern.",
+      "Klinik: Keratoconjunctivitis epidemica (8, 19, 37), Pharyngokonjunktivalfieber, Gastroenteritis (40, 41), hämorrhagische Zystitis.",
+      "PCR. Umweltstabil: viruzides Desinfektionsmittel.",
+    ],
+    schluss: "Ikosaeder ohne Hülle: Adenovirus. Herpesviren haben eine Hülle, Papillomaviren sind kleiner. Bei Stammzelltransplantation Cidofovir erwägen.",
+    marken: [
+      { x: 13, y: 39, rx: 12, ry: 24, krank: true, name: "Virion", text: "Hexagonaler Umriss, 70 bis 90 nm." },
+      { x: 82, y: 48, rx: 12, ry: 24, krank: true, name: "Weiteres Virion", text: "Kapsomere sichtbar." },
+      { x: 43, y: 7, rx: 4, ry: 7, name: "Kleines Partikel", text: "Kein Virion." },
+    ],
+  },
+  "campylobacter": {
+    art: "mikro",
+    ort: "Rasterelektronenmikroskop, koloriert.",
+    kriterien: [
+      "Kultur mikroaerophil bei 42 °C, Oxidase positiv.",
+      "Häufigste bakterielle Enteritis in Deutschland, Geflügel.",
+      "Folge: Guillain-Barré-Syndrom (Antikörper gegen GM1), reaktive Arthritis.",
+    ],
+    schluss: "Komma- bis S-förmige Stäbchen: Campylobacter. Helicobacter wächst nicht bei 42 °C. Meist selbstlimitierend, sonst Azithromycin.",
+    marken: [
+      { x: 27, y: 17, rx: 11, ry: 17, krank: true, name: "Spiralig gebogenes Stäbchen", text: "0,5 bis 5 µm." },
+      { x: 58, y: 48, rx: 13, ry: 20, krank: true, name: "S-Form", text: "„Möwenflügel“." },
+      { x: 27, y: 60, rx: 13, ry: 18, krank: true, name: "Kommaform", text: "Raue Oberfläche." },
+    ],
+  },
+  "hpv-tem": {
+    art: "mikro",
+    ort: "Transmissionselektronenmikroskop, Negativkontrast.",
+    kriterien: [
+      "Hochrisiko: 16, 18, 31, 33, 45, 52, 58. Niedrigrisiko: 6, 11.",
+      "E6 hemmt p53, E7 hemmt Rb.",
+      "Screening: ab 35 Jahren Ko-Testung alle drei Jahre, 20 bis 34 jährlich Zytologie.",
+    ],
+    schluss: "Kleine, brombeerartige Partikel ohne Hülle: Papillomavirus. Impfung für alle von 9 bis 14 Jahren, Nachholung bis 17.",
+    marken: [
+      { x: 38, y: 25, rx: 11, ry: 11, krank: true, name: "Virion", text: "50 bis 55 nm, unbehüllt." },
+      { x: 48, y: 48, rx: 12, ry: 11, krank: true, name: "Kapsomerstruktur", text: "72 Kapsomere, brombeerartig." },
+      { x: 54, y: 68, rx: 12, ry: 11, krank: true, name: "Weiteres Virion", text: "L1-Protein: Impfantigen." },
+    ],
+  },
+  "haemophilus-xv": {
+    art: "mikro",
+    ort: "Agarplatte mit drei Plättchen.",
+    kriterien: [
+      "H. influenzae benötigt X und V. H. parainfluenzae nur V. H. ducreyi nur X.",
+      "Wächst auf Kochblutagar, Satellitenphänomen um S. aureus.",
+      "Kapseltyp b: Epiglottitis, Meningitis. Impfung.",
+    ],
+    schluss: "Wachstum nur um XV: Haemophilus influenzae. Beim Antibiogramm sind die Höfe wachstumsfrei. Invasiv: Ceftriaxon, Atemweg bei Epiglottitis sichern.",
+    marken: [
+      { x: 62, y: 28, rx: 9, ry: 8, krank: true, name: "XV-Plättchen mit Wachstumshof", text: "Hämin und NAD vorhanden." },
+      { x: 25, y: 54, rx: 6, ry: 6, name: "V-Plättchen", text: "Kein Wachstum." },
+      { x: 62, y: 73, rx: 6, ry: 6, name: "X-Plättchen", text: "Kein Wachstum." },
+    ],
+  },
+  "ebola": {
+    art: "mikro",
+    ort: "Transmissionselektronenmikroskop.",
+    kriterien: [
+      "Filovirus, negativsträngige RNA.",
+      "PCR aus Blut, ab Tag 3 sicher. BSL-4.",
+      "Inkubation 2 bis 21 Tage, Übertragung durch Körperflüssigkeiten.",
+    ],
+    schluss: "Fadenförmiges Virus: Filovirus. Marburgvirus ist morphologisch gleich. Bei Reiserückkehr zuerst Malaria testen. Monoklonale Antikörper, Sonderisolierstation.",
+    marken: [
+      { x: 42, y: 20, rx: 14, ry: 10, krank: true, name: "Verschlungenes Ende", text: "„Hirtenstab“." },
+      { x: 55, y: 75, rx: 5, ry: 24, krank: true, name: "Filamentöses Virion", text: "80 nm dick, bis 1000 nm lang." },
+      { x: 28, y: 45, rx: 16, ry: 12, krank: true, name: "Schlaufe", text: "Behüllt, helikales Nukleokapsid." },
+    ],
+  },
+  "masernvirus": {
+    art: "mikro",
+    ort: "Transmissionselektronenmikroskop, Ultradünnschnitt.",
+    kriterien: [
+      "Paramyxovirus, Rezeptor SLAMF1 (CD150) und Nectin-4.",
+      "Immunamnesie durch Verlust von Gedächtniszellen.",
+      "Basisreproduktionszahl 12 bis 18.",
+    ],
+    schluss: "Behülltes, pleomorphes Paramyxovirus: morphologisch nicht von Mumps zu trennen. PCR und IgM entscheiden. Keine spezifische Therapie, Impfung.",
+    marken: [
+      { x: 72, y: 28, rx: 10, ry: 16, krank: true, name: "Hülle mit Oberflächenproteinen", text: "H- und F-Protein." },
+      { x: 52, y: 48, rx: 18, ry: 18, krank: true, name: "Nukleokapsid", text: "Quer getroffen, helikal." },
+      { x: 50, y: 50, rx: 40, ry: 42, krank: true, name: "Virion", text: "120 bis 250 nm, pleomorph." },
+    ],
+  },
+  "legionellen": {
+    art: "mikro",
+    ort: "Rasterelektronenmikroskop, koloriert, Maßstab 2 µm.",
+    kriterien: [
+      "Gram schlecht anfärbbar, Kultur auf BCYE-Agar.",
+      "Urinantigen erfasst nur Serogruppe 1, PCR aus Respirationstrakt.",
+      "Hinweise: Hyponatriämie, Diarrhö, Verwirrtheit, relative Bradykardie, Versagen von Betalaktamen.",
+    ],
+    schluss: "Schlanke Stäbchen: morphologisch unspezifisch, Diagnose über Antigen oder PCR. Levofloxacin oder Azithromycin. Meldung, Wasserquelle suchen. Keine Mensch-zu-Mensch-Übertragung in der Regel.",
+    marken: [
+      { x: 50, y: 60, rx: 28, ry: 24, krank: true, name: "Dichter Haufen schlanker Stäbchen", text: "Etwa 2 µm lang." },
+      { x: 90, y: 35, rx: 6, ry: 5, krank: true, name: "Einzelnes Stäbchen", text: "Pleomorph." },
+    ],
+  },
+  "diphtherie-gram": {
+    art: "mikro",
+    ort: "Reinkultur, Gram- oder Methylenblau-Färbung.",
+    kriterien: [
+      "Neisser-Färbung: metachromatische Polkörperchen.",
+      "Toxinnachweis: tox-PCR und Elek-Ouchterlony-Test.",
+      "Hautkorynebakterien sind morphologisch gleich.",
+    ],
+    schluss: "Keulenförmige grampositive Stäbchen in V-Form: Corynebacterium. Erst der Toxinnachweis sichert die Diphtherie. Therapie bei Verdacht nicht abwarten: Antitoxin.",
+    marken: [
+      { x: 57, y: 60, rx: 9, ry: 14, krank: true, name: "V- und Y-förmige Lagerung", text: "„Chinesische Schriftzeichen“." },
+      { x: 50, y: 14, rx: 5, ry: 7, krank: true, name: "Keulenförmige Stäbchen", text: "Polkörperchen." },
+      { x: 25, y: 29, rx: 4, ry: 6, krank: true, name: "Winklige Lagerung", text: "Schnappende Teilung." },
+    ],
+  },
+  "variola-tem": {
+    art: "mikro",
+    ort: "Transmissionselektronenmikroskop, Ultradünnschnitt.",
+    kriterien: [
+      "Größtes humanpathogenes Virus, Doppelstrang-DNA, Replikation im Zytoplasma.",
+      "Guarnieri-Körper im Zytoplasma.",
+      "Speziesbestimmung nur per PCR.",
+    ],
+    schluss: "Ziegelform mit Hantelkern: Pockenvirus. Orf ist oval mit Kreuzmuster, Molluscum gleich aufgebaut. Impfvirus: Vaccinia.",
+    marken: [
+      { x: 34, y: 73, rx: 24, ry: 19, krank: true, name: "Virion", text: "Ziegelförmig, etwa 300 nm." },
+      { x: 32, y: 74, rx: 12, ry: 9, krank: true, name: "Hantelförmiger Kern", text: "Mit Lateralkörpern." },
+      { x: 70, y: 18, rx: 18, ry: 18, krank: true, name: "Weiteres Virion", text: "Dicht, oval." },
+    ],
+  },
+  "leptospiren": {
+    art: "mikro",
+    ort: "Rasterelektronenmikroskop, Filtermembran.",
+    kriterien: [
+      "Woche 1: PCR aus Blut. Ab Woche 2: Serologie (MAT), Urin.",
+      "Morbus Weil: Ikterus, Niereninsuffizienz, Blutung.",
+      "Exposition: Rattenurin, Kanal, Süßwassersport. Konjunktivale Suffusion.",
+    ],
+    schluss: "Feine Windungen mit Endhaken: Leptospira. Borrelien sind weiter gewunden. Doxycyclin, schwer Ceftriaxon oder Penicillin G.",
+    marken: [
+      { x: 78, y: 45, rx: 4, ry: 38, krank: true, name: "Eng gewundene Spirochäte", text: "6 bis 20 µm lang." },
+      { x: 35, y: 57, rx: 20, ry: 26, krank: true, name: "Zweites Bakterium", text: "Feine Windungen." },
+      { x: 45, y: 29, rx: 4, ry: 4, krank: true, name: "Hakenförmiges Ende", text: "„Kleiderbügel“." },
+    ],
+  },
+  "hsv-tem": {
+    art: "mikro",
+    ort: "Transmissionselektronenmikroskop, Ultradünnschnitt.",
+    kriterien: [
+      "Ikosaedrisches Kapsid, Tegument, Hülle. Doppelstrang-DNA.",
+      "PCR differenziert HSV-1, HSV-2 und VZV.",
+      "HSV-Enzephalitis: Liquor-PCR, MRT temporal. Aciclovir bei Verdacht sofort.",
+    ],
+    schluss: "Behüllte Ikosaeder: Herpesvirus, Spezies per PCR. Adenovirus trägt keine Hülle.",
+    marken: [
+      { x: 40, y: 73, rx: 6, ry: 8, krank: true, name: "Virion mit DNA-Kern", text: "Elektronendicht." },
+      { x: 62, y: 58, rx: 6, ry: 8, krank: true, name: "Kapsid mit Hülle", text: "150 bis 200 nm." },
+      { x: 82, y: 57, rx: 6, ry: 7, krank: true, name: "Leeres Kapsid", text: "Unreif." },
+    ],
+  },
+  "paracoccidioides": {
+    art: "histo", naeherung: ["normal-lunge"],
+    hinweis: "HE statt Versilberung oder Zytologie. Alveolen normal leer, keine Pilzelemente.",
+    ort: "Gewebe, Grocott-Versilberung.",
+    normal: "In der Grocott-Versilberung keine schwarz konturierten Körper.",
+    gewebe: [
+      "Grün gegengefärbter Hintergrund: Wirtsgewebe.",
+      "Große, runde Körper mit schwarzer Wand: Hefen.",
+    ],
+    atypien: [
+      "Multiple, schmalbasige Sprosse rund um die Mutterzelle: „Steuerrad“.",
+    ],
+    kriterien: [
+      "Steuerradform ist beweisend. Blastomyces: ein breitbasiger Spross.",
+      "Serologie, Kultur dimorph.",
+      "Lateinamerika, Landarbeiter, Lunge und orale Ulzera.",
+    ],
+    schluss: "Große Hefe mit mehreren Sprossen: Paracoccidioidomykose. Tuberkulose ausschließen, häufig gleichzeitig. Itraconazol über 9 bis 18 Monate.",
+    marken: [
+      { x: 42, y: 39, rx: 10, ry: 12, krank: true, name: "Mutterzelle", text: "10 bis 60 µm, dicke Wand." },
+      { x: 54, y: 63, rx: 10, ry: 13, krank: true, name: "Zweite Hefe", text: "Schmalbasige Sprossung." },
+      { x: 57, y: 22, rx: 8, ry: 9, krank: true, name: "Tochterzelle", text: "Multiple Sprossung." },
+    ],
+  },
+  "trichophyton-rubrum": {
+    art: "mikro",
+    ort: "Schrägagarkultur, drei Nährböden.",
+    kriterien: [
+      "Mikrokonidien tränenförmig, entlang der Hyphen. Makrokonidien spärlich, zigarrenförmig.",
+      "Haarperforationstest negativ, Urease negativ. T. interdigitale: beide positiv.",
+      "Häufigster Erreger von Tinea pedis und Onychomykose.",
+    ],
+    schluss: "Wattige Kolonie mit weinroter Unterseite: T. rubrum. M. canis hat eine gelbe Unterseite. Terbinafin.",
+    marken: [
+      { x: 20, y: 60, rx: 11, ry: 18, krank: true, name: "Weiße, wattige Kolonie", text: "Unterseite weinrot." },
+      { x: 53, y: 42, rx: 11, ry: 12, krank: true, name: "Kolonie auf zweitem Medium", text: "Gelblich." },
+      { x: 85, y: 42, rx: 9, ry: 14, krank: true, name: "Kolonie auf drittem Medium", text: "Braunes Pigment." },
+    ],
+  },
+  "mucor": {
+    art: "mikro",
+    ort: "Zytologisches Präparat, Papanicolaou-Färbung.",
+    kriterien: [
+      "Aspergillus: 3 bis 6 µm, septiert, Verzweigung 45°.",
+      "Risiko: Ketoazidose, Neutropenie, Deferoxamin, Glukokortikoide.",
+      "Rhinozerebral: schwarze Eschar. Beta-D-Glucan und Galactomannan negativ.",
+    ],
+    schluss: "Breite, kaum septierte Hyphen: Mukormykose, Notfall. Débridement, liposomales Amphotericin B, dann Isavuconazol oder Posaconazol. Voriconazol wirkt nicht.",
+    marken: [
+      { x: 42, y: 35, rx: 22, ry: 10, krank: true, name: "Breite, pauciseptierte Hyphe", text: "10 bis 20 µm, bandartig." },
+      { x: 36, y: 40, rx: 6, ry: 9, krank: true, name: "Verzweigung im rechten Winkel", text: "Unregelmäßig." },
+      { x: 90, y: 60, rx: 7, ry: 14, name: "Granulozyten", text: "Eitrige Entzündung." },
+    ],
+  },
+  "milzbrand-gram": {
+    art: "mikro",
+    ort: "Reinkultur, Sporenfärbung.",
+    kriterien: [
+      "Nicht hämolysierend, unbeweglich, Medusenhaupt-Kolonie. B. cereus: hämolysierend, beweglich.",
+      "Virulenz: Kapsel (Poly-D-Glutaminsäure), Ödem- und Letalfaktor.",
+      "PCR für pXO1 und pXO2.",
+    ],
+    schluss: "Lange Ketten kastenförmiger Stäbchen mit mittelständigen Sporen: B. anthracis. Clostridien sind anaerob mit aufgetriebenen Sporen. BSL-3.",
+    marken: [
+      { x: 48, y: 36, rx: 32, ry: 10, krank: true, name: "Kettenförmige Stäbchen", text: "Kastenförmig, „Bambusstab“." },
+      { x: 66, y: 26, rx: 5, ry: 13, krank: true, name: "Freie Sporen", text: "Rot, oval." },
+      { x: 42, y: 57, rx: 15, ry: 7, krank: true, name: "Kette mit Sporen", text: "Mittelständig." },
+    ],
+  },
+  "sars-cov-2": {
+    art: "mikro",
+    ort: "Transmissionselektronenmikroskop, koloriert.",
+    kriterien: [
+      "Betacoronavirus, positivsträngige RNA, Rezeptor ACE2.",
+      "PCR Goldstandard, Antigentest bei hoher Viruslast.",
+      "Schwer: Sättigung unter 94 %, CT mit Milchglas, D-Dimere.",
+    ],
+    schluss: "Kronenartiger, weit stehender Saum: Coronavirus. Influenza hat dichte Spikes. Nirmatrelvir/Ritonavir früh bei Risiko, Dexamethason bei Sauerstoffbedarf.",
+    marken: [
+      { x: 30, y: 78, rx: 11, ry: 14, krank: true, name: "Virion", text: "80 bis 120 nm, behüllt." },
+      { x: 70, y: 28, rx: 10, ry: 11, krank: true, name: "Spike-Saum", text: "S-Protein, weit stehend." },
+      { x: 12, y: 45, rx: 12, ry: 20, name: "Zellmembran", text: "Wirtszelle." },
+    ],
+  },
+  "enterokokken": {
+    art: "mikro",
+    ort: "Gewebe oder Sekret, Gram-Färbung.",
+    kriterien: [
+      "Wachstum in 6,5 % NaCl, Äskulin positiv, PYR positiv, Gruppe D.",
+      "Resistent gegen Cephalosporine. E. faecium meist ampicillinresistent, VRE: vanA, vanB.",
+      "Endokarditis: Koloskopie erwägen.",
+    ],
+    schluss: "Ovale grampositive Kokken in kurzen Ketten: Enterokokken. Pneumokokken sind lanzettförmig mit Kapsel. E. faecalis: Ampicillin. Endokarditis: Ampicillin plus Ceftriaxon oder Gentamicin.",
+    marken: [
+      { x: 81, y: 66, rx: 14, ry: 5, krank: true, name: "Kurze Kette", text: "Ovale Kokken." },
+      { x: 42, y: 23, rx: 7, ry: 9, krank: true, name: "Diplokokken", text: "Grampositiv, oval." },
+      { x: 67, y: 52, rx: 13, ry: 20, name: "Granulozyt oder Epithelzelle", text: "Orientierung." },
+    ],
+  },
+  "microsporum": {
+    art: "mikro",
+    ort: "Kultur, Fluoreszenz- oder Interferenzkontrast.",
+    kriterien: [
+      "M. canis: gelbe Unterseite, Haarperforationstest positiv.",
+      "Wood-Licht: befallene Haare grün.",
+      "Quelle: Katze, Hund. Tinea capitis bei Kindern.",
+    ],
+    schluss: "Raue Spindeln mit vielen Kammern: Microsporum canis. Epidermophyton ist keulenförmig glatt. Griseofulvin oder Itraconazol, Haustier mitbehandeln.",
+    marken: [
+      { x: 74, y: 65, rx: 16, ry: 17, krank: true, name: "Makrokonidie", text: "Spindelförmig, über sechs Kammern." },
+      { x: 61, y: 44, rx: 9, ry: 20, krank: true, name: "Weitere Makrokonidie", text: "Dicke, raue Wand." },
+      { x: 25, y: 20, rx: 9, ry: 15, krank: true, name: "Zugespitztes Ende", text: "Leicht gebogen." },
+      { x: 38, y: 90, rx: 14, ry: 7, name: "Hyphen", text: "Septiert." },
+    ],
+  },
+  "colitis-ulcerosa": {
+    art: "endo", normalbild: ["normal-kolon","normal-rektum"],
+    ort: "Koloskopie, Rektum oder Kolon.",
+    kriterien: [
+      "Kontinuierlich vom Rektum nach proximal, auf Mukosa und Submukosa begrenzt.",
+      "Histologie: Kryptenabszesse, Kryptenarchitekturstörung, basale Plasmozytose.",
+      "Mayo-Score endoskopisch 0 bis 3. Montreal E1 bis E3. Calprotectin.",
+      "Infekt ausschließen: Stuhlkultur, C. difficile, CMV bei Steroidresistenz.",
+    ],
+    schluss: "Diffuse, kontinuierliche Entzündung ohne ausgesparte Areale: Colitis ulcerosa. Morbus Crohn ist segmental und transmural. Mesalazin, Steroide, Biologika. Karzinomvorsorge ab Jahr 8.",
+    marken: [
+      { x: 45, y: 50, rx: 15, ry: 7, krank: true, name: "Spontane Blutung", text: "Kontaktvulnerabel." },
+      { x: 63, y: 12, rx: 10, ry: 6, krank: true, name: "Weitere Hämorrhagie", text: "Fleckig." },
+      { x: 25, y: 30, rx: 18, ry: 12, krank: true, name: "Aufgehobene Gefäßzeichnung", text: "Diffus gerötet, granuliert." },
+      { x: 48, y: 80, rx: 16, ry: 9, name: "Lumen", text: "Orientierung." },
+    ],
+  },
+  "zoeliakie": {
+    art: "endo", naeherung: ["normal-duodenum","normal-antrum"],
+    hinweis: "Histologie des gleichen Organs mit hohen Zotten, dazu Magenantrum endoskopisch. Eine freie Duodenoskopie mit Normalbefund wurde nicht gefunden.",
+    ort: "Ösophagogastroduodenoskopie, Pars descendens duodeni.",
+    kriterien: [
+      "Transglutaminase-IgA mit Gesamt-IgA. Kinder: über 10-facher Grenzwert plus Endomysium-IgA ohne Biopsie möglich.",
+      "Mindestens vier Biopsien distal und eine bis zwei aus dem Bulbus.",
+      "Marsh 1 Lymphozytose, 2 Kryptenhyperplasie, 3a bis c Zottenatrophie. HLA-DQ2 und DQ8.",
+    ],
+    schluss: "Gekerbte, rarefizierte Falten: Zottenatrophie, mit Serologie Zöliakie. Giardiasis und Olmesartan verursachen ein ähnliches Bild. Unter glutenhaltiger Kost testen. Lebenslang glutenfrei.",
+    marken: [
+      { x: 48, y: 52, rx: 27, ry: 8, krank: true, name: "Gekerbte Kerckring-Falten", text: "„Scalloping“." },
+      { x: 42, y: 38, rx: 18, ry: 7, krank: true, name: "Mosaikmuster und Fissuren", text: "Zwischen den Falten." },
+      { x: 40, y: 14, rx: 14, ry: 11, name: "Lumen", text: "Orientierung." },
+    ],
+  },
+  "fap": {
+    art: "makro", naeherung: ["normal-verdauungstrakt"],
+    hinweis: "Säugling, Außenansicht. Der Fall zeigt das eröffnete Organ.",
+    ort: "Kolektomiepräparat, aufgeschnitten.",
+    normal: "Glatte Mukosa mit Haustrierung, keine Polypen.",
+    kriterien: [
+      "Klassisch über 100 Adenome, attenuiert 10 bis 100.",
+      "APC-Mutation, autosomal-dominant, etwa 25 % Neumutation. MUTYH rezessiv.",
+      "Koloskopie ab 10 bis 12 Jahren, Duodenoskopie ab 25. Extrakolisch: Desmoid, Osteome, Schilddrüsenkarzinom, CHRPE.",
+    ],
+    schluss: "Hunderte Adenome: familiäre adenomatöse Polyposis. Unbehandelt Karzinom in nahezu 100 % bis 40 bis 50 Jahre. Proktokolektomie mit ileoanalem Pouch. Lynch-Syndrom: wenige Polypen.",
+    marken: [
+      { x: 21, y: 40, rx: 7, ry: 26, krank: true, name: "Polypenrasen", text: "Über 100 Adenome." },
+      { x: 40, y: 13, rx: 16, ry: 9, krank: true, name: "Dichter Befall", text: "Colon transversum." },
+      { x: 12, y: 82, rx: 9, ry: 8, krank: true, name: "Zökum", text: "Mitbetroffen." },
+    ],
+  },
+  "kolonpolyp": {
+    art: "endo", normalbild: ["normal-kolon"],
+    ort: "Koloskopie.",
+    kriterien: [
+      "Paris: 0-Ip gestielt, 0-Is breitbasig, 0-IIa flach erhaben.",
+      "NICE 2 oder Kudo IIIL und IV: Adenom. Kudo V: Invasion.",
+      "Fortgeschritten: ab 1 cm, villös oder hochgradige Dysplasie: Kontrolle nach 3 Jahren.",
+    ],
+    schluss: "Gestielter Polyp mit gyriertem Muster: tubulovillöses Adenom, histologisch zu sichern. Hyperplastische Polypen sind klein und blass. Schlingenabtragung in toto.",
+    marken: [
+      { x: 57, y: 54, rx: 28, ry: 24, krank: true, name: "Polypkopf", text: "Gyriertes Oberflächenmuster." },
+      { x: 90, y: 78, rx: 9, ry: 14, krank: true, name: "Stiel", text: "Paris 0-Ip." },
+      { x: 30, y: 15, rx: 22, ry: 12, name: "Umgebende Mukosa", text: "Unauffällig." },
+    ],
+  },
+  "kolondivertikel": {
+    art: "endo", normalbild: ["normal-kolon"],
+    ort: "Koloskopie, Sigma.",
+    kriterien: [
+      "Pseudodivertikel: Mukosa und Submukosa durch Vasa recta, meist Sigma.",
+      "Klassifikation (CDD): 0 asymptomatisch, 1 unkompliziert, 2 kompliziert, 3 chronisch, 4 Blutung.",
+      "Divertikulitis: CT oder Sonographie, keine Koloskopie im Akutstadium.",
+    ],
+    schluss: "Reizlose Ostien: Divertikulose. Ballaststoffe, NSAR meiden. Schmerzlose Hämatochezie: Divertikelblutung. Koloskopie sechs Wochen nach komplizierter Divertikulitis.",
+    marken: [
+      { x: 54, y: 21, rx: 10, ry: 8, krank: true, name: "Divertikelostium", text: "Rund, reizlos." },
+      { x: 41, y: 40, rx: 8, ry: 5, krank: true, name: "Zweites Ostium", text: "Randständig." },
+      { x: 82, y: 35, rx: 12, ry: 15, name: "Mukosa", text: "Gefäßzeichnung erhalten." },
+    ],
+  },
+  "ulcus-duodeni": {
+    art: "endo", naeherung: ["normal-antrum"],
+    hinweis: "Magenantrum statt Duodenum. Glatte Mukosa ohne Fibrinbelag.",
+    ort: "Gastroskopie, Bulbus duodeni.",
+    kriterien: [
+      "Forrest: Ia spritzend, Ib sickernd, IIa Gefäßstumpf, IIb Koagel, IIc Hämatin, III ohne Blutungszeichen.",
+      "H. pylori testen, NSAR erfragen.",
+      "Multipel, distal, therapieresistent: Gastrin (Zollinger-Ellison).",
+    ],
+    schluss: "Fibrinbelegter Defekt: Ulcus duodeni, praktisch immer benigne, keine Kontrollendoskopie nötig. Magenulzera immer biopsieren. Protonenpumpenhemmer, Eradikation.",
+    marken: [
+      { x: 62, y: 42, rx: 14, ry: 24, krank: true, name: "Ulkus", text: "Fibrinbelag, scharf begrenzt." },
+      { x: 60, y: 71, rx: 9, ry: 7, krank: true, name: "Hämatinflecken", text: "Forrest IIc." },
+      { x: 28, y: 45, rx: 9, ry: 22, name: "Umgebende Mukosa", text: "Hyperämisch." },
+    ],
+  },
+  "soor-oesophagitis": {
+    art: "endo", naeherung: ["normal-magen"],
+    hinweis: "Magen in Inversion, zeigt die Kardia von unten. Normale Ösophagusmukosa ist glatt, blassrosa, mit feiner Gefäßzeichnung.",
+    ort: "Ösophagoskopie.",
+    kriterien: [
+      "Kodsi: I wenige unter 2 mm, II über 2 mm, III konfluierend, IV mit Stenose.",
+      "Bürstenzytologie oder Biopsie: Pseudohyphen.",
+      "Ursachen: HIV, Glukokortikoide (auch inhalativ), Diabetes, Zytostatika.",
+    ],
+    schluss: "Haftende Plaques bei Odynophagie: Candida-Ösophagitis, AIDS-definierend. Herpes: ausgestanzte Ulzera, CMV: große, lineare. Fluconazol 200 bis 400 mg für 14 bis 21 Tage.",
+    marken: [
+      { x: 25, y: 60, rx: 12, ry: 16, krank: true, name: "Weißliche Plaques", text: "Nicht abspülbar." },
+      { x: 65, y: 9, rx: 8, ry: 6, krank: true, name: "Weitere Plaques", text: "Disseminiert." },
+      { x: 72, y: 38, rx: 8, ry: 8, krank: true, name: "Herde", text: "Auf erythematöser Mukosa." },
+      { x: 53, y: 50, rx: 18, ry: 15, name: "Lumen", text: "Ohne Stenose." },
+    ],
+  },
+  "eosinophile-oesophagitis": {
+    art: "endo", naeherung: ["normal-magen"],
+    hinweis: "Magen in Inversion, zeigt die Kardia von unten. Normale Ösophagusmukosa ist glatt, blassrosa, mit feiner Gefäßzeichnung.",
+    ort: "Ösophagoskopie.",
+    kriterien: [
+      "Mindestens 15 Eosinophile pro Hauptgesichtsfeld, sechs Biopsien aus zwei Höhen.",
+      "EREFS: Ödem, Ringe, Exsudate, Furchen, Strikturen.",
+      "Bolusobstruktion bei jungen Atopikern.",
+    ],
+    schluss: "Fixierte Ringe mit Dysphagie: eosinophile Ösophagitis. Bei Reflux distal betont, Histologie entscheidet. Budesonid-Schmelztablette, Protonenpumpenhemmer, Eliminationsdiät, Dupilumab.",
+    marken: [
+      { x: 50, y: 52, rx: 34, ry: 30, krank: true, name: "Konzentrische Ringe", text: "Trachealisierung." },
+      { x: 75, y: 60, rx: 9, ry: 14, krank: true, name: "Ringstruktur", text: "Fixiert." },
+      { x: 53, y: 48, rx: 12, ry: 8, name: "Lumen", text: "Verengt." },
+    ],
+  },
+  "oesophaguskarzinom": {
+    art: "endo", naeherung: ["normal-magen"],
+    hinweis: "Magen in Inversion, zeigt die Kardia von unten. Normale Ösophagusmukosa ist glatt, blassrosa, mit feiner Gefäßzeichnung.",
+    ort: "Ösophagoskopie, gastroösophagealer Übergang.",
+    kriterien: [
+      "Mindestens acht Biopsien. Plattenepithelkarzinom: Rauchen, Alkohol. Adenokarzinom: Barrett, Adipositas.",
+      "Siewert I bis III am Übergang.",
+      "Staging: CT, Endosonographie, PET-CT.",
+    ],
+    schluss: "Stenosierender, ulzerierter Tumor: Ösophaguskarzinom. Die peptische Stenose ist glatt. Perioperativ FLOT beim Adenokarzinom, Radiochemotherapie beim Plattenepithelkarzinom.",
+    marken: [
+      { x: 57, y: 52, rx: 14, ry: 18, krank: true, name: "Exophytischer Tumor", text: "Höckrig, vulnerabel." },
+      { x: 58, y: 74, rx: 13, ry: 12, krank: true, name: "Tumorausläufer", text: "Ulzeriert." },
+      { x: 39, y: 54, rx: 7, ry: 12, krank: true, name: "Nekrose und Fibrin", text: "Weißlich." },
+      { x: 62, y: 26, rx: 18, ry: 8, name: "Restlumen", text: "Verlegt." },
+    ],
+  },
+  "linitis-plastica": {
+    art: "endo", normalbild: ["normal-magen"],
+    ort: "Gastroskopie, Corpus ventriculi.",
+    kriterien: [
+      "Diffuser Typ nach Laurén, Siegelringzellen, CDH1.",
+      "Tiefe Biopsien nötig, oberflächliche oft negativ. Endosonographie: Verdickung aller Schichten.",
+      "Laparoskopie: Peritonealkarzinose. Krukenberg-Tumor.",
+    ],
+    schluss: "Starre, nicht insufflierbare Falten: Linitis plastica. Morbus Ménétrier spart das Antrum aus und verliert Protein. Lobuläres Mammakarzinom ausschließen. Gastrektomie mit FLOT.",
+    marken: [
+      { x: 12, y: 60, rx: 12, ry: 14, krank: true, name: "Grobe Falte", text: "Starr, verdickt." },
+      { x: 35, y: 30, rx: 22, ry: 14, krank: true, name: "Hyperämische, vulnerable Falten", text: "Entfalten sich nicht." },
+      { x: 72, y: 62, rx: 12, ry: 14, krank: true, name: "Weitere verdickte Falten", text: "Infiltriert." },
+    ],
+  },
+  "magenkarzinom-makro": {
+    art: "makro", naeherung: ["normal-verdauungstrakt"],
+    hinweis: "Säugling, Außenansicht. Der Fall zeigt das eröffnete Organ.",
+    ort: "Gastrektomiepräparat, Mukosaseite.",
+    normal: "Durchlaufende Rugae ohne Unterbrechung.",
+    kriterien: [
+      "Borrmann: I polypös, II ulzeriert scharf, III ulzeriert infiltrierend, IV diffus.",
+      "Benignes Ulkus: flacher Rand, Falten bis zum Grund.",
+      "HER2, PD-L1, Mikrosatelliteninstabilität, Claudin 18.2.",
+    ],
+    schluss: "Ulkus mit Randwall und Faltenabbruch: ulzeriertes Karzinom, Borrmann III. Jedes Magenulkus biopsieren und nach acht Wochen kontrollieren.",
+    marken: [
+      { x: 45, y: 52, rx: 15, ry: 25, krank: true, name: "Ulkuskrater", text: "Nekrotischer Grund." },
+      { x: 45, y: 52, rx: 23, ry: 36, krank: true, name: "Wallartiger Rand", text: "Aufgeworfen, unregelmäßig." },
+      { x: 65, y: 80, rx: 16, ry: 14, krank: true, name: "Abbrechende Falten", text: "Vor dem Rand endend." },
+    ],
+  },
+  "gist": {
+    art: "endo", normalbild: ["normal-magen"],
+    ort: "Gastroskopie, Inversion.",
+    kriterien: [
+      "Endosonographie: echoarm, aus der Muscularis propria.",
+      "Immunhistochemie: CD117 (KIT), DOG1 positiv. Leiomyom: Desmin.",
+      "Risiko: Größe, Mitosen pro 5 mm², Lokalisation (Miettinen).",
+    ],
+    schluss: "Subepitheliale Vorwölbung mit intakter Mukosa: GIST. Das Lipom ist weich (Kissenzeichen). Resektion ohne Lymphadenektomie ab 2 cm, Imatinib bei hohem Risiko für drei Jahre.",
+    marken: [
+      { x: 61, y: 54, rx: 21, ry: 28, krank: true, name: "Submukosaler Tumor", text: "Kugelig, glatt." },
+      { x: 50, y: 13, rx: 7, ry: 11, name: "Gastroskop", text: "In Inversion sichtbar." },
+      { x: 88, y: 80, rx: 9, ry: 10, name: "Mukosa", text: "Unauffällig." },
+    ],
+  },
+  "angiodysplasie": {
+    art: "endo", normalbild: ["normal-kolon"],
+    ort: "Koloskopie.",
+    kriterien: [
+      "Meist Zökum und Colon ascendens, über 60 Jahre.",
+      "Assoziation: Aortenstenose (Heyde-Syndrom, erworbenes Von-Willebrand-Syndrom), Niereninsuffizienz.",
+      "Eisenmangelanämie mit unauffälliger Spiegelung: Kapselendoskopie.",
+    ],
+    schluss: "Flache, sternförmige Gefäßläsion: Angiodysplasie. Morbus Osler: multipel, mit Epistaxis. Argon-Plasma-Koagulation, im Zökum mit geringer Energie.",
+    marken: [
+      { x: 66, y: 49, rx: 8, ry: 9, krank: true, name: "Angiodysplasie", text: "Hellrot, farnartig." },
+      { x: 22, y: 58, rx: 17, ry: 13, name: "APC-Sonde", text: "Argon-Plasma-Koagulation." },
+      { x: 65, y: 82, rx: 14, ry: 8, name: "Umgebende Mukosa", text: "Unauffällig." },
+    ],
+  },
+  "oesophagusvarizen": {
+    art: "endo", naeherung: ["normal-breischluck"],
+    hinweis: "Pharynx und zervikaler Ösophagus, der Fall zeigt den tubulären oder distalen Ösophagus. Achte auf die glatte Wand.",
+    ort: "Ösophagusbreischluck.",
+    kriterien: [
+      "Endoskopie ist Standard: klein bis 5 mm, groß darüber, „red spots“.",
+      "Lebersteifigkeit unter 20 kPa und Thrombozyten über 150 G/l (Baveno): keine Spiegelung nötig.",
+      "Lebervenendruckgradient ab 10 mmHg klinisch relevant.",
+    ],
+    schluss: "Serpiginöse Aussparungen, veränderlich mit Atmung: Ösophagusvarizen. Das varikoide Karzinom ist starr. Carvedilol oder Ligatur. Akut: Terlipressin, Ceftriaxon, Ligatur, früh TIPS.",
+    marken: [
+      { x: 33, y: 25, rx: 13, ry: 22, krank: true, name: "Serpiginöse Füllungsdefekte", text: "Wurmförmig." },
+      { x: 48, y: 68, rx: 14, ry: 26, krank: true, name: "Distale Varizen", text: "Längs verlaufend." },
+      { x: 75, y: 40, rx: 14, ry: 20, name: "Lunge", text: "Orientierung." },
+    ],
+  },
+  "mallory-weiss": {
+    art: "endo", naeherung: ["normal-magen"],
+    hinweis: "Magen in Inversion, zeigt die Kardia von unten. Normale Ösophagusmukosa ist glatt, blassrosa, mit feiner Gefäßzeichnung.",
+    ort: "Gastroskopie, gastroösophagealer Übergang.",
+    kriterien: [
+      "Riss von Mukosa und Submukosa, nach Erbrechen.",
+      "Risiko: Alkohol, Hiatushernie.",
+      "Boerhaave: transmural, Vernichtungsschmerz, Emphysem, CT mit oralem Kontrastmittel.",
+    ],
+    schluss: "Längsriss an der Kardia: Mallory-Weiss-Läsion. 80 bis 90 % sistieren spontan. Bei aktiver Blutung Clip oder Injektion, Protonenpumpenhemmer.",
+    marken: [
+      { x: 65, y: 74, rx: 8, ry: 17, krank: true, name: "Longitudinaler Mukosariss", text: "Fibrinrand, Hämatin." },
+      { x: 79, y: 58, rx: 7, ry: 20, krank: true, name: "Zweiter Riss", text: "Tief, dunkel." },
+      { x: 65, y: 15, rx: 18, ry: 12, name: "Lumen", text: "Orientierung." },
+    ],
+  },
+  "gave-syndrom": {
+    art: "endo", normalbild: ["normal-antrum"],
+    ort: "Gastroskopie, Antrum, oben vor und unten nach Therapie.",
+    kriterien: [
+      "Histologie: dilatierte Kapillaren mit Fibrinthromben, fibromuskuläre Hyperplasie.",
+      "Assoziation: systemische Sklerose (RNA-Polymerase III), Leberzirrhose, Niereninsuffizienz.",
+      "Eisenmangelanämie.",
+    ],
+    schluss: "Antrale Streifung: GAVE. Die portal-hypertensive Gastropathie liegt in Fundus und Corpus mit Mosaikmuster und spricht auf Drucksenkung an, GAVE nicht. Koagulation oder Bandligatur.",
+    marken: [
+      { x: 62, y: 24, rx: 14, ry: 14, krank: true, name: "Radiäre erythematöse Streifen", text: "Auf den Pylorus zulaufend." },
+      { x: 68, y: 80, rx: 14, ry: 11, krank: true, name: "Koagulationsnekrosen", text: "Nach Argon-Plasma-Koagulation." },
+      { x: 48, y: 15, rx: 5, ry: 4, name: "Pylorus", text: "Orientierung." },
+    ],
+  },
+  "portal-hypertensive-gastropathie": {
+    art: "endo", normalbild: ["normal-magen"],
+    ort: "Gastroskopie, Fundus und Corpus.",
+    kriterien: [
+      "Mild: Mosaik ohne rote Punkte. Schwer: rote oder schwarzbraune Flecken.",
+      "Fundus und Corpus. GAVE: Antrum.",
+      "Zeichen der portalen Hypertension: Varizen, Splenomegalie, Aszites.",
+    ],
+    schluss: "Mosaikmuster proximal bei Leberzirrhose: portal-hypertensive Gastropathie. Betablocker, Eisen, selten TIPS.",
+    marken: [
+      { x: 78, y: 30, rx: 12, ry: 18, krank: true, name: "Mosaikmuster", text: "Schlangenhautartig." },
+      { x: 60, y: 70, rx: 25, ry: 20, krank: true, name: "Mosaikmuster mit roten Punkten", text: "Übergang zur schweren Form." },
+      { x: 58, y: 12, rx: 14, ry: 9, name: "Lumen", text: "Orientierung." },
+    ],
+  },
+  "ischaemische-kolitis": {
+    art: "endo", normalbild: ["normal-kolon"],
+    ort: "Koloskopie, Querkolon.",
+    kriterien: [
+      "Segmental, scharf begrenzt, Rektum meist ausgespart.",
+      "Prädilektion: Griffith-Punkt (linke Flexur), Sudeck-Punkt.",
+      "CT: Wandverdickung. Laktat, isolierter Befall rechts: CTA der A. mesenterica superior.",
+    ],
+    schluss: "Segmentale livide Mukosa nach Hypotonie beim Gefäßpatienten: ischämische Kolitis. Colitis ulcerosa beginnt im Rektum. Meist konservativ, bei Gangrän Resektion.",
+    marken: [
+      { x: 38, y: 63, rx: 16, ry: 18, krank: true, name: "Livide, ödematöse Falte", text: "Submuköse Einblutung." },
+      { x: 75, y: 48, rx: 9, ry: 10, krank: true, name: "Belegte Ulzeration", text: "Fibrin." },
+      { x: 60, y: 82, rx: 18, ry: 8, krank: true, name: "Petechiale Hämorrhagien", text: "Segmental." },
+      { x: 62, y: 40, rx: 11, ry: 9, name: "Lumen", text: "Eingeengt." },
+    ],
+  },
+  "melanosis-coli": {
+    art: "endo", normalbild: ["normal-kolon"],
+    ort: "Koloskopie.",
+    kriterien: [
+      "Histologie: lipofuszinhaltige Makrophagen in der Lamina propria.",
+      "Ursache: Anthrachinone (Senna, Aloe) über Monate.",
+      "Adenome bleiben unpigmentiert und heben sich ab.",
+    ],
+    schluss: "Diffuse Pigmentierung bei Laxanzieneinnahme: Pseudomelanosis coli, harmlos und reversibel in 6 bis 12 Monaten. Ischämische Mukosa ist livide und geschwollen. Umstellung auf Macrogol.",
+    marken: [
+      { x: 35, y: 45, rx: 26, ry: 28, krank: true, name: "Bräunliche Pigmentierung", text: "Netzartig gefleckt." },
+      { x: 82, y: 70, rx: 14, ry: 18, name: "Lumen", text: "Orientierung." },
+    ],
+  },
+  "hiatushernie": {
+    art: "thorax", normalbild: ["normal-thorax"],
+    ort: "Röntgen-Thorax p.-a.",
+    normal: "Retrokardial keine Verschattung, kein Spiegel.",
+    kriterien: [
+      "Typ I axial (95 %), II paraösophageal, III gemischt, IV weitere Organe.",
+      "Seitliche Aufnahme: retrokardial. Endoskopie, Breischluck.",
+      "Große Hernie: Eisenmangel durch Cameron-Läsionen.",
+    ],
+    schluss: "Spiegel hinter dem Herzschatten: Hiatushernie. Abszess: dicke Wand mit Fieber. Typ I: Protonenpumpenhemmer. Paraösophageal: Operation bei Symptomen, Inkarzerationsgefahr.",
+    marken: [
+      { x: 61, y: 70, rx: 8, ry: 7, krank: true, name: "Retrokardialer Luft-Flüssigkeits-Spiegel", text: "Pfeile der Quelle." },
+      { x: 62, y: 66, rx: 10, ry: 12, krank: true, name: "Retrokardiale Verschattung", text: "Intrathorakaler Magenanteil." },
+      { x: 78, y: 82, rx: 11, ry: 5, name: "Linkes Zwerchfell", text: "Konturiert." },
+    ],
+  },
+  "zenker-divertikel": {
+    art: "hals", normalbild: ["normal-breischluck"],
+    ort: "Breischluck, seitliche Projektion.",
+    normal: "Glatter dorsaler Übergang von Pharynx zu Ösophagus.",
+    kriterien: [
+      "Pulsionsdivertikel am Killian-Dreieck, zwischen M. thyropharyngeus und cricopharyngeus.",
+      "Brombacher I bis IV.",
+      "Regurgitation unverdauter Nahrung, Foetor, Aspiration.",
+    ],
+    schluss: "Dorsale hypopharyngeale Aussackung: Zenker-Divertikel. Killian-Jamieson liegt anterolateral darunter. Vorsicht bei Endoskopie und Magensonde: Perforation. Endoskopische Myotomie.",
+    marken: [
+      { x: 42, y: 42, rx: 21, ry: 14, krank: true, name: "Dorsale Aussackung", text: "Kontrastmittelgefüllt, oberhalb des oberen Sphinkters." },
+      { x: 71, y: 73, rx: 10, ry: 18, name: "Ösophagus", text: "Kontrastiert." },
+      { x: 72, y: 25, rx: 16, ry: 14, name: "Halswirbelsäule", text: "Orientierung." },
+    ],
+  },
+  "toxisches-megakolon": {
+    art: "abdomen", normalbild: ["normal-abdomen"],
+    ort: "Röntgen Abdomen, Rückenlage.",
+    normal: "Kolonkaliber bis 6 cm mit erhaltener Haustrierung.",
+    kriterien: [
+      "Jalan: Dilatation über 6 cm plus drei von: Fieber über 38 °C, Puls über 120/min, Leukozyten über 10,5 G/l, Anämie. Plus eines von: Dehydratation, Bewusstseinsstörung, Elektrolytstörung, Hypotonie.",
+      "Ursache: Colitis ulcerosa, C. difficile.",
+      "Koloskopie, Opioide, Loperamid kontraindiziert.",
+    ],
+    schluss: "Dilatation mit Toxizität: toxisches Megakolon. Ogilvie-Syndrom ohne Entzündung. Methylprednisolon oder Vancomycin je nach Ursache, Kolektomie bei fehlender Besserung nach 48 bis 72 Stunden.",
+    marken: [
+      { x: 72, y: 20, rx: 20, ry: 16, krank: true, name: "Dilatiertes Colon transversum", text: "Über 6 cm, Haustrenverlust." },
+      { x: 24, y: 30, rx: 16, ry: 13, krank: true, name: "Rechte Flexur", text: "Überbläht." },
+      { x: 45, y: 71, rx: 15, ry: 10, krank: true, name: "Weitere geblähte Schlinge", text: "Becken." },
+      { x: 46, y: 40, rx: 7, ry: 26, name: "Lendenwirbelsäule", text: "Orientierung." },
+    ],
+  },
+  "sigmavolvulus": {
+    art: "abdomen", normalbild: ["normal-abdomen"],
+    ort: "Röntgen Abdomen, Rückenlage.",
+    normal: "Sigma im kleinen Becken, Kaliber bis 6 cm.",
+    kriterien: [
+      "Spitze der Schlinge im rechten Oberbauch, Haustrenverlust.",
+      "CT: Wirbelzeichen des Mesenteriums, zwei Übergangspunkte.",
+      "Zökumvolvulus: Spitze im linken Oberbauch.",
+    ],
+    schluss: "Kaffeebohnenzeichen: Sigmavolvulus. Ohne Peritonitis endoskopische Detorquierung, danach elektive Sigmaresektion wegen Rezidiv über 50 %. Bei Gangrän Notfalloperation.",
+    marken: [
+      { x: 72, y: 28, rx: 24, ry: 22, krank: true, name: "Überblähte Sigmaschlinge", text: "Bis unter das Zwerchfell." },
+      { x: 55, y: 38, rx: 16, ry: 20, krank: true, name: "Doppelte Mittellinie", text: "„Coffee-bean sign“." },
+      { x: 32, y: 45, rx: 15, ry: 18, krank: true, name: "Zweiter Schenkel", text: "Aus dem Becken aufsteigend." },
+      { x: 50, y: 85, rx: 16, ry: 8, name: "Becken", text: "Rektum ohne Luft." },
+    ],
+  },
+  "mibg-phaeochromozytom": {
+    art: "nuklear", naeherung: ["normal-szinti"],
+    hinweis: "Skelettszintigraphie, der Fall verwendet ein anderes Radiopharmakon. Physiologische Speicherung unterscheidet sich.",
+    ort: "I-123-MIBG, Ganzkörper, ventral links und dorsal rechts, 24 Stunden.",
+    kriterien: [
+      "Freie Metanephrine im Plasma (liegend) oder fraktioniert im 24-Stunden-Urin, dann Bildgebung.",
+      "MIBG oder Ga-68-DOTATATE-PET bei Metastasierung, extraadrenal, vor MIBG-Therapie.",
+      "Störende Medikamente: Labetalol, trizyklische Antidepressiva, Reserpin.",
+      "Genetik bei jedem Patienten: RET, VHL, NF1, SDHB.",
+    ],
+    schluss: "Fokus über der Nebenniere ohne weitere Herde: Phäochromozytom. Alphablockade 10 bis 14 Tage vor Operation, Betablocker nie zuerst.",
+    marken: [
+      { x: 29, y: 40, rx: 5, ry: 4, krank: true, name: "Fokale Mehranreicherung ventral", text: "Linke Nebennierenloge." },
+      { x: 69, y: 40, rx: 5, ry: 4, krank: true, name: "Fokale Mehranreicherung dorsal", text: "Korrelat." },
+      { x: 26, y: 21, rx: 4, ry: 3, name: "Schilddrüse", text: "Freies Iod, Blockade mit Perchlorat." },
+      { x: 22, y: 61, rx: 5, ry: 3, name: "Harnblase", text: "Ausscheidung." },
+      { x: 18, y: 37, rx: 6, ry: 5, name: "Leber", text: "Physiologisch." },
+    ],
+  },
+  "octreoscan-net": {
+    art: "nuklear", naeherung: ["normal-szinti"],
+    hinweis: "Skelettszintigraphie, der Fall verwendet ein anderes Radiopharmakon. Physiologische Speicherung unterscheidet sich.",
+    ort: "In-111-Pentetreotid, planar ventral, drei Zeitpunkte.",
+    kriterien: [
+      "Krenning-Score: 0 keine, 1 unter Leber, 2 gleich Leber, 3 über Leber, 4 über Milz.",
+      "Ga-68-DOTATATE-PET/CT hat die Szintigraphie weitgehend ersetzt.",
+      "G3 und Dedifferenzierung: FDG-PET.",
+    ],
+    schluss: "Fokale Rezeptorexpression außerhalb physiologischer Organe: neuroendokriner Tumor. Krenning ab 3: Lu-177-DOTATATE möglich. Darmaktivität wandert zwischen den Aufnahmen.",
+    marken: [
+      { x: 29, y: 29, rx: 3, ry: 4, krank: true, name: "Fokus zervikal oder supraklavikulär", text: "Pfeil der Quelle, nur 2003." },
+      { x: 74, y: 52, rx: 4, ry: 5, krank: true, name: "Fokus im Unterbauch", text: "Pfeil der Quelle, 2005." },
+      { x: 24, y: 41, rx: 5, ry: 6, name: "Leber", text: "Physiologisch." },
+      { x: 27, y: 58, rx: 3, ry: 3, name: "Harnblase", text: "Ausscheidung." },
+    ],
+  },
+  "knochenmetastasen-szinti": {
+    art: "nuklear", normalbild: ["normal-szinti"],
+    ort: "Tc-99m-Bisphosphonat, Ganzkörper, ventral und dorsal, Spätphase.",
+    kriterien: [
+      "Verteilung: multipel, asymmetrisch, axial und proximal betont.",
+      "Solitärer Herd: SPECT/CT oder MRT. Rein osteolytische Läsionen oft negativ (Myelom, Nierenzellkarzinom).",
+      "Flare-Phänomen unter Therapie. Prostata: PSMA-PET überlegen.",
+    ],
+    schluss: "Unregelmäßig verteilte Foci: osteoblastische Metastasen. Degenerativ: gelenkbezogen und symmetrisch. Rippenfrakturen liegen in einer Linie. Denosumab oder Zoledronat, Bestrahlung bei Schmerz.",
+    marken: [
+      { x: 26, y: 47, rx: 11, ry: 5, krank: true, name: "Multiple Herde in Becken und Hüften", text: "Intensiv, asymmetrisch." },
+      { x: 78, y: 48, rx: 11, ry: 5, krank: true, name: "Dorsales Korrelat", text: "Sakrum und Hüfte." },
+      { x: 14, y: 26, rx: 3, ry: 3, krank: true, name: "Fokus am Humerus", text: "Exzentrisch." },
+      { x: 86, y: 22, rx: 3, ry: 3, krank: true, name: "Skapulaherd", text: "Dorsal." },
+      { x: 26, y: 6, rx: 5, ry: 6, name: "Kalotte", text: "Regelrecht." },
+    ],
+  },
+  "superscan": {
+    art: "nuklear", normalbild: ["normal-szinti"],
+    ort: "Tc-99m-Bisphosphonat, Ganzkörper und laterale Thoraxaufnahmen.",
+    kriterien: [
+      "Hohes Knochen-Weichteil-Verhältnis, Nieren nicht abgrenzbar.",
+      "Metabolisch: homogen, Kalotte, Mandibula, Extremitäten. Metastatisch: axial, inhomogen.",
+      "Kalzium, Phosphat, PTH, alkalische Phosphatase, Vitamin D, Kreatinin.",
+    ],
+    schluss: "Diffuse Anreicherung mit Betonung von Kalotte und Rippenansätzen: metabolischer Superscan, etwa bei Hyperparathyreoidismus. Bei Prostatakarzinom an diffuse Metastasierung denken.",
+    marken: [
+      { x: 25, y: 6, rx: 7, ry: 5, krank: true, name: "Kalotte", text: "Intensive Anreicherung." },
+      { x: 26, y: 22, rx: 11, ry: 8, krank: true, name: "Kostochondrale Übergänge", text: "Perlschnurartig, metabolisch." },
+      { x: 73, y: 20, rx: 5, ry: 14, krank: true, name: "Diffuse Wirbelsäulenanreicherung", text: "Homogen." },
+      { x: 26, y: 45, rx: 6, ry: 5, name: "Oberschenkel", text: "Weichteile kaum sichtbar." },
+    ],
+  },
+  "paget-knochen": {
+    art: "nuklear", normalbild: ["normal-szinti"],
+    ort: "Röntgen Femur in zwei Ebenen, Skelettszintigraphie ventral und dorsal.",
+    kriterien: [
+      "Stadien: lytisch, gemischt, sklerotisch. Beginn am Knochenende, Ausbreitung mit V-förmiger Front.",
+      "Alkalische Phosphatase isoliert erhöht, Kalzium normal.",
+      "Komplikation: Fraktur, Arthrose, Schwerhörigkeit, Osteosarkom unter 1 %.",
+    ],
+    schluss: "Auftreibung mit grober Trabekelstruktur und Anreicherung eines ganzen Knochensegments: Morbus Paget. Osteoblastische Metastasen vergrößern den Knochen nicht. Zoledronat 5 mg einmalig.",
+    marken: [
+      { x: 13, y: 45, rx: 7, ry: 32, krank: true, name: "Verdickte Kortikalis und grobe Trabekel", text: "Femur, a.-p." },
+      { x: 39, y: 48, rx: 5, ry: 34, krank: true, name: "Verbiegung und Auftreibung", text: "Seitliche Aufnahme." },
+      { x: 69, y: 59, rx: 3, ry: 11, krank: true, name: "Flächige Mehranreicherung", text: "Gesamtes distales Femur." },
+      { x: 71, y: 10, rx: 4, ry: 8, name: "Übriges Skelett", text: "Unauffällig." },
+    ],
+  },
+  "meckel-szintigraphie": {
+    art: "nuklear", naeherung: ["normal-szinti"],
+    hinweis: "Skelettszintigraphie, der Fall verwendet ein anderes Radiopharmakon. Physiologische Speicherung unterscheidet sich.",
+    ort: "Tc-99m-Pertechnetat, ventral, Serie 5 bis 60 Minuten.",
+    kriterien: [
+      "Anreicherung in ektoper Magenmukosa. Sensitivität beim Kind 85 bis 90 %, beim Erwachsenen etwa 60 %.",
+      "Vorbereitung: Nüchternheit, H2-Blocker verbessert die Retention.",
+      "Regel der Zwei: 2 %, 2 Fuß vor der Ileozökalklappe, 2 Zoll, unter 2 Jahren.",
+    ],
+    schluss: "Fokus parallel zum Magen: Meckel-Divertikel mit ektoper Mukosa. Ureteraktivität wandert. Schmerzlose Blutung beim Kleinkind, Resektion.",
+    marken: [
+      { x: 21, y: 89, rx: 4, ry: 4, krank: true, name: "Ektoper Fokus im rechten Unterbauch", text: "Zeitgleich mit dem Magen ansteigend." },
+      { x: 21, y: 56, rx: 4, ry: 4, krank: true, name: "Fokus nach 25 Minuten", text: "Konstante Lage." },
+      { x: 30, y: 80, rx: 5, ry: 5, name: "Magen", text: "Physiologisch." },
+      { x: 25, y: 93, rx: 5, ry: 5, name: "Harnblase", text: "Ausscheidung." },
+    ],
+  },
+  "lungenszintigraphie-embolie": {
+    art: "nuklear", normalbild: ["normal-lungenszinti"],
+    ort: "V/Q-Szintigraphie, A Ventilation mit Xe-133, B Perfusion mit Tc-99m-MAA.",
+    kriterien: [
+      "EANM: Mismatch mindestens eines Segments oder zweier Subsegmente.",
+      "Matched Defekt: COPD, Pneumonie. Reversed Mismatch: Sekret.",
+      "Indikation: Kontrastmittelallergie, Niereninsuffizienz, Schwangerschaft, CTEPH-Screening.",
+    ],
+    schluss: "Perfusionsausfälle bei erhaltener Ventilation: Mismatch, Lungenembolie. Persistenz über drei Monate unter Antikoagulation: CTEPH. Normale Perfusion schließt eine Embolie aus.",
+    marken: [
+      { x: 84, y: 52, rx: 6, ry: 12, krank: true, name: "Perfusionsdefekt", text: "Keilförmig, segmental." },
+      { x: 74, y: 40, rx: 5, ry: 12, krank: true, name: "Weiterer Defekt", text: "Pleuranah." },
+      { x: 18, y: 52, rx: 6, ry: 20, name: "Ventilation rechts", text: "Homogen." },
+      { x: 33, y: 52, rx: 6, ry: 20, name: "Ventilation links", text: "Homogen." },
+    ],
+  },
+  "braunes-fett": {
+    art: "nuklear", naeherung: ["normal-szinti"],
+    hinweis: "Skelettszintigraphie, der Fall verwendet ein anderes Radiopharmakon. Physiologische Speicherung unterscheidet sich.",
+    ort: "F-18-FDG-PET/CT, sagittal, axial, MIP und koronar.",
+    kriterien: [
+      "CT-Korrelat: −150 bis −30 HU, kein Lymphknoten.",
+      "Symmetrisch: zervikal, supraklavikulär, paravertebral, perirenal.",
+      "Reduktion: Wärme vor Injektion, Propranolol.",
+    ],
+    schluss: "Symmetrische Aufnahme in Fettdichte: aktiviertes braunes Fett, Normalvariante. Lymphom: nodulär mit Weichteilkorrelat. Auch bei Phäochromozytom vermehrt.",
+    marken: [
+      { x: 71, y: 24, rx: 14, ry: 8, krank: true, name: "Symmetrische supraklavikuläre Aufnahme", text: "Fettgewebsdichte im CT." },
+      { x: 25, y: 64, rx: 9, ry: 8, krank: true, name: "Zervikal und paravertebral in der MIP", text: "Pfeile der Quelle." },
+      { x: 33, y: 18, rx: 3, ry: 12, krank: true, name: "Paravertebrale Aufnahme", text: "Sagittal." },
+      { x: 25, y: 91, rx: 4, ry: 3, name: "Harnblase", text: "Ausscheidung." },
+    ],
+  },
+  "sentinel-szintigraphie": {
+    art: "nuklear", naeherung: ["normal-hrct-herz"],
+    hinweis: "Natives HR-CT, zeigt nur die Anatomie.",
+    ort: "SPECT/CT Thorax, axial, Tc-99m-Nanokolloid.",
+    kriterien: [
+      "Indikation: Mammakarzinom cN0, Melanom ab pT1b, Vulva, Penis.",
+      "Intraoperativ Gammasonde, gegebenenfalls ICG oder Blau.",
+      "Zeigt den Abflussweg, nicht den Befall.",
+    ],
+    schluss: "Einzelner Fokus axillär: Sentinel-Lymphknoten. Entnahme und Histologie. Isolierte Tumorzellen bis 0,2 mm, Mikrometastase bis 2 mm. Bei 1 bis 2 befallenen Knoten meist keine Axilladissektion.",
+    marken: [
+      { x: 82, y: 34, rx: 5, ry: 8, krank: true, name: "Fokale Aktivität in der linken Axilla", text: "Wächterlymphknoten." },
+      { x: 50, y: 45, rx: 12, ry: 16, name: "Mediastinum", text: "Unauffällig." },
+      { x: 47, y: 72, rx: 7, ry: 8, name: "Wirbelkörper", text: "Orientierung." },
+    ],
+  },
+  "autonomes-adenom": {
+    art: "nuklear", normalbild: ["normal-schilddruesenszinti"],
+    ort: "Tc-99m-Pertechnetat, ventral, Farbskala.",
+    kriterien: [
+      "TSH supprimiert. TcTU unter Suppression über 1,5 bis 2 %: relevante Autonomie.",
+      "Sonographie: Knoten. Heiße Knoten sind sehr selten maligne, keine Punktion.",
+      "Morbus Basedow: diffus, TRAK positiv. Thyreoiditis: kein Uptake.",
+    ],
+    schluss: "Fokale Mehrspeicherung mit supprimierter Umgebung: autonomes Adenom. Radioiodtherapie oder Operation. Vor iodhaltigem Kontrastmittel Perchlorat.",
+    marken: [
+      { x: 52, y: 58, rx: 11, ry: 10, krank: true, name: "Heißer Knoten", text: "Fokal, hohe Speicherung." },
+      { x: 33, y: 45, rx: 6, ry: 12, krank: true, name: "Supprimiertes Restgewebe", text: "Geringer Uptake." },
+      { x: 25, y: 95, rx: 12, ry: 4, name: "Quantifizierung", text: "Uptake-Messung." },
+    ],
+  },
+  "haemorrhoiden": {
+    art: "endo", naeherung: ["normal-rektum"],
+    hinweis: "Rektum in Geradeausblick statt Inversion.",
+    ort: "Proktoskopie oder Rektoskopie in Inversion.",
+    kriterien: [
+      "Goligher: I nur proktoskopisch, II prolabiert spontan reponierend, III manuell, IV fixiert.",
+      "Positionen in Steinschnittlage 3, 7 und 11 Uhr.",
+      "Hellrotes Blut: ab 50 Jahren oder bei Warnzeichen Koloskopie.",
+    ],
+    schluss: "Vergrößerte Polster ohne Prolaps: Hämorrhoiden Grad I. Analvenenthrombose liegt perianal und schmerzt. Ballaststoffe, Sklerosierung, ab Grad II Ligatur, Grad III Operation.",
+    marken: [
+      { x: 40, y: 47, rx: 14, ry: 12, krank: true, name: "Vergrößerte Gefäßpolster", text: "Livide, zirkulär." },
+      { x: 60, y: 55, rx: 9, ry: 10, krank: true, name: "Gestaute Venen", text: "Oberhalb der Linea dentata." },
+      { x: 75, y: 30, rx: 14, ry: 14, name: "Rektummukosa", text: "Gefäßzeichnung erhalten." },
+    ],
+  },
+  "analfissur": {
+    art: "haut", naeherung: ["normal-rektum"],
+    hinweis: "Endoskopisches Bild des Rektums. Äußerlich normal: reizlose Perianalhaut mit radiären Falten, geschlossener Anus.",
+    ort: "Perianalregion, Pfeil der Quelle.",
+    kriterien: [
+      "Hintere Kommissur in etwa 90 %.",
+      "Chronisch über 6 Wochen: Vorpostenfalte, hypertrophe Analpapille, sichtbarer Sphinkter.",
+      "Lateral, multipel, schmerzlos: Morbus Crohn, HIV, Syphilis, Tuberkulose, Karzinom.",
+    ],
+    schluss: "Defekt an der Kommissur mit starkem Defäkationsschmerz: primäre Analfissur. Diltiazem oder Nitroglyzerin topisch, Stuhlregulierung, chronisch Botulinumtoxin oder Fissurektomie.",
+    marken: [
+      { x: 52, y: 46, rx: 4, ry: 10, krank: true, name: "Längsriss des Anoderms", text: "Bei 12 oder 6 Uhr." },
+      { x: 50, y: 65, rx: 14, ry: 14, name: "Analrand", text: "Radiäre Falten." },
+    ],
+  },
+  "magen-malt": {
+    art: "endo", normalbild: ["normal-magen"],
+    ort: "Gastroskopie.",
+    kriterien: [
+      "Histologie: CD20 positiv, CD5 und CD10 negativ, lymphoepitheliale Läsionen.",
+      "H. pylori in etwa 90 %. t(11;18): schlechtes Ansprechen auf Eradikation.",
+      "Staging: Endosonographie, CT, Knochenmark. Lugano-Stadien.",
+    ],
+    schluss: "Makroskopisch vom Karzinom nicht zu trennen, die Histologie entscheidet. Eradikation heilt etwa 75 % im Stadium I, sonst Bestrahlung. Transformation in DLBCL beachten.",
+    marken: [
+      { x: 70, y: 52, rx: 16, ry: 18, krank: true, name: "Ulkus", text: "Koagelbelegt, unregelmäßig." },
+      { x: 82, y: 32, rx: 11, ry: 16, krank: true, name: "Wallartiger Rand", text: "Infiltriert." },
+      { x: 48, y: 70, rx: 8, ry: 12, krank: true, name: "Umgebende Infiltration", text: "Verdickte Falten." },
+    ],
+  },
+  "echinokokkuszyste": {
+    art: "histo", normalbild: ["normal-leber-he"],
+    ort: "Leberzyste, HE-Färbung.",
+    normal: "Hepatozytenbalken und Portalfelder, keine azellulären Lamellen.",
+    gewebe: [
+      "Azelluläre, parallel geschichtete, eosinophile Lamellen: Kutikularschicht des Parasiten.",
+      "Außen zellreiches Gewebe mit Entzündung: Perizyste des Wirts.",
+    ],
+    atypien: [
+      "Keimschicht dünn, Protoskolizes mit Haken nicht im Ausschnitt.",
+    ],
+    kriterien: [
+      "WHO: CE1 bis CE5 sonographisch. Serologie: ELISA, Bestätigung im Immunoblot.",
+      "E. granulosus: zystisch. E. multilocularis: infiltrierend wie ein Tumor.",
+      "Punktion nur nach PAIR-Protokoll unter Albendazol: Anaphylaxie.",
+    ],
+    schluss: "Azelluläre Lamellen sind beweisend für Echinokokkose. Dysontogenetische Zysten haben Epithel. CE1 und CE3a: Albendazol oder PAIR, CE2 und CE3b: Operation, CE4 und CE5: beobachten.",
+    marken: [
+      { x: 58, y: 50, rx: 14, ry: 22, krank: true, name: "Laminierte Kutikularschicht", text: "Azellulär, PAS-positiv." },
+      { x: 12, y: 60, rx: 12, ry: 18, krank: true, name: "Weitere Zystenwand", text: "Gefaltet." },
+      { x: 38, y: 75, rx: 14, ry: 14, krank: true, name: "Perizyste", text: "Nekrotisch-entzündlich." },
+    ],
+  },
+  "whipple": {
+    art: "histo", normalbild: ["normal-duodenum"],
+    ort: "Dünndarm, HE-Färbung.",
+    normal: "Schlanke Zotten, lockere Lamina propria mit Lymphozyten und Plasmazellen.",
+    gewebe: [
+      "Fingerförmige Zotten mit Enterozyten und Becherzellen: Dünndarm.",
+      "Krypten zwischen den Zottenbasen: Lieberkühn-Krypten.",
+    ],
+    atypien: [
+      "Kryptenarchitektur weitgehend erhalten, Makrophagen verdrängen das Stroma.",
+    ],
+    kriterien: [
+      "PAS-positive, diastaseresistente Makrophagen. Ziehl-Neelsen negativ (Abgrenzung zu M. avium).",
+      "PCR auf Tropheryma whipplei aus Biopsie, Liquor, Synovia.",
+      "Klinik: Arthralgien Jahre vorher, Diarrhö, Gewichtsverlust, okulomastikatorische Myorhythmie.",
+    ],
+    schluss: "Schaumzellen in plumpen Zotten: Morbus Whipple. Bei Zöliakie fehlen die Zotten. Ceftriaxon 2 Wochen, dann Cotrimoxazol 12 Monate.",
+    marken: [
+      { x: 45, y: 38, rx: 8, ry: 26, krank: true, name: "Plumpe Zotten", text: "Aufgetrieben." },
+      { x: 60, y: 60, rx: 24, ry: 12, krank: true, name: "Schaumige Makrophagen", text: "Lamina propria dicht gefüllt." },
+      { x: 72, y: 93, rx: 16, ry: 6, name: "Brunner-Drüsen", text: "Beweisen das Duodenum." },
+      { x: 38, y: 12, rx: 8, ry: 6, name: "Enterozyten", text: "Erhalten." },
+    ],
+  },
+  "rektumprolaps": {
+    art: "haut", naeherung: ["normal-rektum"],
+    hinweis: "Endoskopisches Bild des Rektums. Äußerlich normal: reizlose Perianalhaut mit radiären Falten, geschlossener Anus.",
+    ort: "Perianalregion.",
+    kriterien: [
+      "Zirkuläre Falten: Rektumprolaps (alle Wandschichten). Radiäre Falten: Analprolaps.",
+      "Oxford-Grad V: extern. Defäkographie bei innerem Prolaps.",
+      "Kind: Schweißtest (zystische Fibrose).",
+    ],
+    schluss: "Zylinder mit konzentrischen Falten: Rektumvollwandprolaps. Reposition, Zucker gegen Ödem. Laparoskopische Rektopexie, bei hohem Risiko Altemeier oder Delorme. Livide: Inkarzeration.",
+    marken: [
+      { x: 53, y: 51, rx: 18, ry: 20, krank: true, name: "Prolabiertes Rektum", text: "Zirkuläre Schleimhautfalten." },
+      { x: 47, y: 52, rx: 5, ry: 5, krank: true, name: "Zentrales Lumen", text: "Orificium." },
+      { x: 40, y: 15, rx: 20, ry: 12, name: "Gesäß", text: "Unauffällig." },
+    ],
+  },
+  "ama": {
+    art: "labor",
+    ort: "Indirekte Immunfluoreszenz auf HEp-2-Zellen.",
+    kriterien: [
+      "Zwei von drei: alkalische Phosphatase erhöht, AMA ab 1:40 oder sp100 oder gp210, Histologie.",
+      "AMA-M2 gegen PDC-E2: Sensitivität über 90 %.",
+      "AMA-negativ: sp100, gp210. gp210: ungünstiger Verlauf.",
+    ],
+    schluss: "Granuläres Zytoplasma mit nukleären Punkten: primär biliäre Cholangitis. PSC: pANCA, MRCP. Ursodesoxycholsäure 13 bis 15 mg/kg, zweite Linie PPAR-Agonisten. Osteoporose beachten.",
+    marken: [
+      { x: 45, y: 42, rx: 14, ry: 16, krank: true, name: "Granuläres zytoplasmatisches Muster", text: "Mitochondrial (AMA)." },
+      { x: 33, y: 14, rx: 6, ry: 8, krank: true, name: "Perinukleäre Verdichtung", text: "Zytoplasma hell." },
+      { x: 82, y: 33, rx: 9, ry: 9, krank: true, name: "Multiple nukleäre Punkte", text: "Anti-sp100." },
+    ],
+  },
+  "dieulafoy": {
+    art: "endo", normalbild: ["normal-magen"],
+    ort: "Gastroskopie.",
+    kriterien: [
+      "Submuköse Arterie von 1 bis 3 mm, Defekt der Mukosa unter 5 mm.",
+      "Meist kleine Kurvatur, 6 cm unterhalb der Kardia.",
+      "Intermittierend, Erstspiegelung oft negativ.",
+    ],
+    schluss: "Arterielle Blutung aus unauffälliger Mukosa: Dieulafoy-Läsion. Ulkusblutung zeigt einen Defekt mit Fibrin. Clip oder Bandligatur, sonst Embolisation.",
+    marken: [
+      { x: 45, y: 50, rx: 5, ry: 42, krank: true, name: "Arterielle Blutung", text: "Spritzend, Forrest Ia." },
+      { x: 40, y: 20, rx: 7, ry: 8, krank: true, name: "Austrittsstelle", text: "Ohne Ulkus." },
+      { x: 80, y: 30, rx: 14, ry: 14, name: "Magenfalten", text: "Unauffällig." },
+    ],
+  },
+  "leistenhernie": {
+    art: "klinik", naeherung: ["normal-rumpf"],
+    hinweis: "Rumpf ventral, Mann, Ausschnitt weicht ab.",
+    ort: "Leistenregion, Markierung der Quelle.",
+    kriterien: [
+      "Lateral der epigastrischen Gefäße: indirekt. Medial: direkt.",
+      "Untersuchung im Stehen mit Valsalva. Sonographie bei Unsicherheit.",
+      "Schenkelhernie: unterhalb des Leistenbandes, Frauen, Inkarzeration häufig.",
+    ],
+    schluss: "Vorwölbung oberhalb des Leistenbandes: Leistenhernie. Inkarzeration: schmerzhaft, nicht reponibel, Notfall. Männer mit minimalen Symptomen: Beobachten vertretbar, sonst Netz (TEP, TAPP, Lichtenstein).",
+    marken: [
+      { x: 37, y: 60, rx: 16, ry: 30, krank: true, name: "Inguinale Vorwölbung rechts", text: "Oberhalb des Leistenbandes." },
+      { x: 78, y: 55, rx: 12, ry: 16, name: "Linke Leiste", text: "Unauffällig." },
+    ],
+  },
+  "fettleber": {
+    art: "histo", normalbild: ["leberlaeppchen"],
+    ort: "Leber, Trichromfärbung.",
+    normal: "Hepatozyten mit granuliertem Zytoplasma, Fett in unter 5 % der Zellen, zarte Bindegewebsfasern nur portal.",
+    gewebe: [
+      "Polygonale Hepatozyten in Balken mit Sinusoiden: Leber.",
+      "Großes Gefäß ohne Begleitgang: Zentralvene.",
+    ],
+    atypien: [
+      "Keine Dysplasie. Auf Ballonierung und Mallory-Denk-Körper achten.",
+    ],
+    kriterien: [
+      "Steatose ab 5 % der Hepatozyten. NAS: Steatose 0 bis 3, Entzündung 0 bis 3, Ballonierung 0 bis 2.",
+      "Fibrose F0 bis F4 bestimmt die Prognose. FIB-4 über 1,3: Elastographie.",
+      "MASLD: Steatose plus ein kardiometabolischer Faktor.",
+    ],
+    schluss: "Makrovesikuläre Verfettung: Steatosis hepatis. Mikrovesikulär: Reye, akute Schwangerschaftsfettleber, Valproat. Gewichtsreduktion über 7 bis 10 %, Resmetirom oder Semaglutid bei F2 bis F3.",
+    marken: [
+      { x: 25, y: 60, rx: 14, ry: 14, krank: true, name: "Makrovesikuläre Steatose", text: "Große Vakuole, Kern randständig." },
+      { x: 60, y: 55, rx: 12, ry: 9, krank: true, name: "Fibrose", text: "Blaugrün, portal oder perisinusoidal." },
+      { x: 43, y: 38, rx: 9, ry: 11, name: "Zentralvene", text: "Orientierung." },
+    ],
+  },
+  "peutz-jeghers-polyp": {
+    art: "histo", naeherung: ["normal-duodenum"],
+    hinweis: "Flache Mukosa statt Polyp. Die Muscularis mucosae zieht nicht verzweigt in die Mukosa.",
+    ort: "Dünndarmpolyp, HE-Färbung, Übersicht.",
+    normal: "Dünne, parallele Muscularis mucosae unterhalb der Krypten, keine Aufzweigung.",
+    gewebe: [
+      "Zotten und Krypten mit Becherzellen: intestinale Mukosa.",
+      "Eosinophile, baumartig verzweigte Bündel: glatte Muskulatur.",
+    ],
+    atypien: [
+      "Reguläres Epithel ohne Dysplasie, Epithelverlagerung kann Invasion imitieren.",
+    ],
+    kriterien: [
+      "WHO: mindestens drei Polypen, oder ein Polyp mit Familienanamnese oder typischer Pigmentierung.",
+      "STK11-Mutation, autosomal-dominant.",
+      "Juveniler Polyp: zystische Drüsen, keine Muskelbündel.",
+    ],
+    schluss: "Baumartige Muskulatur mit normaler Mukosa: Peutz-Jeghers-Polyp, Hamartom. Invagination. Risiko: Darm, Mamma, Pankreas, Zervix, Hoden, Überwachung ab dem Kindesalter.",
+    marken: [
+      { x: 55, y: 50, rx: 6, ry: 20, krank: true, name: "Arborisierende Muscularis mucosae", text: "Leitmerkmal." },
+      { x: 62, y: 25, rx: 8, ry: 7, krank: true, name: "Zystisch dilatierte Drüse", text: "Hamartomatös." },
+      { x: 30, y: 40, rx: 9, ry: 14, name: "Mukosa", text: "Zytologisch unauffällig." },
+    ],
+  },
+  "pseudomyxoma": {
+    art: "ctbauch", naeherung: ["normal-ct-bauch"],
+    hinweis: "Portalvenöse Phase, Schnitthöhe Nierenhilus.",
+    ort: "CT Abdomen, axial, portalvenös, Weichteilfenster.",
+    normal: "Keine freie Flüssigkeit, Darmschlingen frei beweglich.",
+    kriterien: [
+      "„Scalloping“ von Leber und Milz: Druck durch Muzin.",
+      "Ursprung: muzinöse Appendixneoplasie (LAMN).",
+      "Aszites: homogen, Darm schwimmt vorn, kein Scalloping.",
+      "CEA, CA 19-9, CA 125. Laparoskopie, Appendix untersuchen.",
+    ],
+    schluss: "Hypodense, septierte Massen mit Eindellung der Organe: Pseudomyxoma peritonei. Zytoreduktive Chirurgie mit HIPEC im Zentrum.",
+    marken: [
+      { x: 17, y: 45, rx: 8, ry: 14, krank: true, name: "Muzinöse Formation rechts", text: "Hypodens, 5 bis 20 HU." },
+      { x: 80, y: 48, rx: 10, ry: 14, krank: true, name: "Muzinöse Formation links", text: "Verdrängend." },
+      { x: 65, y: 25, rx: 13, ry: 11, krank: true, name: "Verdrängte Darmschlingen", text: "Pfeile der Quelle, zentral." },
+      { x: 32, y: 65, rx: 7, ry: 9, name: "Rechte Niere", text: "Unauffällig." },
+    ],
+  },
+  "nec": {
+    art: "abdomen", naeherung: ["normal-neugeborenes"],
+    hinweis: "Babygramm mit Thorax, 6. Lebenstag.",
+    ort: "Röntgen Abdomen, Neugeborenes, mit Vergrößerung.",
+    normal: "Gleichmäßige Gasverteilung ohne Wandluft.",
+    kriterien: [
+      "Bell: I Verdacht, II Pneumatosis oder Pfortadergas, III Perforation oder Schock.",
+      "Pneumoperitoneum: „Football sign“, Linksseitenlage.",
+      "Frühgeborene, 2. bis 3. Woche, Formulanahrung.",
+    ],
+    schluss: "Intramurale Luft beim Frühgeborenen: nekrotisierende Enterokolitis ab Stadium II. Nahrungskarenz, Antibiose, Operation bei Perforation. Muttermilch ist protektiv.",
+    marken: [
+      { x: 60, y: 28, rx: 32, ry: 26, krank: true, name: "Pneumatosis intestinalis", text: "Vergrößerter Ausschnitt." },
+      { x: 38, y: 66, rx: 17, ry: 14, krank: true, name: "Ausgangsbereich", text: "Streifige und bläschenförmige Wandluft." },
+      { x: 72, y: 67, rx: 9, ry: 8, krank: true, name: "Dilatierte Schlinge", text: "Fixiert." },
+    ],
+  },
+  "pankreaspseudozyste": {
+    art: "ctbauch", naeherung: ["normal-ct-bauch"],
+    hinweis: "Portalvenöse Phase, Schnitthöhe Nierenhilus.",
+    ort: "CT Abdomen nativ, axial, Weichteilfenster, Markierung der Quelle.",
+    normal: "Pankreas schlank, Magen unmittelbar davor.",
+    kriterien: [
+      "Revidierte Atlanta-Klassifikation: Pseudozyste über 4 Wochen, Kapsel, nur Flüssigkeit. WON: enthält Nekrose.",
+      "Punktat: Amylase hoch, CEA unter 5 ng/ml. Muzinös: CEA über 192 ng/ml.",
+      "Keine Pankreatitisanamnese: zystische Neoplasie.",
+    ],
+    schluss: "Homogene, abgekapselte Zyste nach Pankreatitis: Pseudozyste. Drainage nur bei Symptomen: endosonographisch transgastral. Blutung: Pseudoaneurysma der A. lienalis.",
+    marken: [
+      { x: 43, y: 38, rx: 15, ry: 21, krank: true, name: "Zystische Raumforderung", text: "Homogen, wasserdicht, glatt begrenzt." },
+      { x: 31, y: 43, rx: 3, ry: 4, krank: true, name: "Verkalkung", text: "Wand oder Pankreas." },
+      { x: 18, y: 62, rx: 9, ry: 14, name: "Leber", text: "Orientierung." },
+      { x: 50, y: 68, rx: 7, ry: 9, name: "Wirbelkörper", text: "Orientierung." },
+    ],
+  },
+  "nabelhernie": {
+    art: "klinik", normalbild: ["normal-rumpf"],
+    ort: "Abdomen, stehend.",
+    kriterien: [
+      "EHS: klein unter 1 cm, mittel 1 bis 4 cm, groß über 4 cm.",
+      "Rektusdiastase: längliche Vorwölbung ohne Faszienlücke.",
+      "Aszites als Ursache. Derber Knoten: Sister-Mary-Joseph.",
+    ],
+    schluss: "Rundliche, reponible Vorwölbung am Nabel: Nabelhernie. Ab 1 cm Netz. Beim Kind bis zum 3. bis 5. Lebensjahr abwarten. Inkarzeration: sofort operieren.",
+    marken: [
+      { x: 53, y: 45, rx: 11, ry: 13, krank: true, name: "Umbilikale Vorwölbung", text: "Glatt, reizlos." },
+      { x: 40, y: 25, rx: 16, ry: 10, name: "Oberbauch", text: "Unauffällig." },
+    ],
+  },
+  "duenndarm-net": {
+    art: "makro", naeherung: ["normal-verdauungstrakt"],
+    hinweis: "Säugling, Außenansicht. Der Fall zeigt das eröffnete Organ.",
+    ort: "Dünndarmresektat, Mukosaseite.",
+    normal: "Durchlaufende Kerckring-Falten ohne Knoten.",
+    kriterien: [
+      "Chromogranin A und Synaptophysin positiv. Grading Ki-67: G1 unter 3 %, G2 3 bis 20 %, G3 über 20 %.",
+      "Karzinoidsyndrom: 5-HIES im 24-Stunden-Urin, erst bei Lebermetastasen. Hedinger-Syndrom: rechtes Herz.",
+      "DOTATATE-PET/CT, CT: sternförmige mesenteriale Fibrose. Oft multifokal.",
+    ],
+    schluss: "Gelblicher submukosaler Knoten im Ileum: neuroendokriner Tumor. GIST liegt in der Muscularis propria. Resektion mit Lymphadenektomie, Somatostatinanaloga.",
+    marken: [
+      { x: 48, y: 65, rx: 14, ry: 17, krank: true, name: "Submukosaler Knoten", text: "Gelblich, glatt, Mukosa intakt." },
+      { x: 48, y: 63, rx: 6, ry: 7, krank: true, name: "Zentrale Eindellung", text: "Beginnende Ulzeration." },
+      { x: 82, y: 45, rx: 11, ry: 26, name: "Kerckring-Falten", text: "Regelrecht." },
+    ],
+  },
+  "kollagene-kolitis": {
+    art: "histo", normalbild: ["kolonschleimhaut"],
+    ort: "Kolon, HE-Färbung.",
+    normal: "Subepitheliale Basalmembran bis 3 µm, lockere Lamina propria.",
+    gewebe: [
+      "Gerade Krypten mit vielen Becherzellen, keine Zotten: Kolon.",
+      "Darunter Muscularis mucosae.",
+    ],
+    atypien: [
+      "Oberflächenepithel abgeflacht und abgelöst, keine Kryptenabszesse.",
+    ],
+    kriterien: [
+      "Kollagenband über 10 µm (normal bis 3 µm). Trichrom oder Tenascin.",
+      "Lymphozytär: ab 20 intraepitheliale Lymphozyten pro 100 Epithelzellen.",
+      "Koloskopie makroskopisch normal: Stufenbiopsien aus rechtem und linkem Kolon.",
+      "Auslöser: NSAR, Protonenpumpenhemmer, SSRI, Rauchen.",
+    ],
+    schluss: "Breites Kollagenband bei erhaltenen Krypten: kollagene Kolitis. Wässrige Diarrhö, ältere Frauen. Budesonid. Zöliakie ausschließen.",
+    marken: [
+      { x: 50, y: 22, rx: 40, ry: 7, krank: true, name: "Verdicktes subepitheliales Kollagenband", text: "Eosinophil, über 10 µm." },
+      { x: 60, y: 46, rx: 14, ry: 12, krank: true, name: "Lymphoplasmazelluläres Infiltrat", text: "Lamina propria." },
+      { x: 63, y: 48, rx: 6, ry: 9, name: "Krypte", text: "Architektur erhalten." },
+      { x: 60, y: 90, rx: 30, ry: 6, name: "Muscularis mucosae", text: "Regelrecht." },
+    ],
+  },
+  "fnh": {
+    art: "sono", normalbild: ["normal-sono-leber"],
+    ort: "Leber, Farbdoppler.",
+    normal: "Homogenes Parenchym, Gefäße verzweigen sich baumartig vom Hilus.",
+    kriterien: [
+      "KM-Sonographie: arterielle zentrifugale Füllung, kein Auswaschen.",
+      "MRT mit Gadoxetat: Iso- bis Hyperintensität in der hepatobiliären Phase, Narbe T2-hyperintens.",
+      "Adenom: hypointens in der hepatobiliären Phase, HNF1A, inflammatorisch, Beta-Catenin.",
+    ],
+    schluss: "Radspeichenmuster: fokale noduläre Hyperplasie, benigne. Keine Therapie, orale Kontrazeptiva möglich. Das HCC wäscht spät aus.",
+    marken: [
+      { x: 50, y: 42, rx: 24, ry: 24, krank: true, name: "Speichenradförmige Vaskularisation", text: "Zentrifugal." },
+      { x: 45, y: 38, rx: 7, ry: 9, krank: true, name: "Zentrales Gefäß", text: "Arteriell." },
+      { x: 15, y: 70, rx: 10, ry: 12, name: "Umgebendes Parenchym", text: "Unauffällig." },
+    ],
+  },
+  "narbenhernie": {
+    art: "klinik", naeherung: ["normal-rumpf"],
+    hinweis: "Rumpf ventral, Mann, Ausschnitt weicht ab.",
+    ort: "Abdomen, Seitenlage.",
+    kriterien: [
+      "Faszienlücke im Narbenbereich, bis 20 % nach Laparotomie.",
+      "CT mit Valsalva: Bruchlücke, Volumenquotient (über 25 % „loss of domain“).",
+      "Risiko: Adipositas, Wundinfekt, Rauchen, COPD.",
+    ],
+    schluss: "Vorwölbung nach Laparotomie: Narbenhernie. Netzverstärkung (Sublay, IPOM), Vorbereitung mit Botulinumtoxin, Gewichtsreduktion, Nikotinkarenz.",
+    marken: [
+      { x: 48, y: 27, rx: 23, ry: 25, krank: true, name: "Ausgedehnte Bauchwandvorwölbung", text: "Haut gespannt." },
+      { x: 68, y: 28, rx: 5, ry: 6, krank: true, name: "Trophische Hautveränderung", text: "Ulzerationsgefahr." },
+      { x: 75, y: 60, rx: 18, ry: 14, name: "Oberschenkel", text: "Orientierung." },
+    ],
+  },
+  "schatzki-ring": {
+    art: "endo", naeherung: ["normal-breischluck"],
+    hinweis: "Pharynx und zervikaler Ösophagus, der Fall zeigt den tubulären oder distalen Ösophagus. Achte auf die glatte Wand.",
+    ort: "Ösophagusbreischluck, distaler Ösophagus.",
+    kriterien: [
+      "Mukosaler Ring an der Z-Linie, 2 bis 4 mm hoch.",
+      "Lumen unter 13 mm: Dysphagie, über 20 mm: asymptomatisch.",
+      "Biopsien: eosinophile Ösophagitis ausschließen.",
+    ],
+    schluss: "Kurzstreckiger, glatter Ring über einer Hiatushernie: Schatzki-Ring. Peptische Stenosen sind länger. Bougierung, danach Protonenpumpenhemmer.",
+    marken: [
+      { x: 38, y: 66, rx: 11, ry: 6, krank: true, name: "Ringförmige Stenose", text: "Scharf, Pfeile der Quelle." },
+      { x: 37, y: 63, rx: 9, ry: 7, krank: true, name: "Hiatushernie", text: "Oberhalb des Zwerchfells." },
+      { x: 78, y: 77, rx: 18, ry: 9, name: "Magen", text: "Kontrastiert." },
+    ],
+  },
+  "korkenzieher-oesophagus": {
+    art: "endo", naeherung: ["normal-breischluck"],
+    hinweis: "Pharynx und zervikaler Ösophagus, der Fall zeigt den tubulären oder distalen Ösophagus. Achte auf die glatte Wand.",
+    ort: "Ösophagusbreischluck.",
+    kriterien: [
+      "Hochauflösende Manometrie, Chicago 4.0: mindestens 20 % vorzeitige Kontraktionen (distale Latenz unter 4,5 s), normaler IRP.",
+      "Achalasie: IRP erhöht. Hyperkontraktil: DCI über 8000.",
+      "Koronare Herzkrankheit zuerst ausschließen.",
+    ],
+    schluss: "Nichtpropulsive simultane Kontraktionen: distaler Ösophagusspasmus. Röntgenbild unspezifisch, Manometrie entscheidet. Protonenpumpenhemmer, Calciumantagonist, POEM.",
+    marken: [
+      { x: 40, y: 42, rx: 11, ry: 28, krank: true, name: "Multiple Einschnürungen", text: "Korkenzieherartig." },
+      { x: 64, y: 78, rx: 11, ry: 9, name: "Distaler Ösophagus oder Magen", text: "Kontrastmittelübertritt." },
+    ],
+  },
+  "perianalabszess": {
+    art: "haut", naeherung: ["normal-rektum"],
+    hinweis: "Endoskopisches Bild des Rektums. Äußerlich normal: reizlose Perianalhaut mit radiären Falten, geschlossener Anus.",
+    ort: "Perianalregion.",
+    kriterien: [
+      "Park: perianal, ischiorektal, intersphinktär, supralevatorisch.",
+      "Kryptoglandulärer Infekt. MRT bei Rezidiv oder Morbus Crohn.",
+      "Diabetes, Immunsuppression: Fournier-Gangrän beachten.",
+    ],
+    schluss: "Druckschmerzhafte, fluktuierende Schwellung: Perianalabszess. Analvenenthrombose ist livide und afebril. Zeitnahe Inzision in Narkose, Fistel in etwa einem Drittel, Antibiose nur bei Phlegmone.",
+    marken: [
+      { x: 58, y: 50, rx: 14, ry: 11, krank: true, name: "Fluktuierende Vorwölbung", text: "Erythematös, gespannt." },
+      { x: 30, y: 75, rx: 16, ry: 14, name: "Gluteal", text: "Unauffällig." },
+    ],
+  },
+  "bamberger-marie": {
+    art: "nuklear", normalbild: ["normal-szinti"],
+    ort: "Tc-99m-Bisphosphonat, Ganzkörper, ventral und dorsal.",
+    kriterien: [
+      "Trias: Trommelschlegelfinger, Periostose der Röhrenknochen, Arthralgie.",
+      "Röntgen: lamelläre Periostreaktion ohne Destruktion.",
+      "Ursache: in 80 bis 90 % Lungenkarzinom, CT Thorax.",
+    ],
+    schluss: "Symmetrische lineare Periostanreicherung: hypertrophe Osteoarthropathie. Metastasen sind fokal und axial. Rückbildung nach Tumorresektion, NSAR, Bisphosphonate.",
+    marken: [
+      { x: 13, y: 58, rx: 4, ry: 14, krank: true, name: "Lineare kortikale Anreicherung am Femur", text: "„Tram line sign“." },
+      { x: 15, y: 82, rx: 4, ry: 11, krank: true, name: "Tibia rechts", text: "Diaphysär, symmetrisch." },
+      { x: 31, y: 82, rx: 4, ry: 11, krank: true, name: "Tibia links", text: "Bilateral." },
+      { x: 24, y: 20, rx: 5, ry: 7, name: "Sternum und Wirbelsäule", text: "Unauffällig." },
+    ],
+  },
+  "acanthosis-nigricans": {
+    art: "haut", naeherung: ["normal-rumpf"],
+    hinweis: "Rumpf ventral, Mann, Ausschnitt weicht ab.",
+    ort: "Axilla.",
+    kriterien: [
+      "Prädilektion: Nacken, Axilla, Leiste.",
+      "Benigne: Insulinresistenz, Adipositas, PCO-Syndrom. HbA1c, Nüchternglukose, Lipide.",
+      "Maligne: rascher Beginn, Schleimhaut, Handflächen (Tripe palms), meist Magenkarzinom.",
+    ],
+    schluss: "Samtige, unscharfe Pigmentierung der Falten: Acanthosis nigricans. Das Erythrasma fluoresziert korallenrot. Gewichtsreduktion, bei Gewichtsverlust Tumorsuche.",
+    marken: [
+      { x: 55, y: 78, rx: 18, ry: 14, krank: true, name: "Samtartige Hyperpigmentierung", text: "Vergröberte Hautfelderung." },
+      { x: 33, y: 60, rx: 8, ry: 20, krank: true, name: "Randbereich", text: "Unscharf auslaufend." },
+      { x: 18, y: 32, rx: 4, ry: 5, krank: true, name: "Weiches Fibrom", text: "Häufige Begleitläsion." },
+      { x: 58, y: 48, rx: 9, ry: 18, name: "Axilläre Falte", text: "Heller." },
+    ],
+  },
+  "neurofibromatose": {
+    art: "haut", naeherung: ["normal-ruecken"],
+    hinweis: "Rücken, gleiche oder benachbarte Region.",
+    ort: "Rücken und Flanke.",
+    kriterien: [
+      "NF1-Kriterien: zwei von sieben, darunter mindestens sechs Café-au-lait-Flecken, zwei Neurofibrome, Freckling, Lisch-Knötchen, Optikusgliom, Knochendysplasie, NF1-Variante.",
+      "Klingelknopfphänomen: Fibrom lässt sich eindrücken.",
+      "Rascher Wuchs oder Schmerz: maligner peripherer Nervenscheidentumor, FDG-PET und Biopsie.",
+    ],
+    schluss: "Unzählige weiche Knoten: Neurofibromatose Typ 1. Blutdruck messen (Phäochromozytom, Nierenarterienstenose). Selumetinib bei inoperablen plexiformen Neurofibromen.",
+    marken: [
+      { x: 60, y: 40, rx: 20, ry: 24, krank: true, name: "Multiple kutane Neurofibrome", text: "Weich, rötlich bis hautfarben." },
+      { x: 57, y: 43, rx: 6, ry: 6, krank: true, name: "Größerer Knoten", text: "Breitbasig." },
+      { x: 82, y: 25, rx: 14, ry: 18, krank: true, name: "Dichter Befall", text: "Disseminiert." },
+    ],
+  },
+  "bambusstab": {
+    art: "knochen", naeherung: ["normal-abdomen"],
+    hinweis: "Abdomenaufnahme, die Lendenwirbelsäule liegt a.-p. und lotrecht im Bild.",
+    ort: "Lendenwirbelsäule a.-p. mit Becken.",
+    normal: "Bandscheibenräume frei, keine Überbrückung, Iliosakralgelenke abgrenzbar.",
+    kriterien: [
+      "ASAS: Rückenschmerz ab 3 Monaten, Beginn unter 45 Jahren, plus Sakroiliitis und ein Merkmal, oder HLA-B27 und zwei Merkmale.",
+      "Modifizierte New-York-Kriterien: bilaterale Sakroiliitis ab Grad 2.",
+      "DISH: grobe, asymmetrische Spangen, Iliosakralgelenke frei.",
+    ],
+    schluss: "Symmetrische Syndesmophyten mit ISG-Ankylose: axiale Spondyloarthritis. Nach Bagatelltrauma CT wegen Fraktur. NSAR, dann TNF-, IL-17- oder JAK-Hemmer.",
+    marken: [
+      { x: 62, y: 35, rx: 7, ry: 28, krank: true, name: "Überbrückende Syndesmophyten links", text: "Zart, vertikal." },
+      { x: 45, y: 45, rx: 5, ry: 28, krank: true, name: "Syndesmophyten rechts", text: "Bilateral symmetrisch." },
+      { x: 54, y: 45, rx: 4, ry: 28, krank: true, name: "Verknöcherte Dornfortsatzlinie", text: "„Dagger sign“." },
+      { x: 78, y: 82, rx: 10, ry: 9, krank: true, name: "Iliosakralgelenk", text: "Ankylosiert." },
+    ],
+  },
+  "uratkristalle": {
+    art: "labor",
+    ort: "Synovia, Polarisationsmikroskopie mit Kompensator.",
+    kriterien: [
+      "Negativ doppelbrechend: parallel zur Kompensatorachse gelb, quer blau.",
+      "Kristallnachweis ist diagnostisch. ACR/EULAR-Score ab 8 ohne Kristall.",
+      "Harnsäure im Anfall in bis zu 40 % normal. Kultur immer mitschicken.",
+    ],
+    schluss: "Lange, spitze Nadel: Natriumurat, Gicht. CPPD ist rautenförmig, schwach positiv. Akut: NSAR, Colchicin oder Prednisolon. Zielwert unter 6 mg/dl mit Allopurinol.",
+    marken: [
+      { x: 46, y: 48, rx: 5, ry: 20, krank: true, name: "Nadelförmiger Kristall", text: "Spitze Enden, stark doppelbrechend." },
+      { x: 67, y: 40, rx: 8, ry: 8, name: "Leukozyten", text: "Entzündliches Punktat." },
+      { x: 25, y: 12, rx: 5, ry: 7, name: "Leukozyt", text: "Größenvergleich." },
+    ],
+  },
+  "schwanenhals": {
+    art: "klinik", naeherung: ["normal-nagel"],
+    hinweis: "Handrücken und Finger, gleiche Region, andere Haltung.",
+    ort: "Hand, seitlich.",
+    kriterien: [
+      "Ursache: Kontraktur der Mm. interossei, palmare Plattenlockerung.",
+      "ACR/EULAR 2010: ab 6 Punkten (Gelenke, Serologie, Akute-Phase-Protein, Dauer).",
+      "SLE: Jaccoud, reponibel, keine Erosionen.",
+    ],
+    schluss: "PIP überstreckt, DIP gebeugt: Schwanenhalsdeformität, meist rheumatoide Arthritis. Knopfloch ist umgekehrt. Methotrexat früh, Zielkriterium Remission.",
+    marken: [
+      { x: 32, y: 40, rx: 8, ry: 9, krank: true, name: "Hyperextension im PIP-Gelenk", text: "Streckseite konkav." },
+      { x: 20, y: 56, rx: 7, ry: 6, krank: true, name: "Flexion im DIP-Gelenk", text: "Kompensatorisch." },
+      { x: 47, y: 41, rx: 9, ry: 9, krank: true, name: "Schwellung der MCP-Gelenke", text: "Synovitis, Subluxation." },
+    ],
+  },
+  "dupuytren": {
+    art: "klinik", normalbild: ["normal-handflaeche"],
+    ort: "Hohlhand.",
+    kriterien: [
+      "Tubiana: N Knoten, 1 bis 45°, 2 bis 90°, 3 bis 135°, 4 darüber.",
+      "Tabletop-Test: Hand liegt nicht flach auf.",
+      "Risiko: männlich, familiär, Diabetes, Alkohol, Vibration. Ledderhose, Peyronie.",
+    ],
+    schluss: "Derber Knoten mit Hauteinziehung am Ringfingerstrahl: Morbus Dupuytren. Schnappfinger hat keinen Strang. Eingriff ab 30° MCP oder jeder PIP-Kontraktur: Nadelfasziotomie oder Fasziektomie.",
+    marken: [
+      { x: 52, y: 26, rx: 8, ry: 8, krank: true, name: "Palmarer Knoten", text: "Mit Hauteinziehung, Strahl IV." },
+      { x: 56, y: 14, rx: 6, ry: 8, krank: true, name: "Beginnende Strangbildung", text: "Zum Kleinfinger." },
+      { x: 70, y: 57, rx: 14, ry: 10, name: "Zeigefinger", text: "Frei beweglich." },
+    ],
+  },
+  "trommelschlegelfinger": {
+    art: "klinik", normalbild: ["normal-nagel"],
+    ort: "Hände, dorsal.",
+    kriterien: [
+      "Lovibond-Winkel über 180°, Schamroth-Zeichen positiv.",
+      "Pulmonal: Karzinom, Bronchiektasen, Fibrose. Kardial: zyanotisches Vitium, Endokarditis. Gastroenterologisch: CED, Zirrhose.",
+      "COPD allein verursacht sie nicht: CT Thorax.",
+    ],
+    schluss: "Aufgehobener Nagelfalzwinkel beidseits: Trommelschlegelfinger. Neu aufgetreten: Bronchialkarzinom ausschließen. Mit Gelenkschmerz: hypertrophe Osteoarthropathie.",
+    marken: [
+      { x: 17, y: 83, rx: 7, ry: 8, krank: true, name: "Uhrglasnagel", text: "Konvex." },
+      { x: 31, y: 84, rx: 6, ry: 8, krank: true, name: "Kolbiges Endglied", text: "Weichteilvermehrung." },
+      { x: 77, y: 78, rx: 7, ry: 9, krank: true, name: "Gegenseite", text: "Bilateral." },
+      { x: 55, y: 30, rx: 9, ry: 16, name: "Fingergrundglieder", text: "Unauffällig." },
+    ],
+  },
+  "raynaud": {
+    art: "klinik", normalbild: ["normal-handflaeche"],
+    ort: "Hand, palmar.",
+    kriterien: [
+      "Tricolore: weiß, blau, rot.",
+      "Primär: symmetrisch, jung, ohne Nekrosen, ANA negativ, Kapillarmikroskopie normal.",
+      "Sekundär: Megakapillaren, ANA, Ulzera: systemische Sklerose.",
+    ],
+    schluss: "Anfallsartige, scharf begrenzte Abblassung bei Kälte: Raynaud-Phänomen. Akrozyanose ist dauerhaft und schmerzlos. Kälteschutz, Amlodipin, schwer Iloprost, Bosentan zur Ulkusprophylaxe.",
+    marken: [
+      { x: 68, y: 40, rx: 16, ry: 16, krank: true, name: "Weiße Digiti", text: "Vasospasmus, scharf begrenzt." },
+      { x: 65, y: 60, rx: 20, ry: 10, krank: true, name: "Zweiter betroffener Finger", text: "Ischämische Phase." },
+      { x: 55, y: 25, rx: 20, ry: 12, name: "Nachbarfinger", text: "Normale Perfusion." },
+    ],
+  },
+  "scapula-alata": {
+    art: "klinik", normalbild: ["normal-ruecken"],
+    ort: "Rücken, stehend.",
+    kriterien: [
+      "N. thoracicus longus (M. serratus anterior): medial abstehend, verstärkt bei Liegestütz an der Wand.",
+      "N. accessorius (M. trapezius): lateral, verstärkt bei Abduktion.",
+      "Beidseitig: Myopathie (FSHD, Gliedergürtel), CK, Genetik.",
+    ],
+    schluss: "Bilateral abstehende Skapulae: myopathische Ursache prüfen. Einseitig nach Operation oder Infekt: Nervenläsion, EMG nach drei Wochen.",
+    marken: [
+      { x: 33, y: 42, rx: 12, ry: 16, krank: true, name: "Abstehende Skapula links", text: "Margo medialis prominent." },
+      { x: 72, y: 42, rx: 12, ry: 16, krank: true, name: "Skapula rechts", text: "Bilateral." },
+      { x: 50, y: 40, rx: 4, ry: 28, name: "Wirbelsäule", text: "Mittellinie." },
+    ],
+  },
+  "klinefelter": {
+    art: "karyo", normalbild: ["karyotyp"],
+    ort: "Karyogramm, Metaphase, G-Banden.",
+    kriterien: [
+      "47,XXY in etwa 80 %, sonst Mosaik. Häufigkeit 1:600 Männer.",
+      "Labor: LH und FSH erhöht, Testosteron niedrig bis niedrig normal.",
+      "Klinik: kleine, feste Hoden, Hochwuchs, Gynäkomastie, Azoospermie.",
+    ],
+    schluss: "47,XXY: Klinefelter-Syndrom, hypergonadotroper Hypogonadismus. Kallmann: LH und FSH niedrig, Anosmie. Testosteronsubstitution, TESE bei Kinderwunsch. Osteoporose, Mammakarzinom beachten.",
+    marken: [
+      { x: 77, y: 80, rx: 5, ry: 8, krank: true, name: "Zwei X-Chromosomen", text: "Gonosomale Aneuploidie." },
+      { x: 93, y: 83, rx: 4, ry: 5, krank: true, name: "Y-Chromosom", text: "Männlicher Phänotyp." },
+      { x: 50, y: 41, rx: 45, ry: 8, name: "Autosomen 6 bis 12", text: "Paarig." },
+    ],
+  },
+  "trisomie-21": {
+    art: "karyo", normalbild: ["karyotyp"],
+    ort: "Karyogramm, Metaphase.",
+    kriterien: [
+      "Freie Trisomie 95 %, Translokation 3 bis 4 %, Mosaik 1 bis 2 %.",
+      "Pränatal: Nackentransparenz, NIPT, Bestätigung durch Chorionzotten oder Amnion.",
+      "Assoziation: AV-Kanal, Duodenalatresie, Hirschsprung, ALL und AML-M7, Hypothyreose, Alzheimer.",
+    ],
+    schluss: "47,XY,+21: Down-Syndrom. Bei Translokation Eltern karyotypisieren. Echokardiographie nach Geburt, TSH jährlich, atlantoaxiale Instabilität vor Narkose.",
+    marken: [
+      { x: 50, y: 90, rx: 6, ry: 6, krank: true, name: "Drei Chromosomen 21", text: "Freie Trisomie." },
+      { x: 95, y: 88, rx: 4, ry: 7, name: "X und Y", text: "Männlich." },
+      { x: 22, y: 14, rx: 6, ry: 9, name: "Chromosomenpaar 2", text: "Regelrecht." },
+    ],
+  },
+  "turner": {
+    art: "karyo", normalbild: ["karyotyp"],
+    ort: "Karyogramm, Metaphase, G-Banden.",
+    kriterien: [
+      "45,X etwa 50 %, sonst Mosaik oder Isochromosom Xq.",
+      "Kleinwuchs, primäre Amenorrhö, Pterygium colli, FSH erhöht.",
+      "Kardial: bikuspide Aortenklappe, Isthmusstenose, Dissektionsrisiko. Niere: Hufeisenniere.",
+    ],
+    schluss: "45,X: Ullrich-Turner-Syndrom. Noonan: normaler Karyotyp, Pulmonalstenose, beide Geschlechter. Wachstumshormon, Östrogen ab etwa 11 bis 12 Jahren. Y-Material: Gonadektomie.",
+    marken: [
+      { x: 82, y: 82, rx: 4, ry: 9, krank: true, name: "Einzelnes X-Chromosom", text: "Monosomie." },
+      { x: 96, y: 90, rx: 4, ry: 6, name: "Y-Position", text: "Leer." },
+      { x: 50, y: 48, rx: 42, ry: 10, name: "Autosomen 6 bis 12", text: "Paarig." },
+    ],
+  },
+  "gottron-papeln": {
+    art: "haut", normalbild: ["normal-nagel"],
+    ort: "Finger, Streckseite.",
+    kriterien: [
+      "Hautzeichen: Gottron-Papeln und heliotropes Erythem. EULAR/ACR-Score.",
+      "CK, Antikörper: Mi-2, TIF1-gamma und NXP2 (Tumor), MDA5 (rasche Lungenfibrose).",
+      "MRT, Muskelbiopsie: perifaszikuläre Atrophie. CT Thorax, Tumorsuche.",
+    ],
+    schluss: "Papeln genau über den Gelenken: Dermatomyositis. SLE befällt die Haut zwischen den Gelenken. Glukokortikoide mit Methotrexat oder Azathioprin, Immunglobuline.",
+    marken: [
+      { x: 20, y: 29, rx: 8, ry: 9, krank: true, name: "Gottron-Papel", text: "Livide, schuppend, über dem PIP-Gelenk." },
+      { x: 49, y: 49, rx: 8, ry: 10, krank: true, name: "Weitere Papel", text: "Atrophes Zentrum." },
+      { x: 81, y: 39, rx: 8, ry: 9, krank: true, name: "Weitere Papel", text: "Symmetrisch." },
+      { x: 50, y: 80, rx: 8, ry: 12, name: "Haut zwischen den Gelenken", text: "Ausgespart." },
+    ],
+  },
+  "livedo-reticularis": {
+    art: "haut", naeherung: ["normal-unterschenkel"],
+    hinweis: "Dorsalansicht, der Fall zeigt eine andere Seite des Unterschenkels.",
+    ort: "Unterschenkel und Fuß.",
+    kriterien: [
+      "Livedo reticularis: geschlossen, wärmereversibel, harmlos. Livedo racemosa: unterbrochen, fixiert, pathologisch.",
+      "Racemosa: Antiphospholipid-Syndrom, Sneddon-Syndrom, Polyarteriitis nodosa, Cholesterinembolie.",
+      "Tiefe Spindelbiopsie aus dem hellen Zentrum.",
+    ],
+    schluss: "Netzförmige, livide Zeichnung: Livedo. Fixiert oder mit Ulzera: Vaskulitis- und Gerinnungsdiagnostik. Nach Katheter mit Eosinophilie: Cholesterinembolie.",
+    marken: [
+      { x: 25, y: 60, rx: 22, ry: 16, krank: true, name: "Retikuläre Zeichnung", text: "Livide, geschlossenes Netz." },
+      { x: 75, y: 65, rx: 11, ry: 18, krank: true, name: "Mitbefall des Fußes", text: "Akrale Zyanose." },
+    ],
+  },
+  "schmetterlingserythem": {
+    art: "haut", naeherung: ["normal-gesicht"],
+    hinweis: "Schwarz-Weiß-Aufnahme, Hautrötungen sind nicht vergleichbar.",
+    ort: "Gesicht.",
+    kriterien: [
+      "EULAR/ACR 2019: ANA ab 1:80 als Eingang, dann ab 10 Punkten. Akuter kutaner Lupus 6 Punkte.",
+      "dsDNA, Sm, Komplement C3 und C4, Urinstatus, Antiphospholipid-Antikörper.",
+      "Nierenbiopsie ab 0,5 g Protein pro Tag.",
+    ],
+    schluss: "Malares Erythem mit freien Nasolabialfalten: akuter kutaner Lupus. Rosazea: Pusteln, Dermatomyositis: Falten beteiligt. Hydroxychloroquin für alle, Lichtschutz, augenärztliche Kontrolle.",
+    marken: [
+      { x: 14, y: 48, rx: 10, ry: 13, krank: true, name: "Malares Erythem rechts", text: "Flächig." },
+      { x: 70, y: 58, rx: 15, ry: 14, krank: true, name: "Malares Erythem links", text: "Konfluierend." },
+      { x: 40, y: 52, rx: 7, ry: 14, krank: true, name: "Nasenrücken", text: "Verbindendes Erythem." },
+      { x: 50, y: 71, rx: 10, ry: 5, name: "Nasolabialfalte", text: "Ausgespart." },
+    ],
+  },
+  "splitterblutungen": {
+    art: "klinik", normalbild: ["normal-nagel"],
+    ort: "Fingernagel.",
+    kriterien: [
+      "Distal, einzeln: meist Trauma. Proximal, multipel: Embolie, Vaskulitis.",
+      "Duke-ISCVID 2023: Major: Erregernachweis, Bildgebung, chirurgisch. Minor: Fieber, Prädisposition, vaskulär, immunologisch.",
+      "Drei Blutkulturen vor Antibiose, TTE und TEE.",
+    ],
+    schluss: "Lineare Blutungen unter dem Nagel: Splinter-Hämorrhagien, allein unspezifisch. Mit Fieber und Herzgeräusch: Endokarditis abklären.",
+    marken: [
+      { x: 47, y: 79, rx: 4, ry: 6, krank: true, name: "Subunguale Längsblutung", text: "Dunkel, distal." },
+      { x: 65, y: 79, rx: 3, ry: 4, krank: true, name: "Zweite Blutung", text: "Punktförmig." },
+      { x: 53, y: 58, rx: 14, ry: 16, name: "Nagelplatte", text: "Unauffällig." },
+    ],
+  },
+  "ulcus-cruris-venosum": {
+    art: "haut", naeherung: ["normal-unterschenkel"],
+    hinweis: "Dorsalansicht, der Fall zeigt eine andere Seite des Unterschenkels.",
+    ort: "Distaler Unterschenkel, medial.",
+    kriterien: [
+      "Prädilektion: Gamaschenregion, medialer Malleolus. CEAP C6.",
+      "Arteriell: prätibial, akral, ausgestanzt, Knöchel-Arm-Index unter 0,9.",
+      "Therapieresistent über 3 Monate: Biopsie.",
+    ],
+    schluss: "Flaches Ulkus mit Stauungszeichen: Ulcus cruris venosum. Kompression mit 40 mmHg, sofern Knöchel-Arm-Index ausreicht, Varizenausschaltung senkt Rezidive.",
+    marken: [
+      { x: 47, y: 52, rx: 9, ry: 16, krank: true, name: "Ulzerationen", text: "Flach, unregelmäßig begrenzt." },
+      { x: 45, y: 75, rx: 12, ry: 10, krank: true, name: "Hyperpigmentierung", text: "Hämosiderin." },
+      { x: 60, y: 18, rx: 6, ry: 8, krank: true, name: "Markierte Vene", text: "Perforans oder Varize." },
+      { x: 48, y: 92, rx: 9, ry: 6, name: "Ferse", text: "Unauffällig." },
+    ],
+  },
+  "xanthelasmen": {
+    art: "haut", naeherung: ["normal-gesicht"],
+    hinweis: "Schwarz-Weiß-Aufnahme, Hautrötungen sind nicht vergleichbar.",
+    ort: "Augenlider, medial.",
+    kriterien: [
+      "Histologie: Schaumzellen in der Dermis.",
+      "Lipidstatus: etwa die Hälfte normolipämisch.",
+      "Eigenständiger kardiovaskulärer Risikomarker.",
+    ],
+    schluss: "Gelbe Plaques am medialen Lid: Xanthelasmen. Syringome sind hautfarben und papulös. Risiko berechnen, Therapie kosmetisch (Exzision, Laser).",
+    marken: [
+      { x: 33, y: 63, rx: 5, ry: 5, krank: true, name: "Gelbliche Plaque rechts", text: "Medialer Oberlidrand." },
+      { x: 61, y: 63, rx: 4, ry: 5, krank: true, name: "Gelbliche Plaque links", text: "Symmetrisch." },
+      { x: 31, y: 80, rx: 4, ry: 4, krank: true, name: "Unterlid", text: "Weitere Plaque." },
+      { x: 50, y: 35, rx: 12, ry: 16, name: "Glabella", text: "Unauffällig." },
+    ],
+  },
+  "tuberoeses-xanthom": {
+    art: "haut", naeherung: ["normal-unterschenkel"],
+    hinweis: "Dorsalansicht, der Fall zeigt eine andere Seite des Unterschenkels.",
+    ort: "Knie, Streckseite, Kind.",
+    kriterien: [
+      "LDL-Cholesterin im Kindesalter über 160 mg/dl mit Familienanamnese, homozygot über 400 mg/dl.",
+      "Dutch-Lipid-Clinic-Score, LDLR, APOB, PCSK9.",
+      "Sehnenxanthome (Achillessehne) fast pathognomonisch.",
+    ],
+    schluss: "Tuberöse Xanthome vor dem 10. Lebensjahr: homozygote familiäre Hypercholesterinämie. Statin, Ezetimib, PCSK9-Hemmer, Evinacumab, Lipoproteinapherese. Kaskadenscreening.",
+    marken: [
+      { x: 53, y: 56, rx: 14, ry: 12, krank: true, name: "Gruppierte Xanthome", text: "Gelb-orange, derb." },
+      { x: 40, y: 36, rx: 9, ry: 6, krank: true, name: "Proximale Läsionen", text: "Einzeln stehend." },
+      { x: 40, y: 80, rx: 16, ry: 12, name: "Unterschenkel", text: "Unauffällig." },
+    ],
+  },
+  "faziale-angiofibrome": {
+    art: "haut", naeherung: ["normal-gesicht"],
+    hinweis: "Schwarz-Weiß-Aufnahme, Hautrötungen sind nicht vergleichbar.",
+    ort: "Gesicht, zentrofazial.",
+    kriterien: [
+      "Major: mindestens drei Angiofibrome, drei hypomelanotische Maculae, zwei unguale Fibrome, Chagrinleder, kortikale Tubera, SEGA, kardiales Rhabdomyom, LAM, Angiomyolipome.",
+      "Gesichert: zwei Major oder ein Major plus zwei Minor, oder TSC1/TSC2.",
+      "MRT Schädel, EEG, Nieren-MRT, Echokardiographie.",
+    ],
+    schluss: "Derbe Papeln in Schmetterlingsform ohne Komedonen: tuberöse Sklerose. Akne zeigt Komedonen. Sirolimus topisch, Everolimus bei SEGA, Vigabatrin bei Spasmen.",
+    marken: [
+      { x: 78, y: 60, rx: 14, ry: 22, krank: true, name: "Angiofibrome der Wange links", text: "Kleinpapulös, derb." },
+      { x: 24, y: 60, rx: 13, ry: 20, krank: true, name: "Angiofibrome rechts", text: "Symmetrisch." },
+      { x: 50, y: 58, rx: 16, ry: 14, krank: true, name: "Nase und Nasolabialfalten", text: "Betont." },
+    ],
+  },
+  "lymphoedem": {
+    art: "klinik", naeherung: ["normal-unterschenkel"],
+    hinweis: "Dorsalansicht, der Fall zeigt eine andere Seite des Unterschenkels.",
+    ort: "Unterschenkel und Füße.",
+    kriterien: [
+      "Stemmer-Zeichen: Hautfalte über der zweiten Zehe nicht abhebbar.",
+      "ISL: 0 latent, I reversibel, II irreversibel, III Elephantiasis.",
+      "Sekundär: Tumor, Operation, Bestrahlung, Filarien. Lymphszintigraphie.",
+    ],
+    schluss: "Asymmetrisches Ödem mit Zehenbefall: Lymphödem. Beim Lipödem bleiben die Füße frei. Entstauungstherapie, Hautpflege, Erysipelprophylaxe.",
+    marken: [
+      { x: 34, y: 70, rx: 16, ry: 15, krank: true, name: "Fußrückenödem rechts", text: "Kissenartig." },
+      { x: 30, y: 87, rx: 11, ry: 6, krank: true, name: "Zehen mitbetroffen", text: "Stemmer-Zeichen positiv." },
+      { x: 32, y: 40, rx: 15, ry: 22, krank: true, name: "Umfangsvermehrung rechts", text: "Asymmetrisch." },
+      { x: 68, y: 45, rx: 11, ry: 24, name: "Linkes Bein", text: "Vergleichsseite." },
+    ],
+  },
+  "lipoedem": {
+    art: "klinik", naeherung: ["normal-unterschenkel"],
+    hinweis: "Dorsalansicht, der Fall zeigt eine andere Seite des Unterschenkels.",
+    ort: "Untere Körperhälfte, stehend.",
+    kriterien: [
+      "Symmetrisch, Druckschmerz, Hämatomneigung, Stemmer negativ.",
+      "Ohne Schmerz: Lipohypertrophie.",
+      "Fast ausschließlich Frauen, Beginn in hormonellen Umstellungen.",
+    ],
+    schluss: "Schmerzhafte, symmetrische Fettvermehrung mit freien Füßen: Lipödem. Kompression, Bewegung, Gewichtsmanagement, Liposuktion.",
+    marken: [
+      { x: 25, y: 38, rx: 13, ry: 16, krank: true, name: "Symmetrische Fettvermehrung rechts", text: "Oberschenkel." },
+      { x: 74, y: 38, rx: 13, ry: 16, krank: true, name: "Symmetrische Fettvermehrung links", text: "Oberschenkel." },
+      { x: 32, y: 60, rx: 9, ry: 9, krank: true, name: "Unterschenkel", text: "Säulenform." },
+      { x: 30, y: 90, rx: 9, ry: 6, name: "Füße", text: "Ausgespart." },
+    ],
+  },
+  "varikose": {
+    art: "klinik", naeherung: ["normal-unterschenkel"],
+    hinweis: "Dorsalansicht, der Fall zeigt eine andere Seite des Unterschenkels.",
+    ort: "Unterschenkel und Fuß.",
+    kriterien: [
+      "CEAP C2. Duplexsonographie: Reflux über 0,5 s.",
+      "Hach I bis IV für die V. saphena magna.",
+      "Sekundär: postthrombotisch, tiefe Venen prüfen.",
+    ],
+    schluss: "Geschlängelte Venen über 3 mm: Varikose. Kompression, endovenöse Ablation oder Operation. Thrombophlebitis unter 3 cm von der Krosse: therapeutisch antikoagulieren.",
+    marken: [
+      { x: 50, y: 62, rx: 9, ry: 10, krank: true, name: "Dilatierte, geschlängelte Venen", text: "Subkutan." },
+      { x: 58, y: 56, rx: 5, ry: 13, krank: true, name: "Retromalleoläre Varizen", text: "Prall gefüllt." },
+      { x: 12, y: 55, rx: 11, ry: 18, krank: true, name: "Proximaler Unterschenkel", text: "Rötlich-livide." },
+      { x: 80, y: 35, rx: 11, ry: 12, name: "Vorfuß", text: "Unauffällig." },
+    ],
+  },
+  "caput-medusae": {
+    art: "klinik", normalbild: ["normal-rumpf"],
+    ort: "Bauchdecke, ventral.",
+    kriterien: [
+      "Flussrichtung: portale Hypertension vom Nabel weg. V.-cava-inferior-Verschluss: durchgehend nach kranial.",
+      "Rekanalisierte V. umbilicalis, Cruveilhier-Baumgarten-Geräusch.",
+      "Sonographie mit Doppler, Endoskopie auf Varizen.",
+    ],
+    schluss: "Radiär vom Nabel ausgehende Venen: portale Hypertension. Ursache klären, Carvedilol, Varizenscreening.",
+    marken: [
+      { x: 34, y: 43, rx: 9, ry: 14, krank: true, name: "Dilatierte Venen epigastrisch", text: "Geschlängelt." },
+      { x: 42, y: 65, rx: 8, ry: 8, krank: true, name: "Paraumbilikale Venen", text: "Verbindung zur V. portae." },
+      { x: 40, y: 14, rx: 10, ry: 7, krank: true, name: "Venen am Rippenbogen", text: "Kranialer Abfluss." },
+      { x: 53, y: 74, rx: 4, ry: 4, name: "Bauchnabel", text: "Orientierung." },
+    ],
+  },
+  "ikterus": {
+    art: "klinik", naeherung: ["normal-gesicht"],
+    hinweis: "Schwarz-Weiß-Aufnahme, Hautrötungen sind nicht vergleichbar.",
+    ort: "Gesicht.",
+    kriterien: [
+      "Prähepatisch: indirekt, LDH, Haptoglobin. Hepatisch: Transaminasen, INR. Posthepatisch: direkt, alkalische Phosphatase, dunkler Urin.",
+      "Sonographie: Gallenwege über 7 mm.",
+      "Courvoisier-Zeichen: schmerzlose, tastbare Gallenblase.",
+    ],
+    schluss: "Gelbe Haut und Skleren: Ikterus. Bei Karotinämie bleiben die Skleren weiß. Fieber und Schmerz (Charcot-Trias): Cholangitis, ERCP dringlich.",
+    marken: [
+      { x: 50, y: 40, rx: 34, ry: 28, krank: true, name: "Gelbe Hautverfärbung", text: "Generalisiert." },
+      { x: 67, y: 43, rx: 6, ry: 3, krank: true, name: "Sklerenikterus", text: "Ab etwa 2 mg/dl." },
+      { x: 30, y: 45, rx: 7, ry: 3, krank: true, name: "Gegenseite", text: "Bilateral." },
+    ],
+  },
+  "striae-cushing": {
+    art: "haut", naeherung: ["normal-rumpf"],
+    hinweis: "Rumpf ventral, Mann, Ausschnitt weicht ab.",
+    ort: "Abdomen und Flanken.",
+    kriterien: [
+      "Zwei von drei: 1-mg-Dexamethason-Hemmtest (über 1,8 µg/dl), 24-Stunden-Urin-Cortisol, Speichelcortisol um Mitternacht.",
+      "ACTH niedrig: adrenal. ACTH hoch: hypophysär oder ektop, Sinus-petrosus-Katheter.",
+      "Exogene Glukokortikoide zuerst ausschließen.",
+    ],
+    schluss: "Breite, livide Striae: Cushing-Syndrom. Schwangerschaft und Adipositas: schmal, rosa bis weiß. Proximale Myopathie, Osteoporose, Hypertonie suchen.",
+    marken: [
+      { x: 12, y: 85, rx: 11, ry: 13, krank: true, name: "Livide Striae rechts", text: "Breiter als 1 cm." },
+      { x: 91, y: 85, rx: 8, ry: 12, krank: true, name: "Livide Striae links", text: "Dermale Atrophie." },
+      { x: 50, y: 55, rx: 22, ry: 14, name: "Abdomen", text: "Unauffällig." },
+    ],
+  },
+  "struma": {
+    art: "klinik", naeherung: ["normal-hals"],
+    hinweis: "Schrägansicht im Seitenlicht.",
+    ort: "Hals, ventral.",
+    kriterien: [
+      "WHO: 0 nicht sichtbar, 1 tastbar, 2 sichtbar. Volumen: Frau über 18 ml, Mann über 25 ml.",
+      "TSH, Sonographie mit TI-RADS, Szintigraphie bei Knoten ab 1 cm und niedrigem TSH.",
+      "Warnzeichen: Heiserkeit, derb, rasches Wachstum, Horner.",
+    ],
+    schluss: "Sichtbare, schluckverschiebliche Vorwölbung: Struma Grad 2. Iod, bei Autonomie oder Kompression Operation oder Radioiod.",
+    marken: [
+      { x: 58, y: 48, rx: 16, ry: 18, krank: true, name: "Vorwölbung der Schilddrüse", text: "Glatt, schluckverschieblich." },
+      { x: 50, y: 78, rx: 22, ry: 10, name: "Sternale Region", text: "Unauffällig." },
+    ],
+  },
+  "gynaekomastie": {
+    art: "klinik", normalbild: ["normal-rumpf"],
+    ort: "Thorax, männlich.",
+    kriterien: [
+      "Palpation: derber, konzentrischer Drüsenkörper. Lipomastie: weich.",
+      "Labor: Testosteron, LH, FSH, Östradiol, HCG, AFP, Prolaktin, TSH, Leberwerte.",
+      "Ursachen: Pubertät, Spironolacton, Zirrhose, Anabolika, Klinefelter, Hodentumor. Hoden immer untersuchen.",
+    ],
+    schluss: "Bilaterale Drüsenvermehrung beim Mann: Gynäkomastie. Einseitig, exzentrisch, hart: Mammakarzinom, Biopsie. Auslöser absetzen, Tamoxifen früh, sonst Mastektomie.",
+    marken: [
+      { x: 21, y: 66, rx: 13, ry: 15, krank: true, name: "Brustdrüsenvermehrung rechts", text: "Retromamillär." },
+      { x: 78, y: 68, rx: 13, ry: 13, krank: true, name: "Brustdrüsenvermehrung links", text: "Bilateral." },
+      { x: 50, y: 40, rx: 16, ry: 14, name: "Sternum", text: "Unauffällig." },
+    ],
+  },
+  "morbus-osler": {
+    art: "haut", normalbild: ["normal-lippen"],
+    ort: "Lippen und periorale Haut.",
+    kriterien: [
+      "Curaçao: Epistaxis, Teleangiektasien, viszerale AV-Malformation, erstgradiger Verwandter. Drei: gesichert, zwei: möglich.",
+      "ENG, ACVRL1, SMAD4 (juvenile Polyposis).",
+      "Screening: Kontrastechokardiographie, MRT Schädel, Leber.",
+    ],
+    schluss: "Wegdrückbare Teleangiektasien an Lippen mit Epistaxis: hereditäre hämorrhagische Teleangiektasie. Peutz-Jeghers: braune Maculae. Eisen, Bevacizumab, Embolisation pulmonaler AVM.",
+    marken: [
+      { x: 37, y: 76, rx: 6, ry: 7, krank: true, name: "Teleangiektasien der Unterlippe", text: "Punktförmig, wegdrückbar." },
+      { x: 52, y: 53, rx: 6, ry: 6, krank: true, name: "Oberlippe", text: "Multipel." },
+      { x: 12, y: 30, rx: 4, ry: 5, krank: true, name: "Perioral", text: "Disseminiert." },
+      { x: 38, y: 63, rx: 5, ry: 4, name: "Lippenspalt", text: "Orientierung." },
+    ],
+  },
+  "koilonychie": {
+    art: "klinik", naeherung: ["normal-nagel"],
+    hinweis: "Handrücken und Finger, gleiche Region, andere Haltung.",
+    ort: "Fingernägel, seitlich.",
+    kriterien: [
+      "Wassertropfentest: Tropfen bleibt liegen.",
+      "Ferritin unter 30 µg/l, Transferrinsättigung unter 20 %.",
+      "Weitere: Hämochromatose, Lichen ruber, beruflich, physiologisch beim Säugling.",
+    ],
+    schluss: "Konkave Nägel: Koilonychie, Hinweis auf Eisenmangel. Blutungsquelle suchen: Mann und postmenopausale Frau Gastro- und Koloskopie. Zöliakie ausschließen.",
+    marken: [
+      { x: 53, y: 15, rx: 7, ry: 7, krank: true, name: "Konkave Nagelplatte", text: "Löffelform." },
+      { x: 54, y: 43, rx: 6, ry: 7, krank: true, name: "Aufgebogener Rand", text: "Dünn, brüchig." },
+      { x: 45, y: 78, rx: 6, ry: 8, krank: true, name: "Dritter betroffener Nagel", text: "Multipel." },
+      { x: 30, y: 50, rx: 12, ry: 10, name: "Finger", text: "Unauffällig." },
+    ],
+  },
+  "marfan-handgelenk": {
+    art: "klinik", naeherung: ["normal-nagel"],
+    hinweis: "Handrücken und Finger, gleiche Region, andere Haltung.",
+    ort: "Handgelenk, vom Untersuchten umfasst.",
+    kriterien: [
+      "Handgelenk- und Daumenzeichen (Steinberg) zusammen: 3 Punkte im systemischen Score.",
+      "Ghent 2010: Aortenwurzel Z ab 2 plus Ectopia lentis, FBN1 oder Score ab 7.",
+      "Homocystinurie: Linse nach unten, Thrombosen, Retardierung.",
+    ],
+    schluss: "Positives Handgelenkzeichen: Verdacht auf Marfan-Syndrom. Echokardiographie jährlich, Betablocker oder Sartan, Operation ab 50 mm (45 mm bei Risiko). Loeys-Dietz: Uvula bifida.",
+    marken: [
+      { x: 20, y: 67, rx: 10, ry: 14, krank: true, name: "Überlappung von Daumen und Kleinfinger", text: "Walker-Murdoch-Zeichen." },
+      { x: 75, y: 38, rx: 20, ry: 20, krank: true, name: "Arachnodaktylie", text: "Lange, schlanke Finger." },
+    ],
+  },
+  "pellagra": {
+    art: "haut", naeherung: ["normal-rumpf"],
+    hinweis: "Rumpf ventral, Mann, Ausschnitt weicht ab.",
+    ort: "Oberkörper und Arme, historische Aufnahme.",
+    kriterien: [
+      "Drei D: Dermatitis, Diarrhö, Demenz.",
+      "Ursachen: Mais ohne Nixtamalisation, Alkohol, Karzinoid, Isoniazid, Hartnup.",
+      "N-Methylnicotinamid im Urin erniedrigt.",
+    ],
+    schluss: "Symmetrische, scharf begrenzte Photodermatose: Pellagra. Porphyria cutanea tarda bildet Blasen. Nicotinamid 100 mg alle 6 Stunden, Besserung in Tagen, weitere B-Vitamine ersetzen.",
+    marken: [
+      { x: 45, y: 77, rx: 30, ry: 10, krank: true, name: "Hyperpigmentierte Dermatitis", text: "Unterarme und Hände." },
+      { x: 45, y: 47, rx: 16, ry: 5, krank: true, name: "Casal-Halsband", text: "Halsausschnitt." },
+      { x: 55, y: 60, rx: 12, ry: 7, name: "Bedeckte Haut am Thorax", text: "Ausgespart." },
+    ],
+  },
+  "lippen-kiefer-gaumenspalte": {
+    art: "klinik", naeherung: ["normal-gesicht"],
+    hinweis: "Erwachsene, Schwarz-Weiß-Aufnahme. Der Fall zeigt ein Kind.",
+    ort: "Gesicht, Säugling.",
+    kriterien: [
+      "Fehlende Fusion von medialem Nasen- und Oberkieferwulst in SSW 5 bis 7. Gaumen: SSW 8 bis 12.",
+      "Isoliert etwa 70 %. Syndromal: Van der Woude (Lippengrübchen), 22q11, Trisomie 13.",
+      "Risiko: Valproat, Topiramat, Rauchen, Folsäuremangel.",
+    ],
+    schluss: "Durchgehende Spalte: Lippen-Kiefer-Gaumen-Spalte. Trinkhilfe, Lippenverschluss mit 3 bis 6 Monaten, Gaumen bis 12 Monate, Paukendrainage, Logopädie.",
+    marken: [
+      { x: 50, y: 66, rx: 9, ry: 9, krank: true, name: "Spalte der Oberlippe", text: "Einseitig, bis in den Naseneingang." },
+      { x: 47, y: 58, rx: 9, ry: 4, krank: true, name: "Verzogener Nasenflügel", text: "Abgeflacht." },
+      { x: 70, y: 49, rx: 7, ry: 5, name: "Auge", text: "Roter Fundusreflex." },
+    ],
+  },
+  "klumpfuss": {
+    art: "klinik", naeherung: ["normal-saeuglingsfuesse"],
+    hinweis: "Plantare Ansicht im Kinderwagen.",
+    ort: "Füße, Säugling.",
+    kriterien: [
+      "CAVE: Cavus, Adductus, Varus, Equinus.",
+      "Pirani-Score 0 bis 6.",
+      "Klumpfußhaltung: passiv voll korrigierbar.",
+    ],
+    schluss: "Rigider Pes equinovarus adductus: idiopathischer Klumpfuß. Neurogene Ursache suchen (Spina bifida). Ponseti-Gipse ab der ersten Woche, Achillotenotomie, Schiene bis zum 4. Lebensjahr.",
+    marken: [
+      { x: 35, y: 58, rx: 15, ry: 20, krank: true, name: "Klumpfuß rechts", text: "Supination, Adduktion." },
+      { x: 70, y: 58, rx: 15, ry: 22, krank: true, name: "Klumpfuß links", text: "Bilateral." },
+      { x: 50, y: 42, rx: 13, ry: 11, krank: true, name: "Vorfußadduktion", text: "Zehen zueinander gerichtet." },
+    ],
+  },
+  "trisomie-18": {
+    art: "karyo", normalbild: ["karyotyp"],
+    ort: "Karyogramm, Metaphase, G-Banden.",
+    kriterien: [
+      "Meist mütterliche Nondisjunktion, Altersabhängigkeit. 80 % weiblich.",
+      "Zeichen: Flexion mit überlagernden Fingern (II über III, V über IV), Wiegenkufenfüße, Mikrognathie, VSD.",
+      "Trisomie 13: Holoprosenzephalie, Spalte, Polydaktylie.",
+    ],
+    schluss: "47,XY,+18: Edwards-Syndrom. Mediane Überlebenszeit Tage bis Wochen, etwa 10 % über ein Jahr. Individuelle, palliative Begleitung.",
+    marken: [
+      { x: 71, y: 72, rx: 6, ry: 10, krank: true, name: "Drei Chromosomen 18", text: "Freie Trisomie." },
+      { x: 82, y: 85, rx: 4, ry: 8, name: "X-Chromosom", text: "Regelrecht." },
+      { x: 97, y: 86, rx: 3, ry: 5, name: "Y-Chromosom", text: "Männlich." },
+    ],
+  },
+  "polydaktylie": {
+    art: "knochen", normalbild: ["normal-hand"],
+    ort: "Röntgen Hand dorsopalmar, Kind.",
+    normal: "Fünf Strahlen, Daumen mit zwei Phalangen.",
+    kriterien: [
+      "Präaxial: Daumenseite, Wassel I bis VII. Postaxial: Kleinfingerseite, Typ A voll ausgebildet, B rudimentär.",
+      "Syndromal: Trisomie 13, Bardet-Biedl, Ellis-van-Creveld.",
+      "Sonographie von Herz und Niere bei weiteren Auffälligkeiten.",
+    ],
+    schluss: "Sechs Strahlen mit eigenen Phalangen: Polydaktylie. Resektion mit Rekonstruktion der Bänder um das erste Lebensjahr.",
+    marken: [
+      { x: 14, y: 60, rx: 12, ry: 22, krank: true, name: "Überzähliger Strahl", text: "Ulnar (postaxial), eigene Phalangen." },
+      { x: 87, y: 55, rx: 9, ry: 22, name: "Daumen", text: "Radialer Strahl, regelrecht." },
+      { x: 50, y: 90, rx: 14, ry: 7, name: "Karpus", text: "Kindliche Ossifikation." },
+    ],
+  },
+  "syndaktylie": {
+    art: "klinik", naeherung: ["normal-fuss"],
+    hinweis: "Seitenansicht, der Fall zeigt eine andere Ansicht des Fußes.",
+    ort: "Vorfuß, dorsal.",
+    kriterien: [
+      "Einteilung: partiell oder komplett, kutan oder ossär.",
+      "Häufigste isolierte Fußfehlbildung, autosomal-dominant.",
+      "Syndromal: Smith-Lemli-Opitz (7-Dehydrocholesterol), Apert, Poland.",
+    ],
+    schluss: "Häutige Fusion der Zehen II und III: isolierte Syndaktylie, keine Therapie. An der Hand Trennung im ersten bis zweiten Lebensjahr.",
+    marken: [
+      { x: 46, y: 52, rx: 9, ry: 14, krank: true, name: "Kutane Fusion der Zehen II und III", text: "Partiell." },
+      { x: 80, y: 40, rx: 12, ry: 20, name: "Großzehe", text: "Frei." },
+      { x: 25, y: 55, rx: 7, ry: 12, name: "Vierte Zehe", text: "Frei." },
+    ],
+  },
+  "elephantiasis": {
+    art: "klinik", naeherung: ["normal-unterschenkel"],
+    hinweis: "Dorsalansicht, der Fall zeigt eine andere Seite des Unterschenkels.",
+    ort: "Unterschenkel beidseits.",
+    kriterien: [
+      "Wuchereria bancrofti, Brugia malayi. Vektor Stechmücke.",
+      "Mikrofilarien nächtlich, Antigentest, Sonographie: „Filarial dance sign“.",
+      "Podokoniose: Barfuß auf Vulkanboden, Filarien negativ.",
+    ],
+    schluss: "Irreversibles Lymphödem mit Fibrose: Elephantiasis. Erregertherapie bessert das Ödem kaum: Doxycyclin, Diethylcarbamazin. Hygiene und Entstauung entscheiden.",
+    marken: [
+      { x: 24, y: 55, rx: 13, ry: 26, krank: true, name: "Massives Lymphödem rechts", text: "Stadium III." },
+      { x: 72, y: 58, rx: 13, ry: 26, krank: true, name: "Massives Lymphödem links", text: "Bilateral." },
+      { x: 26, y: 70, rx: 14, ry: 7, krank: true, name: "Tiefe Hautfalten", text: "Fibrose, Hyperkeratose." },
+    ],
+  },
+  "rheumatoide-arthritis": {
+    art: "klinik", normalbild: ["normal-nagel"],
+    ort: "Hand, dorsal.",
+    kriterien: [
+      "ACR/EULAR 2010 ab 6 von 10 Punkten. ACPA Spezifität etwa 95 %.",
+      "Befall: MCP und PIP symmetrisch, DIP ausgespart. Morgensteifigkeit über 60 Minuten.",
+      "DAS28 unter 2,6: Remission.",
+    ],
+    schluss: "Symmetrische MCP-Synovitis mit Ulnardeviation: rheumatoide Arthritis. Psoriasisarthritis befällt DIP im Strahl. Methotrexat plus kurz Prednisolon, nach 3 bis 6 Monaten eskalieren.",
+    marken: [
+      { x: 28, y: 55, rx: 14, ry: 14, krank: true, name: "Ulnardeviation", text: "Langfinger." },
+      { x: 50, y: 32, rx: 11, ry: 10, krank: true, name: "MCP-Schwellung", text: "Synovitis." },
+      { x: 60, y: 52, rx: 10, ry: 12, krank: true, name: "Atrophie der Mm. interossei", text: "Eingesunken." },
+      { x: 85, y: 72, rx: 10, ry: 10, name: "Unterarm", text: "Unauffällig." },
+    ],
+  },
+  "ra-erosionen": {
+    art: "knochen", normalbild: ["normal-hand"],
+    ort: "Röntgen Finger, Ausschnitt.",
+    normal: "Kortikalis der Gelenkränder intakt, Gelenkspalt gleichmäßig.",
+    kriterien: [
+      "Erosionen an der „bare area“, gelenknahe Osteopenie.",
+      "Larsen- und Sharp-Score. MRT oder Sonographie früher sensitiv.",
+      "Gicht: überhängender Rand, Gelenkspalt lange erhalten. Psoriasis: Pencil-in-cup, Proliferation.",
+    ],
+    schluss: "Marginale Erosionen mit Gelenkspaltverlust: rheumatoide Arthritis, ungünstige Prognose. Frühe Eskalation auf Biologikum oder JAK-Inhibitor.",
+    marken: [
+      { x: 25, y: 46, rx: 12, ry: 13, krank: true, name: "Marginale Erosionen", text: "MCP- oder PIP-Gelenk, Usuren." },
+      { x: 55, y: 52, rx: 9, ry: 8, krank: true, name: "Gelenkspaltverschmälerung", text: "Konzentrisch." },
+      { x: 72, y: 60, rx: 10, ry: 8, krank: true, name: "Subluxation", text: "Achsabweichung." },
+      { x: 58, y: 20, rx: 6, ry: 14, name: "Diaphyse", text: "Kortikalis erhalten." },
+    ],
+  },
+  "psoriasisarthritis": {
+    art: "klinik", naeherung: ["normal-fuss"],
+    hinweis: "Seitenansicht, der Fall zeigt eine andere Ansicht des Fußes.",
+    ort: "Unterschenkel und Füße.",
+    kriterien: [
+      "CASPAR ab 3 Punkten: Psoriasis (2), Nagelbefall, RF negativ, Daktylitis, Knochenproliferation.",
+      "Typen: DIP, asymmetrische Oligoarthritis, symmetrisch, mutilierend, axial.",
+      "Enthesitis: Achillessehne, Plantarfaszie.",
+    ],
+    schluss: "Daktylitis mit Nagelpsoriasis: Psoriasisarthritis. RA befällt den Nagel nicht. Methotrexat, TNF-, IL-17- oder IL-23-Hemmer, kein systemisches Steroid wegen Rebound.",
+    marken: [
+      { x: 25, y: 78, rx: 7, ry: 8, krank: true, name: "Daktylitis und Onychodystrophie rechts", text: "Krustig." },
+      { x: 78, y: 84, rx: 8, ry: 8, krank: true, name: "Großzehe links", text: "Nageldestruktion." },
+      { x: 90, y: 94, rx: 7, ry: 5, krank: true, name: "Weitere Zehen", text: "Subunguale Hyperkeratose." },
+      { x: 38, y: 25, rx: 11, ry: 14, name: "Unterschenkel", text: "Erythem." },
+    ],
+  },
+  "heberden-arthrose": {
+    art: "klinik", normalbild: ["normal-nagel"],
+    ort: "Finger, dorsal.",
+    kriterien: [
+      "DIP: Heberden. PIP: Bouchard. Daumensattelgelenk: Rhizarthrose.",
+      "Röntgen: Osteophyten, Sklerose, Gelenkspaltverschmälerung, „Möwenflügel“ bei erosiver Form.",
+      "Anlaufschmerz unter 30 Minuten, CRP normal.",
+    ],
+    schluss: "Derbe Knoten der Endgelenke ohne Entzündungszeichen: Heberden-Arthrose. Psoriasisarthritis: Nagelbefall, Daktylitis. NSAR topisch, Ergotherapie, Arthrodese.",
+    marken: [
+      { x: 44, y: 47, rx: 10, ry: 9, krank: true, name: "Heberden-Knoten", text: "DIP-Gelenk, derb." },
+      { x: 60, y: 47, rx: 8, ry: 10, krank: true, name: "Weiterer Knoten", text: "Achsabweichung." },
+      { x: 85, y: 65, rx: 7, ry: 10, krank: true, name: "DIP-Verdickung", text: "Mehrere Strahlen." },
+      { x: 22, y: 45, rx: 7, ry: 12, name: "PIP-Gelenk", text: "Bouchard bei Befall." },
+    ],
+  },
+  "knopflochdeformitaet": {
+    art: "klinik", normalbild: ["normal-nagel"],
+    ort: "Hände, dorsal.",
+    kriterien: [
+      "Ruptur des Tractus intermedius der Strecksehne, Seitenzügel gleiten nach palmar.",
+      "Elson-Test bei frischem Trauma.",
+      "Pseudo-Boutonnière: palmare Plattenverletzung.",
+    ],
+    schluss: "PIP gebeugt, DIP überstreckt: Knopflochdeformität. Schwanenhals ist umgekehrt. Trauma: PIP-Streckschiene 6 bis 8 Wochen, rheumatisch: Synovialektomie.",
+    marken: [
+      { x: 28, y: 57, rx: 9, ry: 9, krank: true, name: "Flexion im PIP-Gelenk", text: "Fixiert." },
+      { x: 73, y: 58, rx: 11, ry: 9, krank: true, name: "Gegenseite", text: "Bilateral." },
+      { x: 40, y: 78, rx: 6, ry: 10, krank: true, name: "Hyperextension im DIP-Gelenk", text: "Kompensatorisch." },
+      { x: 32, y: 25, rx: 14, ry: 12, name: "Handrücken", text: "Muskelatrophie." },
+    ],
+  },
+  "mallet-finger": {
+    art: "klinik", normalbild: ["normal-nagel"],
+    ort: "Hand, dorsal.",
+    kriterien: [
+      "Ruptur der Strecksehne in Zone 1 oder knöcherner Ausriss.",
+      "Röntgen seitlich: Fragment über ein Drittel oder Subluxation: Operation.",
+      "Passive Streckung möglich.",
+    ],
+    schluss: "Hängendes Endglied nach Stauchung: Mallet-Finger. DIP-Streckschiene ununterbrochen 6 bis 8 Wochen. Folge ohne Therapie: Schwanenhals.",
+    marken: [
+      { x: 38, y: 7, rx: 8, ry: 5, krank: true, name: "Hängendes Endglied", text: "Aktives Extensionsdefizit." },
+      { x: 54, y: 15, rx: 6, ry: 12, name: "Nachbarfinger", text: "Volle Extension." },
+      { x: 26, y: 30, rx: 10, ry: 14, name: "Zeigefinger", text: "Unauffällig." },
+    ],
+  },
+  "schnappfinger": {
+    art: "klinik", naeherung: ["normal-nagel"],
+    hinweis: "Handrücken und Finger, gleiche Region, andere Haltung.",
+    ort: "Hand, seitlich.",
+    kriterien: [
+      "Quinnell: 1 ungleichmäßig, 2 aktiv überwindbar, 3 passiv, 4 fixiert.",
+      "Risiko: Diabetes, Hypothyreose, rheumatoide Arthritis, Amyloidose.",
+      "Schnappen bei Extension, Druckschmerz über A1.",
+    ],
+    schluss: "Blockade mit Schnappen: Tendovaginitis stenosans. Dupuytren: tastbarer Strang, kein Schnappen. Steroidinjektion (etwa 60 bis 70 % Erfolg), Ringbandspaltung.",
+    marken: [
+      { x: 47, y: 32, rx: 17, ry: 14, krank: true, name: "Fixierte Flexion", text: "Mittel- oder Ringfinger." },
+      { x: 48, y: 47, rx: 14, ry: 7, krank: true, name: "A1-Ringband", text: "Tastbarer Knoten über dem MCP." },
+      { x: 70, y: 56, rx: 24, ry: 7, name: "Übrige Finger", text: "Volle Extension." },
+    ],
+  },
+  "karpaltunnel-thenaratrophie": {
+    art: "klinik", normalbild: ["normal-handflaeche"],
+    ort: "Handflächen beidseits, Pfeile der Quelle.",
+    kriterien: [
+      "Hypästhesie Daumen bis radialer Ringfinger, Thenarhaut ausgespart (R. palmaris).",
+      "Hoffmann-Tinel, Phalen, Flaschenzeichen.",
+      "NLG: distale motorische Latenz über 4,2 ms. N.-medianus-Fläche über 10 bis 12 mm².",
+      "Bilateral mit Ringbandstenosen: Amyloidose.",
+    ],
+    schluss: "Isolierte laterale Thenaratrophie: fortgeschrittenes Karpaltunnelsyndrom. C6-Radikulopathie: Nackenschmerz, Bizepsreflex. Bei Atrophie operative Spaltung, sonst Schiene oder Steroid.",
+    marken: [
+      { x: 18, y: 37, rx: 8, ry: 10, krank: true, name: "Thenaratrophie rechts", text: "M. abductor pollicis brevis." },
+      { x: 80, y: 32, rx: 8, ry: 9, krank: true, name: "Thenaratrophie links", text: "Bilateral." },
+      { x: 38, y: 45, rx: 6, ry: 12, name: "Hypothenar", text: "Erhalten (N. ulnaris)." },
+    ],
+  },
+  "ganglion": {
+    art: "klinik", naeherung: ["normal-nagel"],
+    hinweis: "Handrücken und Finger, gleiche Region, andere Haltung.",
+    ort: "Handgelenk, dorsal, Pfeil der Quelle.",
+    kriterien: [
+      "Ursprung meist skapholunäres Gelenk.",
+      "Transillumination positiv. Sonographie: echofrei mit Stiel.",
+      "Solide oder vaskularisiert: Riesenzelltumor der Sehnenscheide, MRT.",
+    ],
+    schluss: "Prallelastische, transilluminierbare Schwellung: Ganglion. Etwa die Hälfte bildet sich spontan zurück. Punktion rezidiviert in über 50 %, Exzision mit Stiel.",
+    marken: [
+      { x: 20, y: 19, rx: 10, ry: 8, krank: true, name: "Zystische Vorwölbung", text: "Prallelastisch." },
+      { x: 60, y: 45, rx: 14, ry: 14, name: "Handrücken", text: "Unauffällig." },
+    ],
+  },
+  "bursitis-olecrani": {
+    art: "klinik", normalbild: ["normal-arm"],
+    ort: "Ellenbogen, lateral.",
+    kriterien: [
+      "Gelenkbeweglichkeit erhalten: Abgrenzung zur Arthritis.",
+      "Punktion bei Fieber oder Wunde: über 2000 Leukozyten/µl, Gram, Kultur, Kristalle.",
+      "S. aureus in etwa 80 % der septischen Fälle.",
+    ],
+    schluss: "Umschriebene Schwellung bei freier Beweglichkeit: Bursitis olecrani. Aseptisch: Druckentlastung, NSAR. Septisch: Antibiose, Bursektomie bei Versagen.",
+    marken: [
+      { x: 42, y: 69, rx: 11, ry: 12, krank: true, name: "Fluktuierende Schwellung", text: "Über dem Olekranon." },
+      { x: 40, y: 60, rx: 14, ry: 8, krank: true, name: "Erythem", text: "Mild." },
+      { x: 60, y: 45, rx: 14, ry: 12, name: "Unterarm", text: "Unauffällig." },
+    ],
+  },
+  "hallux-valgus": {
+    art: "klinik", naeherung: ["normal-fuss"],
+    hinweis: "Seitenansicht, der Fall zeigt eine andere Ansicht des Fußes.",
+    ort: "Vorfuß, dorsal.",
+    kriterien: [
+      "Hallux-valgus-Winkel über 15°, Intermetatarsalwinkel über 9°.",
+      "Mild bis 20°, mittel bis 40°, schwer darüber.",
+      "Hallux rigidus: Dorsalextension eingeschränkt.",
+    ],
+    schluss: "Lateraldeviation mit Pseudoexostose: Hallux valgus. Schuhwerk, Einlagen. Bei Schmerz Osteotomie (Chevron, Scarf, Lapidus), keine rein kosmetische Operation.",
+    marken: [
+      { x: 24, y: 40, rx: 8, ry: 8, krank: true, name: "Pseudoexostose", text: "Prominenter Metatarsale-I-Kopf." },
+      { x: 40, y: 20, rx: 10, ry: 11, krank: true, name: "Lateraldeviation der Großzehe", text: "Valgus." },
+      { x: 68, y: 30, rx: 7, ry: 12, name: "Kleinzehen", text: "Verdrängung prüfen." },
+    ],
+  },
+  "hohlfuss": {
+    art: "klinik", naeherung: ["normal-fuss"],
+    hinweis: "Seitenansicht. Achte auf das Längsgewölbe.",
+    ort: "Fuß, medial.",
+    kriterien: [
+      "Coleman-Block-Test: flexibler Rückfuß.",
+      "Charcot-Marie-Tooth: PMP22-Duplikation, NLG unter 38 m/s (Typ 1).",
+      "Einseitig, progredient: spinale Ursache, MRT.",
+    ],
+    schluss: "Hohlfuß mit Krallenzehen und Wadenatrophie: hereditäre Neuropathie. Friedreich-Ataxie: Ataxie, Kardiomyopathie. Orthese, Physiotherapie, Vincristin meiden.",
+    marken: [
+      { x: 45, y: 82, rx: 15, ry: 8, krank: true, name: "Überhöhtes Längsgewölbe", text: "Pes cavus." },
+      { x: 90, y: 92, rx: 8, ry: 6, krank: true, name: "Krallenzehen", text: "Grundgelenke überstreckt." },
+      { x: 18, y: 40, rx: 9, ry: 16, krank: true, name: "Schmaler Unterschenkel", text: "Peroneale Atrophie." },
+    ],
+  },
+  "plattfuss": {
+    art: "klinik", naeherung: ["normal-fuss"],
+    hinweis: "Seitenansicht. Achte auf das Längsgewölbe.",
+    ort: "Fuß, medial.",
+    kriterien: [
+      "„Too many toes sign“, Zehenspitzenstand einbeinig nicht möglich: Tibialis-posterior-Insuffizienz.",
+      "Flexibel: Gewölbe im Zehenspitzenstand. Rigide: Coalitio, CT.",
+      "Kind bis 6 Jahre: physiologisch.",
+    ],
+    schluss: "Fehlendes Längsgewölbe: Pes planovalgus. Neu und einseitig beim Erwachsenen: Sehnenruptur. Einlagen, bei Progredienz Kalkaneusosteotomie mit Sehnentransfer.",
+    marken: [
+      { x: 50, y: 77, rx: 26, ry: 8, krank: true, name: "Aufgehobenes Längsgewölbe", text: "Pes planus." },
+      { x: 72, y: 60, rx: 10, ry: 12, krank: true, name: "Medialisierter Talus", text: "Prominent." },
+      { x: 90, y: 65, rx: 8, ry: 16, name: "Ferse", text: "Valgusstellung prüfen." },
+    ],
+  },
+  "achillessehnenruptur": {
+    art: "klinik", naeherung: ["normal-osg-seitlich"],
+    hinweis: "Nur zum Röntgenanteil vergleichbar.",
+    ort: "Links Röntgen Sprunggelenk seitlich, rechts Sonographie der Achillessehne längs.",
+    kriterien: [
+      "Thompson-Test: keine Plantarflexion bei Wadenkompression.",
+      "Tastbare Delle 2 bis 6 cm proximal des Kalkaneus, „Peitschenknall“.",
+      "Stumpfabstand in 20° Plantarflexion unter 5 mm: konservativ möglich.",
+    ],
+    schluss: "Sehnenlücke mit positivem Thompson-Test: Achillessehnenruptur. Tennis Leg: medialer Gastroknemius. Frühfunktionelle Orthese oder perkutane Naht. Auslöser: Fluorchinolone, Steroide.",
+    marken: [
+      { x: 78, y: 41, rx: 13, ry: 14, krank: true, name: "Kontinuitätsunterbrechung der Sehne", text: "Rote Linie der Quelle." },
+      { x: 64, y: 45, rx: 5, ry: 16, krank: true, name: "Retrahierter Stumpf", text: "Echoreiche Kontur." },
+      { x: 25, y: 85, rx: 16, ry: 10, name: "Kalkaneus", text: "Kein knöcherner Ausriss." },
+    ],
+  },
+  "charcot-fuss": {
+    art: "knochen", normalbild: ["normal-fuss-schraeg"],
+    ort: "Röntgen Fuß.",
+    normal: "Tarsometatarsale Gelenklinien durchgehend und kongruent.",
+    kriterien: [
+      "Eichenholtz: 0 warm ohne Röntgenbefund, 1 Fragmentation, 2 Koaleszenz, 3 Konsolidierung. Sanders I bis V nach Lokalisation.",
+      "Temperaturdifferenz über 2 °C, wenig Schmerz, CRP normal.",
+      "MRT: Osteomyelitis meist unter einem Ulkus.",
+    ],
+    schluss: "Lisfranc-Luxation ohne adäquates Trauma bei Diabetes: Charcot-Neuroosteoarthropathie. Sofortige Ruhigstellung im Total Contact Cast über Monate.",
+    marken: [
+      { x: 52, y: 42, rx: 13, ry: 14, krank: true, name: "Lisfranc-Luxation", text: "Tarsometatarsal." },
+      { x: 55, y: 68, rx: 14, ry: 12, krank: true, name: "Fraktur und Fragmentation", text: "Basen der Metatarsalia." },
+      { x: 40, y: 28, rx: 8, ry: 7, krank: true, name: "Verlagertes Metatarsale I", text: "Nach dorsal." },
+      { x: 10, y: 40, rx: 6, ry: 9, name: "Vorfuß", text: "Orientierung." },
+    ],
+  },
+  "chondrokalzinose": {
+    art: "knochen", normalbild: ["normal-knie-ap"],
+    ort: "Röntgen Knie a.-p., Pfeile der Quelle.",
+    normal: "Gelenkspalt strahlentransparent ohne Verkalkung.",
+    kriterien: [
+      "ACR/EULAR 2023: Crowned-Dens-Syndrom oder Kristallnachweis genügt.",
+      "Unter 60 Jahren: Hämochromatose, Hyperparathyreoidismus, Hypomagnesiämie, Hypophosphatasie.",
+      "Lokalisation: Knie, Symphyse, Discus triangularis.",
+    ],
+    schluss: "Lineare Meniskusverkalkung: Chondrokalzinose, oft Zufallsbefund. Akute Arthritis: Punktion mit Kristallen und Kultur. NSAR, Colchicin, intraartikuläres Steroid.",
+    marken: [
+      { x: 80, y: 58, rx: 10, ry: 5, krank: true, name: "Meniskusverkalkung rechts im Bild", text: "Linear, dreieckig." },
+      { x: 20, y: 57, rx: 8, ry: 4, krank: true, name: "Verkalkung der Gegenseite", text: "Bilateral im Kompartiment." },
+      { x: 52, y: 25, rx: 15, ry: 10, name: "Patella", text: "Orientierung." },
+      { x: 50, y: 75, rx: 14, ry: 8, name: "Tibia", text: "Regelrecht." },
+    ],
+  },
+  "cppd-kristalle": {
+    art: "labor",
+    ort: "Synovia, Polarisationsmikroskopie mit Kompensator.",
+    kriterien: [
+      "Schwach positiv doppelbrechend. Urat: stark negativ, Nadeln.",
+      "Kristalle schließen eine septische Arthritis nicht aus: Kultur.",
+      "Kalzium, Magnesium, Phosphat, PTH, Ferritin bei jungen Patienten.",
+    ],
+    schluss: "Rhomben mit positiver Doppelbrechung: Calciumpyrophosphat, Pseudogicht. Harnsäuresenkung hilft nicht. Auslöser: Operation, Diuretika.",
+    marken: [
+      { x: 16, y: 77, rx: 5, ry: 7, krank: true, name: "Blauer Kristall", text: "Parallel zur Kompensatorachse." },
+      { x: 52, y: 77, rx: 7, ry: 9, krank: true, name: "Gelbe Rhomben", text: "Quer zur Achse." },
+      { x: 44, y: 12, rx: 7, ry: 5, krank: true, name: "Rhomboider Kristall", text: "Stumpfe Enden." },
+      { x: 64, y: 48, rx: 26, ry: 9, name: "Achsenpfeil", text: "Polarisationsrichtung." },
+    ],
+  },
+  "gichttophus": {
+    art: "klinik", naeherung: ["normal-fuss"],
+    hinweis: "Seitenansicht. Achte auf das Längsgewölbe.",
+    ort: "Fuß, medial.",
+    kriterien: [
+      "Tophus: Punktat kreidig mit Uratnadeln. Dual-Energy-CT: grüne Kodierung.",
+      "Röntgen: ausgestanzte Erosion mit überhängendem Rand. Sonographie: Doppelkontur.",
+      "Zielwert bei Tophi unter 5 mg/dl.",
+    ],
+    schluss: "Kreidiger Knoten am Großzehengrundgelenk: tophöse Gicht. Rheumaknoten liegen an der Ulna. Allopurinol, Febuxostat, Pegloticase, Anfallsprophylaxe mit Colchicin sechs Monate.",
+    marken: [
+      { x: 68, y: 29, rx: 8, ry: 8, krank: true, name: "Tophus am MTP-I-Gelenk", text: "Gelblich, derb." },
+      { x: 30, y: 15, rx: 11, ry: 11, krank: true, name: "Deviation der Großzehe", text: "Gelenkdestruktion." },
+      { x: 50, y: 60, rx: 12, ry: 20, name: "Fußrücken", text: "Unauffällig." },
+    ],
+  },
+  "forestier": {
+    art: "knochen", naeherung: ["normal-lws-seitlich"],
+    hinweis: "Lendenwirbelsäule, der Fall zeigt die Brustwirbelsäule.",
+    ort: "Brustwirbelsäule, seitlich.",
+    normal: "Ventrale Wirbelkörperkanten ohne überbrückenden Knochen.",
+    kriterien: [
+      "Resnick: mindestens vier Wirbelkörper, Diskushöhe erhalten, keine Ankylose der Facetten- oder Iliosakralgelenke.",
+      "Rechtsbetonung thorakal durch Aortenpulsation.",
+      "Assoziation: Diabetes, Adipositas, Hyperurikämie. Dysphagie zervikal.",
+    ],
+    schluss: "Grobe fließende Ossifikation mit erhaltenen Bandscheiben: DISH. Axiale Spondyloarthritis: zarte Syndesmophyten und Sakroiliitis. Frakturrisiko, Physiotherapie.",
+    marken: [
+      { x: 28, y: 42, rx: 9, ry: 26, krank: true, name: "Fließende ventrale Ossifikation", text: "Über vier Wirbelkörper." },
+      { x: 45, y: 45, rx: 7, ry: 18, krank: true, name: "Bandscheibenräume", text: "Höhe erhalten." },
+      { x: 80, y: 55, rx: 14, ry: 14, name: "Lunge und Mediastinum", text: "Orientierung." },
+    ],
+  },
+  "systemische-sklerose": {
+    art: "haut", normalbild: ["normal-nagel"],
+    ort: "Hände, dorsal.",
+    kriterien: [
+      "ACR/EULAR 2013: ab 9 Punkten. Verdickung proximal der MCP beidseits genügt.",
+      "Limitiert: Anti-Centromer, pulmonale Hypertonie. Diffus: Scl-70 (Lungenfibrose), RNA-Polymerase III (renale Krise).",
+      "Jährlich: Lungenfunktion mit DLCO, Echokardiographie. HRCT zu Beginn.",
+    ],
+    schluss: "Sklerodaktylie mit Raynaud: systemische Sklerose. Skleromyxödem: IgG-Paraprotein, kein Raynaud. Renale Krise: ACE-Hemmer sofort, Prednisolon über 15 mg meiden. Mycophenolat, Nintedanib.",
+    marken: [
+      { x: 23, y: 35, rx: 12, ry: 17, krank: true, name: "Sklerodaktylie rechts", text: "Haut gespannt." },
+      { x: 75, y: 35, rx: 12, ry: 15, krank: true, name: "Sklerodaktylie links", text: "Fältelung aufgehoben." },
+      { x: 28, y: 22, rx: 11, ry: 5, krank: true, name: "Livide Endglieder", text: "Raynaud-Phänomen." },
+      { x: 80, y: 60, rx: 11, ry: 10, name: "Handrücken", text: "Auf Verdickung über MCP prüfen." },
+    ],
+  },
+  "calcinosis-cutis": {
+    art: "knochen", normalbild: ["normal-hand"],
+    ort: "Röntgen beider Hände, unten Ausschnittsvergrößerungen.",
+    normal: "Weichteile der Fingerkuppen ohne Verkalkung.",
+    kriterien: [
+      "CREST: Calcinosis, Raynaud, Ösophagus, Sklerodaktylie, Teleangiektasien. Anti-Centromer.",
+      "Dystroph: Kalzium und Phosphat normal. Metastatisch: Kalzium-Phosphat-Produkt erhöht.",
+      "Tophi: weniger dicht, mit Erosion.",
+    ],
+    schluss: "Subkutane Verkalkungen der Fingerkuppen: Calcinosis cutis bei systemischer Sklerose. Exzision bei Schmerz, Diltiazem mit begrenztem Nutzen.",
+    marken: [
+      { x: 24, y: 70, rx: 17, ry: 8, krank: true, name: "Verkalkung der Fingerkuppe", text: "Krümelig, vergrößert." },
+      { x: 7, y: 24, rx: 5, ry: 5, krank: true, name: "Verkalkung am Daumen", text: "Kasten der Quelle." },
+      { x: 57, y: 78, rx: 4, ry: 5, krank: true, name: "Rundliches Kalkdepot", text: "Zweiter Ausschnitt." },
+      { x: 27, y: 40, rx: 9, ry: 8, name: "Karpus und Metakarpus", text: "Unauffällig." },
+    ],
+  },
+  "fabry-angiokeratome": {
+    art: "haut", naeherung: ["normal-rumpf"],
+    hinweis: "Rumpf ventral, Mann, Ausschnitt weicht ab.",
+    ort: "Stamm, Badehosenregion.",
+    kriterien: [
+      "Verteilung: Nabel bis Knie („Badehose“), auch Skrotum.",
+      "Alpha-Galaktosidase A, Lyso-Gb3, GLA-Genetik.",
+      "Organe: Akroparästhesien, Hypohidrose, Proteinurie, Linksherzhypertrophie, Schlaganfall, Cornea verticillata.",
+    ],
+    schluss: "Nicht vollständig wegdrückbare Papeln in Badehosenverteilung: Morbus Fabry. Morbus Osler: Lippen und Schleimhäute. Agalsidase oder Migalastat, X-chromosomal, Familie untersuchen.",
+    marken: [
+      { x: 72, y: 58, rx: 24, ry: 22, krank: true, name: "Dicht gruppierte Angiokeratome", text: "Dunkelrot, 1 bis 3 mm." },
+      { x: 75, y: 28, rx: 20, ry: 14, krank: true, name: "Disseminierte Läsionen", text: "Nach kranial abnehmend." },
+      { x: 20, y: 25, rx: 14, ry: 14, name: "Weniger befallene Haut", text: "Vergleich." },
+    ],
+  },
+  "alkaptonurie": {
+    art: "labor",
+    ort: "Reagenzgläser, Nachweis von Homogentisinsäure.",
+    kriterien: [
+      "Homogentisat im Urin (GC-MS), HGD-Gen, autosomal-rezessiv.",
+      "Trias: dunkler Urin, Ochronose (Sklera, Ohrknorpel), Arthropathie ab dem 30. Lebensjahr.",
+      "Röntgen: Verkalkung der Bandscheiben. Aortenklappe kontrollieren.",
+    ],
+    schluss: "Schwarze Oxidation des Urins: Alkaptonurie. Porphyrinurin ist rot und fluoresziert. Nitisinon senkt Homogentisat, Tyrosin kontrollieren.",
+    marken: [
+      { x: 60, y: 70, rx: 8, ry: 25, krank: true, name: "Schwarzfärbung", text: "Oxidation zu Alkapton." },
+      { x: 12, y: 70, rx: 9, ry: 25, krank: true, name: "Blaugrüne Reaktion", text: "Eisen(III)-chlorid." },
+      { x: 37, y: 65, rx: 8, ry: 25, name: "Vergleichsprobe", text: "Hell." },
+    ],
+  },
+  "apert-syndrom": {
+    art: "klinik", naeherung: ["normal-nagel"],
+    hinweis: "Erwachsenenhand, der Fall zeigt eine kindliche Hand.",
+    ort: "Hand, Säugling oder Kleinkind.",
+    kriterien: [
+      "Koronarnahtsynostose plus symmetrische Syndaktylie der Hände und Füße.",
+      "FGFR2 (S252W, P253R), meist Neumutation.",
+      "Crouzon: ohne Extremitätenbefall. Pfeiffer: breiter Daumen.",
+    ],
+    schluss: "Löffelhand mit Turrizephalus: Apert-Syndrom. Schädelerweiterung im ersten Lebensjahr, frühe Trennung der Randstrahlen, Hirndruck und Schlafapnoe überwachen.",
+    marken: [
+      { x: 80, y: 47, rx: 18, ry: 14, krank: true, name: "Komplexe Syndaktylie", text: "Digiti II bis IV." },
+      { x: 78, y: 68, rx: 8, ry: 7, krank: true, name: "Kleinfinger", text: "Partiell verbunden." },
+      { x: 27, y: 27, rx: 12, ry: 12, name: "Daumen", text: "Frei." },
+    ],
+  },
+  "spalthand": {
+    art: "klinik", naeherung: ["normal-nagel"],
+    hinweis: "Erwachsenenhand, der Fall zeigt eine kindliche Hand.",
+    ort: "Hand, dorsal, Kleinkind.",
+    kriterien: [
+      "Einteilung nach Manske und Halikis nach erstem Webspace.",
+      "Syndromal: EEC (TP63) mit ektodermaler Dysplasie und Spalte.",
+      "Symbrachydaktylie: einseitig, Fingerstümpfe.",
+    ],
+    schluss: "V-förmiger Defekt der Mittelstrahlen: Ektrodaktylie. Funktion oft gut. Rekonstruktion des ersten Zwischenfingerraums, Genetik mit variabler Penetranz.",
+    marken: [
+      { x: 55, y: 52, rx: 14, ry: 16, krank: true, name: "Zentraler Defekt", text: "Fehlende mittlere Strahlen." },
+      { x: 30, y: 65, rx: 11, ry: 18, krank: true, name: "Ulnare Strahlen", text: "Erhalten." },
+      { x: 85, y: 35, rx: 9, ry: 16, krank: true, name: "Radialer Strahl", text: "Erhalten." },
+    ],
+  },
+  "hydrops-fetalis": {
+    art: "sono", naeherung: ["normal-sono-nacken"],
+    hinweis: "Sagittaler Schnitt im ersten Trimenon, der Fall zeigt einen Querschnitt. Achte auf fehlende Flüssigkeit in Körperhöhlen und Haut.",
+    ort: "Fetale Sonographie, Querschnitt.",
+    normal: "Keine Flüssigkeit zwischen Haut und Organen.",
+    kriterien: [
+      "Mindestens zwei Kompartimente: Hautödem, Aszites, Pleura-, Perikarderguss.",
+      "Immun: Anti-D, indirekter Coombs. Nicht immun (90 %): kardial, chromosomal, Parvovirus B19, Alpha-Thalassämie.",
+      "MCA-Vmax über 1,5 MoM: fetale Anämie.",
+    ],
+    schluss: "Flüssigkeit in mehreren Kompartimenten: Hydrops fetalis. Echokardiographie, Karyotyp, TORCH. Anämie: intrauterine Transfusion. Mirror-Syndrom der Mutter beachten.",
+    marken: [
+      { x: 80, y: 60, rx: 12, ry: 20, krank: true, name: "Echofreier Flüssigkeitssaum", text: "Aszites oder Pleuraerguss." },
+      { x: 93, y: 60, rx: 4, ry: 14, krank: true, name: "Hautödem", text: "Über 5 mm." },
+      { x: 50, y: 55, rx: 18, ry: 18, name: "Echoreiches Gewebe", text: "Umspülte Organe." },
+    ],
+  },
+  "cushing-gesicht": {
+    art: "klinik", naeherung: ["normal-gesicht"],
+    hinweis: "Schwarz-Weiß-Aufnahme, Hautrötungen sind nicht vergleichbar.",
+    ort: "Gesicht, frontal.",
+    kriterien: [
+      "Spezifisch: Hämatomneigung, Plethora, proximale Myopathie, breite livide Striae.",
+      "Screening: Dexamethason-Hemmtest, Speichelcortisol, 24-Stunden-Urin.",
+      "Pseudo-Cushing: Alkohol, Depression, Adipositas.",
+    ],
+    schluss: "Plethora und Vollmondgesicht mit Akne: Hyperkortisolismus. Iatrogen am häufigsten. Morbus Cushing: transsphenoidale Resektion, vorher Osilodrostat oder Metyrapon möglich.",
+    marken: [
+      { x: 22, y: 66, rx: 11, ry: 14, krank: true, name: "Fettvermehrung der Wange", text: "Vollmondgesicht." },
+      { x: 78, y: 66, rx: 10, ry: 14, krank: true, name: "Gegenseite", text: "Plethora." },
+      { x: 50, y: 90, rx: 22, ry: 7, krank: true, name: "Submentale Fettvermehrung", text: "Doppelkinn." },
+      { x: 80, y: 72, rx: 5, ry: 4, krank: true, name: "Akneiforme Papel", text: "Androgeneffekt." },
+    ],
+  },
+  "addison-haut": {
+    art: "haut", naeherung: ["normal-unterschenkel"],
+    hinweis: "Dorsalansicht, der Fall zeigt eine andere Seite des Unterschenkels.",
+    ort: "Beine und Füße.",
+    kriterien: [
+      "Handlinien, Mundschleimhaut, Narben pigmentiert (POMC, MSH).",
+      "Cortisol morgens unter 3 µg/dl, ACTH erhöht. ACTH-Test: Stimulation unter 18 µg/dl.",
+      "Hyponatriämie, Hyperkaliämie, Renin erhöht. 21-Hydroxylase-Antikörper.",
+    ],
+    schluss: "Generalisierte Bronzehaut mit Hypotonie: primäre Nebenniereninsuffizienz. Sekundär: keine Pigmentierung. Hydrocortison und Fludrocortison, Notfallausweis. Krise: 100 mg Hydrocortison sofort.",
+    marken: [
+      { x: 38, y: 33, rx: 9, ry: 16, krank: true, name: "Diffuse Hyperpigmentierung", text: "Bronzefarben." },
+      { x: 41, y: 86, rx: 9, ry: 8, krank: true, name: "Betonung am Fußrücken", text: "Druckstellen." },
+      { x: 63, y: 33, rx: 9, ry: 16, krank: true, name: "Gegenseite", text: "Generalisiert." },
+      { x: 50, y: 92, rx: 4, ry: 4, name: "Zehennägel", text: "Lackiert." },
+    ],
+  },
+  "praetibiales-myxoedem": {
+    art: "haut", naeherung: ["normal-unterschenkel","normal-nagel"],
+    hinweis: "Unterschenkel und Hand getrennt.",
+    ort: "Hände dorsal, Unterschenkel prätibial.",
+    kriterien: [
+      "TRAK positiv, TSH supprimiert. Fast immer mit Orbitopathie.",
+      "Histologie: Muzin (Glykosaminoglykane) in der Dermis.",
+      "Akropachie: spikuläre Periostreaktion der Metakarpalia.",
+    ],
+    schluss: "Prätibiale Plaques mit Akropachie: Morbus Basedow. Erythema nodosum: schmerzhaft, akut. Topisches Steroid unter Okklusion, Rauchstopp, Kompression.",
+    marken: [
+      { x: 15, y: 70, rx: 7, ry: 14, krank: true, name: "Indurierte Plaques rechts", text: "Orangenhautartig." },
+      { x: 42, y: 72, rx: 7, ry: 14, krank: true, name: "Indurierte Plaques links", text: "Nicht eindrückbar." },
+      { x: 15, y: 12, rx: 8, ry: 6, krank: true, name: "Akropachie", text: "Verdickte Endglieder." },
+    ],
+  },
+  "endokrine-orbitopathie": {
+    art: "mrkopf", naeherung: ["normal-t2-mittelhirn"],
+    hinweis: "Schädel-MRT, die Orbitae sind höchstens angeschnitten.",
+    ort: "MRT Orbita und Schädel, axial, T2w.",
+    normal: "Mm. recti bis 4 mm, Bulbus höchstens zu einem Drittel vor der interzygomatischen Linie.",
+    kriterien: [
+      "Reihenfolge: inferior, medial, superior, lateral. Sehnenansatz ausgespart.",
+      "Aktivität: CAS ab 3 von 7. Schweregrad EUGOGO.",
+      "TRAK. Orbitale Myositis: Sehne beteiligt, einseitig, schmerzhaft.",
+    ],
+    schluss: "Bilaterale Muskelverdickung mit freier Sehne: endokrine Orbitopathie. Methylprednisolon i.v., Teprotumumab, Dekompression bei Optikuskompression. Rauchstopp. Radioiod nur mit Steroidschutz.",
+    marken: [
+      { x: 34, y: 29, rx: 4, ry: 8, krank: true, name: "Verdickter M. rectus medialis oder lateralis rechts", text: "Pfeil der Quelle." },
+      { x: 63, y: 29, rx: 4, ry: 8, krank: true, name: "Muskelverdickung links", text: "Bilateral." },
+      { x: 31, y: 20, rx: 7, ry: 7, krank: true, name: "Protrusio bulbi", text: "Bilateral." },
+      { x: 50, y: 55, rx: 8, ry: 7, name: "Mittelhirn", text: "Unauffällig." },
+    ],
+  },
+  "akromegalie-zaehne": {
+    art: "klinik", naeherung: ["normal-gingiva"],
+    hinweis: "Gingiva und Zähne der Unterkieferfront.",
+    ort: "Gebiss, frontal.",
+    kriterien: [
+      "Screening IGF-1. Sicherung: GH-Suppression im oGTT unter 0,4 µg/l fehlt.",
+      "MRT Hypophyse: meist Makroadenom. Gesichtsfeld.",
+      "Komplikationen: Kardiomyopathie, Diabetes, Schlafapnoe, Kolonpolypen: Koloskopie.",
+    ],
+    schluss: "Neu entstandene Zahnlücken und Prognathie: Akromegalie, alte Fotos vergleichen. Transsphenoidale Resektion, Octreotid, Pasireotid, Pegvisomant.",
+    marken: [
+      { x: 50, y: 70, rx: 16, ry: 12, krank: true, name: "Diastemata der Unterkieferfront", text: "Durch Kieferwachstum." },
+      { x: 28, y: 68, rx: 7, ry: 10, krank: true, name: "Laterale Lücke", text: "Generalisiert." },
+      { x: 50, y: 32, rx: 22, ry: 14, name: "Obere Schneidezähne", text: "Ohne Lücken." },
+    ],
+  },
+  "pseudohypoparathyreoidismus": {
+    art: "knochen", normalbild: ["normal-hand"],
+    ort: "Röntgen Hand dorsopalmar, invertiert, Pfeil der Quelle.",
+    normal: "Tangente an die Köpfchen von Metakarpale IV und V verläuft distal am dritten Köpfchen vorbei.",
+    kriterien: [
+      "Kalzium niedrig, Phosphat hoch, PTH hoch: PTH-Resistenz. GNAS, Imprinting.",
+      "Typ Ia: mit Albright-Osteodystrophie. Typ Ib: ohne.",
+      "Pseudopseudo: Phänotyp mit normalem Labor. Turner: Karyotyp.",
+    ],
+    schluss: "Brachymetakarpie mit Hypokalzämie und hohem PTH: Pseudohypoparathyreoidismus Ia. Hypoparathyreoidismus: PTH niedrig. Calcitriol und Kalzium, TSH-Resistenz prüfen.",
+    marken: [
+      { x: 34, y: 74, rx: 6, ry: 14, krank: true, name: "Verkürztes Metakarpale IV", text: "Brachymetakarpie." },
+      { x: 24, y: 74, rx: 5, ry: 14, krank: true, name: "Verkürztes Metakarpale V", text: "Brachymetakarpie." },
+      { x: 28, y: 60, rx: 13, ry: 4, krank: true, name: "Archibald-Zeichen", text: "Eingesunkene Metakarpallinie." },
+      { x: 46, y: 73, rx: 5, ry: 15, name: "Metakarpale III", text: "Normale Länge." },
+    ],
+  },
+  "trousseau-zeichen": {
+    art: "klinik", naeherung: ["normal-arm"],
+    hinweis: "Arm mit Ellenbogen, andere Ansicht.",
+    ort: "Hand und Unterarm, nachgestellt.",
+    kriterien: [
+      "Manschette 20 mmHg über systolisch für 3 Minuten. Sensitivität etwa 94 %.",
+      "Chvostek: weniger spezifisch.",
+      "Ionisiertes Kalzium, Magnesium, Phosphat, PTH, pH. EKG: QTc verlängert.",
+    ],
+    schluss: "Karpalspasmus unter Kompression: Hypokalzämie oder Alkalose. Nach Schilddrüsenoperation: Hypoparathyreoidismus. Calciumgluconat 10 % i.v. unter Monitor, Magnesium ausgleichen.",
+    marken: [
+      { x: 70, y: 38, rx: 13, ry: 14, krank: true, name: "Flexion der MCP-Gelenke", text: "Extension der IP-Gelenke." },
+      { x: 74, y: 62, rx: 10, ry: 9, krank: true, name: "Adduzierter Daumen", text: "„Geburtshelferhand“." },
+      { x: 15, y: 35, rx: 9, ry: 10, krank: true, name: "Flexion des Handgelenks", text: "Karpalspasmus." },
+    ],
+  },
+  "diabetischer-fuss": {
+    art: "haut", naeherung: ["normal-fusssohle"],
+    hinweis: "Ferse und Sohle, gleiche Region.",
+    ort: "Ferse.",
+    kriterien: [
+      "Wagner 0 bis 5 mit Armstrong A bis D. WIfI-Klassifikation.",
+      "Neuropathie: 10-g-Monofilament, Stimmgabel unter 5/8. pAVK: Zehendruck, da Index bei Mediasklerose falsch hoch.",
+      "Knochenkontakt mit Sonde: Osteomyelitis, MRT.",
+    ],
+    schluss: "Schmerzloses, ausgestanztes Ulkus bei warmem Fuß: neuropathisch. Ischämisch: kalt, akral, schmerzhaft. Druckentlastung, Débridement, Revaskularisation, Antibiose nur bei Infekt.",
+    marken: [
+      { x: 53, y: 43, rx: 7, ry: 8, krank: true, name: "Neuropathisches Ulkus", text: "Ausgestanzt, rosiger Grund." },
+      { x: 40, y: 50, rx: 14, ry: 16, krank: true, name: "Hyperkeratose der Umgebung", text: "Druckzone." },
+      { x: 40, y: 85, rx: 14, ry: 9, name: "Distaler Unterschenkel", text: "Gut perfundiert." },
+    ],
+  },
+  "mediane-halszyste": {
+    art: "klinik", naeherung: ["normal-hals"],
+    hinweis: "Schrägansicht im Seitenlicht.",
+    ort: "Hals, Schrägansicht.",
+    kriterien: [
+      "Schluckverschieblich, steigt beim Herausstrecken der Zunge.",
+      "Persistierender Ductus thyreoglossus. Sonographie: Schilddrüse an regelrechter Stelle nachweisen.",
+      "Laterale Halszyste: vor dem M. sternocleidomastoideus. Über 40 Jahre: Lymphknotenmetastase ausschließen.",
+    ],
+    schluss: "Mediane, zungenbewegliche Zyste: Ductus-thyreoglossus-Zyste. Dermoidzyste folgt der Zunge nicht. Operation nach Sistrunk mit Hyoidmittelstück.",
+    marken: [
+      { x: 53, y: 52, rx: 12, ry: 14, krank: true, name: "Mediane Schwellung", text: "In Höhe des Os hyoideum." },
+      { x: 30, y: 85, rx: 16, ry: 9, name: "Supraklavikularregion", text: "Unauffällig." },
+    ],
+  },
+  "porphyrie-urin": {
+    art: "labor",
+    ort: "Urinproben, links frisch, rechts nach Lichtexposition.",
+    kriterien: [
+      "Akuter Schub: Porphobilinogen im Spontanurin über 5-fach erhöht, lichtgeschützt.",
+      "Teststreifen: kein Hämoglobin.",
+      "Trigger: Barbiturate, Sulfonamide, Fasten, Alkohol, Östrogene.",
+    ],
+    schluss: "Nachdunkelnder Urin mit Bauchschmerz, Neuropathie, Hyponatriämie: akute intermittierende Porphyrie. Häm-Arginat, Glukose, Auslöser absetzen, Givosiran zur Prophylaxe.",
+    marken: [
+      { x: 77, y: 73, rx: 20, ry: 19, krank: true, name: "Portweinfarbener Urin", text: "Oxidation von Porphobilinogen." },
+      { x: 26, y: 68, rx: 20, ry: 24, name: "Frischer Urin", text: "Gelb." },
+    ],
+  },
+  "beinoedem": {
+    art: "klinik", naeherung: ["normal-unterschenkel"],
+    hinweis: "Dorsalansicht, der Fall zeigt eine andere Seite des Unterschenkels.",
+    ort: "Unterschenkel, links während und rechts nach Druck.",
+    kriterien: [
+      "Bilateral: Herzinsuffizienz (NT-proBNP), nephrotisch (Urin), Leber (Albumin), Calciumantagonisten.",
+      "Einseitig: Wells-Score, D-Dimere, Kompressionssonographie.",
+      "Nicht eindrückbar: Lymphödem, Myxödem, Lipödem.",
+    ],
+    schluss: "Persistierende Delle: Ödem durch erhöhten hydrostatischen oder verminderten onkotischen Druck. Ursache behandeln, Schleifendiuretikum nur bei Volumenüberladung.",
+    marken: [
+      { x: 75, y: 27, rx: 9, ry: 7, krank: true, name: "Persistierende Delle", text: "Eindrückbares Ödem." },
+      { x: 25, y: 25, rx: 6, ry: 6, krank: true, name: "Druckstelle", text: "Fingerdruck 5 bis 10 Sekunden." },
+      { x: 72, y: 72, rx: 13, ry: 9, krank: true, name: "Fußrückenödem", text: "Bilateral." },
+    ],
+  },
+  "trockene-gangraen": {
+    art: "haut", naeherung: ["normal-fuss"],
+    hinweis: "Seitenansicht, der Fall zeigt eine andere Ansicht des Fußes.",
+    ort: "Vorfuß, dorsal.",
+    kriterien: [
+      "Fontaine IV, Rutherford 5 bis 6. Knöchelarteriendruck unter 50 mmHg.",
+      "Feuchte Gangrän: infiziert, foetid, Sepsis: sofort Débridement.",
+      "CTA oder DSA zur Revaskularisation, WIfI.",
+    ],
+    schluss: "Trockene, demarkierte Nekrose: Gangrän bei pAVK. Erst revaskularisieren, dann Grenzzonenamputation. Palpable Pulse: Cholesterinembolie oder Vaskulitis bedenken.",
+    marken: [
+      { x: 25, y: 30, rx: 11, ry: 24, krank: true, name: "Mumifizierte Großzehe", text: "Schwarz, trocken." },
+      { x: 48, y: 28, rx: 9, ry: 25, krank: true, name: "Mumifizierte zweite Zehe", text: "Demarkiert." },
+      { x: 60, y: 45, rx: 7, ry: 20, krank: true, name: "Dritte Zehe", text: "Partiell nekrotisch." },
+      { x: 45, y: 68, rx: 28, ry: 6, krank: true, name: "Demarkationslinie", text: "Erythematöser Saum." },
+      { x: 45, y: 88, rx: 26, ry: 9, name: "Mittelfuß", text: "Vital." },
+    ],
+  },
+  "zyanose": {
+    art: "klinik", normalbild: ["normal-handflaeche"],
+    ort: "Hand, palmar.",
+    kriterien: [
+      "Sichtbar ab 5 g/dl desoxygeniertem Hämoglobin (kapillär). Anämie maskiert.",
+      "Zentral: Zunge und Lippen, Sättigung erniedrigt. Peripher: Zunge rosig, kalte Akren.",
+      "Methämoglobin: Sättigung um 85 %, paO2 normal, schokoladenbraunes Blut.",
+    ],
+    schluss: "Livide Akren: zuerst Zunge ansehen und Blutgasanalyse. Zentral: Sauerstoff, Ursache suchen. Methämoglobinämie: Methylenblau, vorher G6PD.",
+    marken: [
+      { x: 78, y: 20, rx: 10, ry: 8, krank: true, name: "Livide Fingerkuppen", text: "Desoxygeniertes Hämoglobin." },
+      { x: 80, y: 45, rx: 11, ry: 7, krank: true, name: "Akrale Zyanose", text: "Mehrere Finger." },
+      { x: 42, y: 72, rx: 10, ry: 12, krank: true, name: "Daumen", text: "Livide." },
+      { x: 20, y: 40, rx: 14, ry: 12, name: "Handfläche", text: "Weniger betroffen." },
+    ],
+  },
+  "halsvenenstauung": {
+    art: "klinik", naeherung: ["normal-hals"],
+    hinweis: "Schrägansicht im Seitenlicht.",
+    ort: "Hals, rechts, Pfeil der Quelle.",
+    kriterien: [
+      "45°-Lagerung: Säule über 3 cm oberhalb des Angulus sterni (ZVD über 8 cmH2O).",
+      "Hepatojugulärer Reflux positiv: rechtsventrikuläre Dysfunktion.",
+      "Kussmaul-Zeichen: Anstieg bei Inspiration, konstriktive Perikarditis.",
+    ],
+    schluss: "Erhöhter Venendruck: Rechtsherzinsuffizienz, Lungenembolie, Tamponade (Beck-Trias). Nicht pulsierend mit Gesichtsödem: Vena-cava-superior-Syndrom. Echokardiographie.",
+    marken: [
+      { x: 58, y: 52, rx: 14, ry: 10, krank: true, name: "Dilatierte V. jugularis externa", text: "Oberkörper erhöht." },
+      { x: 72, y: 66, rx: 9, ry: 6, krank: true, name: "Stauung bis kaudal", text: "Prall." },
+      { x: 18, y: 18, rx: 9, ry: 12, name: "Ohr", text: "Orientierung." },
+    ],
+  },
+  "janeway-laesionen": {
+    art: "haut", normalbild: ["normal-handflaeche"],
+    ort: "Handfläche, Thenar.",
+    kriterien: [
+      "Septische Mikroembolien: Minor-Kriterium (vaskulär).",
+      "Osler-Knötchen: schmerzhaft, erhaben, immunologisch.",
+      "Drei Blutkulturen, TEE, bei S. aureus immer.",
+    ],
+    schluss: "Schmerzlose palmare Maculae mit Fieber: Janeway-Läsionen, infektiöse Endokarditis. Palmarerythem ist flächig. Antibiose nach Erreger 4 bis 6 Wochen, frühe Operation bei Herzinsuffizienz, Abszess, Vegetation über 10 mm.",
+    marken: [
+      { x: 43, y: 47, rx: 7, ry: 6, krank: true, name: "Erythematöse Macula", text: "Flach, schmerzlos." },
+      { x: 58, y: 52, rx: 9, ry: 7, krank: true, name: "Weitere Maculae", text: "Unregelmäßig." },
+      { x: 25, y: 75, rx: 14, ry: 14, name: "Handfläche", text: "Unauffällig." },
+    ],
+  },
+  "osler-knoetchen": {
+    art: "haut", normalbild: ["normal-handflaeche"],
+    ort: "Hand, palmar.",
+    kriterien: [
+      "Immunkomplexvaskulitis: immunologisches Minor-Kriterium.",
+      "Fingerbeeren, Stunden bis Tage bestehend.",
+      "Fundus: Roth-Flecken. Urin: Glomerulonephritis. Rheumafaktor.",
+    ],
+    schluss: "Schmerzhafte Knötchen der Fingerbeeren: Osler-Knötchen. Janeway schmerzlos und flach. Subakute Endokarditis: Viridans-Streptokokken, Penicillin G oder Ceftriaxon.",
+    marken: [
+      { x: 48, y: 13, rx: 4, ry: 5, krank: true, name: "Knötchen am Daumen", text: "Erythematös, druckschmerzhaft." },
+      { x: 77, y: 29, rx: 5, ry: 5, krank: true, name: "Läsion am Zeigefinger", text: "Leicht erhaben." },
+      { x: 56, y: 66, rx: 12, ry: 12, name: "Bemalung oder Tätowierung", text: "Kein Befund." },
+    ],
+  },
+  "cullen-zeichen": {
+    art: "haut", normalbild: ["normal-rumpf"],
+    ort: "Abdomen, periumbilikal.",
+    kriterien: [
+      "Blut entlang des Lig. falciforme aus dem Retroperitoneum. Auftreten nach 24 bis 72 Stunden.",
+      "Pankreatitis: zwei von drei: Schmerz, Lipase über 3-fach, Bildgebung.",
+      "Weitere: Extrauteringravidität, Aortenruptur, Leberblutung.",
+    ],
+    schluss: "Periumbilikale Ekchymose: Cullen-Zeichen, Hinweis auf nekrotisierende Pankreatitis (Letalität bis 37 %). Injektionshämatome sind umschrieben. Ringer-Laktat, frühe enterale Ernährung, CT nach 72 Stunden.",
+    marken: [
+      { x: 56, y: 47, rx: 11, ry: 11, krank: true, name: "Periumbilikale Ekchymose", text: "Livide, hier kaudal des Nabels." },
+      { x: 47, y: 19, rx: 6, ry: 5, name: "Vorgewölbter Nabel", text: "Orientierung." },
+      { x: 25, y: 45, rx: 12, ry: 14, name: "Abdomen", text: "Distendiert." },
+    ],
+  },
+  "grey-turner-zeichen": {
+    art: "haut", naeherung: ["normal-ruecken"],
+    hinweis: "Rücken, gleiche oder benachbarte Region.",
+    ort: "Flanke.",
+    kriterien: [
+      "Blut aus dem Pararenalraum zur Flanke.",
+      "Ohne Trauma: nekrotisierende Pankreatitis, retroperitoneales Hämatom, Aortenruptur.",
+      "CTA bei Hypotonie. Schweregrad: Atlanta, SIRS, Harnstoff.",
+    ],
+    schluss: "Flankenekchymose ohne Trauma: retroperitoneale Blutung. Bei Antikoagulation: Psoashämatom. Kreislaufinstabil: Aorta zuerst sonographieren.",
+    marken: [
+      { x: 80, y: 62, rx: 8, ry: 16, krank: true, name: "Flankenekchymose", text: "Livide, streifig." },
+      { x: 57, y: 65, rx: 11, ry: 16, krank: true, name: "Weitere Ekchymose", text: "Konfluierend." },
+      { x: 32, y: 80, rx: 11, ry: 9, krank: true, name: "Dorsale Ausläufer", text: "Rötlich." },
+      { x: 40, y: 35, rx: 14, ry: 14, name: "Laterale Bauchwand", text: "Unauffällig." },
+    ],
+  },
+  "battle-zeichen": {
+    art: "haut", naeherung: ["normal-ohr"],
+    hinweis: "Ohrmuschel von lateral, die Retroaurikularregion ist nur am Rand sichtbar.",
+    ort: "Retroaurikulär.",
+    kriterien: [
+      "Auftreten nach 24 bis 48 Stunden, Fraktur der mittleren Schädelgrube.",
+      "Begleitend: Hämatotympanon, Otoliquorrhö (Beta-2-Transferrin, Beta-Trace), Monokelhämatom.",
+      "Dünnschicht-CT, CTA bei Karotiskanal. Fazialisfunktion.",
+    ],
+    schluss: "Mastoidekchymose nach Trauma: Schädelbasisfraktur (Felsenbein). Keine nasale Sonde. Liquorleck sistiert meist in 7 Tagen, Pneumokokkenimpfung.",
+    marken: [
+      { x: 35, y: 55, rx: 9, ry: 10, krank: true, name: "Retroaurikuläre Ekchymose", text: "Über dem Mastoid." },
+      { x: 28, y: 38, rx: 11, ry: 12, name: "Ohrmuschel", text: "Nach ventral geklappt." },
+      { x: 70, y: 65, rx: 14, ry: 9, name: "Nacken", text: "Unauffällig." },
+    ],
+  },
+  "palmarerythem": {
+    art: "haut", normalbild: ["normal-handflaeche"],
+    ort: "Handflächen beidseits.",
+    kriterien: [
+      "Östrogenabhängige Vasodilatation: Zirrhose, Schwangerschaft.",
+      "Weitere: rheumatoide Arthritis, Hyperthyreose, familiär, paraneoplastisch.",
+      "Leberhautzeichen: Spider naevi, Lacklippen, Weißnägel, Bauchglatze.",
+    ],
+    schluss: "Symmetrisches, nicht juckendes Erythem: Palmarerythem. Handekzem schuppt. Lebersonographie, Elastographie, Synthesewerte.",
+    marken: [
+      { x: 28, y: 78, rx: 14, ry: 10, krank: true, name: "Thenar- und Hypothenarerythem rechts", text: "Fleckig, wegdrückbar." },
+      { x: 65, y: 78, rx: 14, ry: 10, krank: true, name: "Erythem links", text: "Symmetrisch." },
+      { x: 28, y: 32, rx: 9, ry: 11, krank: true, name: "Fingerbeugeseiten", text: "Mitbetroffen." },
+      { x: 38, y: 60, rx: 7, ry: 6, name: "Zentrale Handfläche", text: "Blasser." },
+    ],
+  },
+  "spider-naevi": {
+    art: "haut", naeherung: ["normal-rumpf"],
+    hinweis: "Rumpf ventral, Mann, Ausschnitt weicht ab.",
+    ort: "Oberkörper.",
+    kriterien: [
+      "Druck auf das Zentrum: Abblassen, Füllung nach peripher.",
+      "Über fünf beim Erwachsenen: Zirrhose. Schwangerschaft: reversibel.",
+      "Verteilung im Zuflussgebiet der V. cava superior.",
+    ],
+    schluss: "Zentralgefäß mit radiären Ausläufern: Spider naevi. Senile Angiome sind Papeln ohne Ausläufer. Leberdiagnostik, HCC-Screening bei Zirrhose alle 6 Monate.",
+    marken: [
+      { x: 28, y: 32, rx: 12, ry: 12, krank: true, name: "Spider naevus", text: "Zentralarteriole mit Ausläufern." },
+      { x: 68, y: 25, rx: 11, ry: 10, krank: true, name: "Weitere Läsion", text: "Radiär." },
+      { x: 25, y: 65, rx: 14, ry: 14, krank: true, name: "Gruppierter Befall", text: "Multipel." },
+      { x: 50, y: 85, rx: 14, ry: 9, name: "Umgebende Haut", text: "Unauffällig." },
+    ],
+  },
+  "leukonychie": {
+    art: "klinik", normalbild: ["normal-nagel"],
+    ort: "Hände, dorsal.",
+    kriterien: [
+      "Echt: Matrixstörung, Druck ohne Effekt. Scheinbar: Nagelbett, verschwindet auf Druck.",
+      "Totalis: hereditär (PLCD1).",
+      "Terry: weiß mit distalem rotem Band (Zirrhose). Lindsay: halb-halb (Niereninsuffizienz).",
+    ],
+    schluss: "Alle Nägel vollständig weiß ohne distales Band seit Kindheit: hereditäre Leukonychia totalis. Erworben: Albumin, Kreatinin, Leberwerte.",
+    marken: [
+      { x: 82, y: 15, rx: 7, ry: 5, krank: true, name: "Weiße Nagelplatte", text: "Vollständig." },
+      { x: 86, y: 82, rx: 7, ry: 5, krank: true, name: "Gegenseite", text: "Alle Finger." },
+      { x: 52, y: 48, rx: 7, ry: 4, krank: true, name: "Daumennagel", text: "Mitbetroffen." },
+      { x: 35, y: 22, rx: 14, ry: 8, name: "Handrücken", text: "Unauffällig." },
+    ],
+  },
+  "muehrcke-linien": {
+    art: "klinik", normalbild: ["normal-nagel"],
+    ort: "Fingernägel.",
+    kriterien: [
+      "Nagelbettveränderung: verschwindet auf Druck, wächst nicht mit.",
+      "Albumin unter 2,2 g/dl: nephrotisches Syndrom, Zirrhose, Mangelernährung.",
+      "Mees: Nagelplatte, wächst mit.",
+    ],
+    schluss: "Paarige, wegdrückbare Bänder: Muehrcke-Linien, Hypalbuminämie. Rückbildung mit Normalisierung des Albumins. Auch nach Chemotherapie.",
+    marken: [
+      { x: 44, y: 53, rx: 9, ry: 6, krank: true, name: "Paarige weiße Querbänder", text: "Glatt." },
+      { x: 65, y: 53, rx: 7, ry: 6, krank: true, name: "Weiterer Nagel", text: "Parallel zur Lunula." },
+      { x: 21, y: 50, rx: 7, ry: 6, krank: true, name: "Dritter Nagel", text: "Mehrere Finger." },
+      { x: 82, y: 55, rx: 7, ry: 9, name: "Kleinfingernagel", text: "Gering betroffen." },
+    ],
+  },
+  "mees-linien": {
+    art: "klinik", normalbild: ["normal-nagel"],
+    ort: "Fingernagel.",
+    kriterien: [
+      "Nicht wegdrückbar, wandert mit dem Nagel nach distal.",
+      "Ursachen: Arsen, Thallium, Chemotherapie, schwere Systemerkrankung.",
+      "Zeitpunkt: Abstand zum Nagelfalz, 0,1 mm pro Tag.",
+    ],
+    schluss: "Glatte, mitwachsende Querbänder: Mees-Linien. Beau-Furchen sind tastbar. Mehrere parallele Linien: Chemotherapiezyklen. Bei Verdacht Arsen in Urin und Haar.",
+    marken: [
+      { x: 43, y: 48, rx: 4, ry: 20, krank: true, name: "Weißes Querband", text: "In der Nagelplatte." },
+      { x: 53, y: 48, rx: 3, ry: 20, krank: true, name: "Zweites Band", text: "Parallel." },
+      { x: 62, y: 48, rx: 3, ry: 20, krank: true, name: "Drittes Band", text: "Mehrere Expositionen." },
+      { x: 71, y: 48, rx: 4, ry: 16, name: "Lunula und Nagelfalz", text: "Unauffällig." },
+    ],
+  },
+  "onycholyse": {
+    art: "klinik", normalbild: ["normal-nagel"],
+    ort: "Fingernägel, dorsal.",
+    kriterien: [
+      "Psoriasis: Tüpfel, Ölfleck, erythematöser Rand. Mykose: Hyperkeratose, KOH und Kultur.",
+      "Hyperthyreose: Plummer-Nagel (Ring- und Kleinfinger), TSH.",
+      "Photoonycholyse: Doxycyclin, Fluorchinolone. Grünfärbung: Pseudomonas.",
+    ],
+    schluss: "Distale Ablösung ohne Verdickung: Onycholyse. Befall von Ring- und Kleinfinger: Hyperthyreose ausschließen. Nägel kürzen, trocken halten.",
+    marken: [
+      { x: 27, y: 60, rx: 5, ry: 7, krank: true, name: "Abgehobene Nagelplatte am Ringfinger", text: "Distal weißlich." },
+      { x: 47, y: 71, rx: 5, ry: 6, krank: true, name: "Kleinfinger", text: "Gleicher Befund." },
+      { x: 17, y: 48, rx: 5, ry: 7, name: "Mittelfinger", text: "Weitgehend unauffällig." },
+    ],
+  },
+  "krallenhand": {
+    art: "klinik", naeherung: ["normal-nagel"],
+    hinweis: "Handrücken und Finger, gleiche Region, andere Haltung.",
+    ort: "Hand, nachgestellt.",
+    kriterien: [
+      "Froment-Zeichen, Atrophie der Mm. interossei, Hypästhesie Dig. V und ulnar IV.",
+      "Paradox: distale Läsion krallt stärker als proximale.",
+      "Neurographie: Verlangsamung im Sulcus ulnaris.",
+    ],
+    schluss: "Krallenstellung IV und V: distale Ulnarisläsion. Klumpke-Lähmung betrifft alle Finger mit Horner. Dupuytren: tastbarer Strang. Dekompression, Schiene.",
+    marken: [
+      { x: 47, y: 48, rx: 12, ry: 12, krank: true, name: "Flexion der IP-Gelenke IV und V", text: "Lumbrikalausfall." },
+      { x: 48, y: 28, rx: 10, ry: 8, krank: true, name: "Hyperextension der MCP-Gelenke", text: "Ulnar." },
+      { x: 18, y: 45, rx: 13, ry: 12, name: "Zeige- und Mittelfinger", text: "N. medianus intakt." },
+    ],
+  },
+  "affenhand": {
+    art: "klinik", normalbild: ["normal-handflaeche"],
+    ort: "Hand, palmar.",
+    kriterien: [
+      "Distale Läsion: Thenaratrophie, Oppositionsschwäche. Proximal: Schwurhand beim Faustschluss.",
+      "Flaschenzeichen, Phalen, Hypästhesie Dig. I bis III.",
+      "ALS: Split-hand ohne Sensibilitätsstörung.",
+    ],
+    schluss: "Daumen in der Handebene mit Thenaratrophie: chronische Medianusläsion, meist Karpaltunnel. NLG, Dekompression, bei fixierter Schwäche Opponensplastik.",
+    marken: [
+      { x: 58, y: 62, rx: 7, ry: 12, krank: true, name: "Thenarabflachung", text: "M. abductor pollicis brevis." },
+      { x: 61, y: 48, rx: 5, ry: 9, krank: true, name: "Daumen in Handebene", text: "Opposition fehlt." },
+      { x: 40, y: 55, rx: 8, ry: 14, name: "Hypothenar und Handfläche", text: "Unauffällig." },
+    ],
+  },
+  "anisokorie": {
+    art: "auge", naeherung: ["normal-gesicht"],
+    hinweis: "Schwarz-Weiß-Aufnahme, Hautrötungen sind nicht vergleichbar.",
+    ort: "Beide Augen, frontal.",
+    kriterien: [
+      "Zunahme im Hellen: weite Pupille krank (Okulomotorius, Adie, Atropin). Zunahme im Dunkeln: enge krank (Horner).",
+      "Unter 1 mm, konstant: physiologisch bei etwa 20 %.",
+      "Pilocarpin 0,1 %: Adie verengt. 1 %: keine Reaktion bei Atropin.",
+    ],
+    schluss: "Seitendifferenz ohne Ptosis: Beleuchtungstest entscheidet. Weit mit Kopfschmerz, Ptosis, Doppelbildern: Aneurysma der A. communicans posterior, sofort CTA.",
+    marken: [
+      { x: 10, y: 57, rx: 5, ry: 9, krank: true, name: "Weite Pupille rechts", text: "Mydriasis." },
+      { x: 90, y: 53, rx: 4, ry: 7, krank: true, name: "Engere Pupille links", text: "Vergleich." },
+      { x: 27, y: 65, rx: 4, ry: 6, name: "Medialer Lidwinkel", text: "Unauffällig." },
+    ],
+  },
+  "esotropie": {
+    art: "auge", naeherung: ["normal-gesicht"],
+    hinweis: "Schwarz-Weiß-Aufnahme, Hautrötungen sind nicht vergleichbar.",
+    ort: "Beide Augen, frontal.",
+    kriterien: [
+      "Hirschberg-Test: Lichtreflex temporal versetzt, 1 mm etwa 7°.",
+      "Abdecktest: Einstellbewegung. Konkomitant: gleicher Winkel. Inkomitant: Parese.",
+      "Skiaskopie in Zykloplegie: Hyperopie bei akkommodativer Form. Fundusreflex.",
+    ],
+    schluss: "Konstante Medialdeviation: Esotropie. Epikanthus: Reflexe symmetrisch, Pseudostrabismus. Abduzensparese neu: MRT. Brille, Okklusion gegen Amblyopie, dann Operation.",
+    marken: [
+      { x: 24, y: 56, rx: 6, ry: 9, krank: true, name: "Medialdeviation des rechten Auges", text: "Mehr Sklera lateral." },
+      { x: 71, y: 57, rx: 6, ry: 9, name: "Linkes Auge", text: "Fixierend." },
+    ],
+  },
+  "eitriges-punktat": {
+    art: "labor",
+    ort: "Gelenkpunktat im Becher.",
+    kriterien: [
+      "Über 50 000 Leukozyten/µl mit über 90 % Granulozyten: septisch wahrscheinlich.",
+      "Gram (Sensitivität etwa 50 %), Kultur in Blutkulturflaschen, Kristalle, Laktat über 10 mmol/l.",
+      "Endoprothese: ab 3000/µl oder Alpha-Defensin.",
+    ],
+    schluss: "Trübes Punktat bei akuter Monarthritis: septische Arthritis bis zum Gegenbeweis. Kristalle schließen sie nicht aus. Arthroskopische Spülung am selben Tag, Flucloxacillin oder Cefazolin nach Punktion.",
+    marken: [
+      { x: 50, y: 77, rx: 25, ry: 16, krank: true, name: "Trübe, gelbliche Synovia", text: "Purulent." },
+      { x: 50, y: 20, rx: 38, ry: 11, name: "Deckel", text: "Steriles Gefäß." },
+    ],
+  },
+  "scheuermann": {
+    art: "klinik", naeherung: ["normal-ruecken"],
+    hinweis: "Rücken, gleiche oder benachbarte Region.",
+    ort: "Rumpf seitlich, Vorneigetest.",
+    kriterien: [
+      "Sørensen: mindestens drei benachbarte Wirbel mit Keilform ab 5°.",
+      "Schmorl-Knoten, Edgren-Vaino-Zeichen, Kyphosewinkel über 40 bis 45°.",
+      "Haltungskyphose: aktiv ausgleichbar.",
+    ],
+    schluss: "Fixierte Kyphose beim Jugendlichen: Morbus Scheuermann. Spondylitis: Gibbus auf einem Niveau. Physiotherapie, Korsett bei offenem Wachstum ab 50°, Operation ab 70 bis 75°.",
+    marken: [
+      { x: 45, y: 20, rx: 19, ry: 9, krank: true, name: "Verstärkte thorakale Kyphose", text: "Rigide, spitzbogig." },
+      { x: 28, y: 42, rx: 9, ry: 12, name: "Lendenregion", text: "Kompensatorische Lordose." },
+    ],
+  },
+  "myositis-ossificans": {
+    art: "knochen", normalbild: ["normal-ellenbogen"],
+    ort: "Röntgen Ellenbogen seitlich, Zustand nach Radiuskopfprothese.",
+    normal: "Keine Verkalkung ventral des Humerus.",
+    kriterien: [
+      "Reifung von außen nach innen. Osteosarkom: umgekehrt, Verbindung zum Knochen.",
+      "Risiko: Ellenbogen- und Hüfttrauma, Schädel-Hirn-Trauma, Verbrennung.",
+      "Brooker I bis IV (Hüfte), Hastings am Ellenbogen. Alkalische Phosphatase.",
+    ],
+    schluss: "Lamellärer Knochen in Weichteilen nach Trauma oder Operation: heterotope Ossifikation. Prophylaxe: Indometacin oder 7 Gy. Resektion bei Funktionseinschränkung nach Reifung.",
+    marken: [
+      { x: 58, y: 47, rx: 14, ry: 10, krank: true, name: "Heterotope Ossifikation", text: "Wolkig, ventral des Gelenks." },
+      { x: 55, y: 66, rx: 8, ry: 10, name: "Radiuskopfprothese", text: "Metalldicht." },
+      { x: 78, y: 20, rx: 7, ry: 20, name: "Humerus", text: "Kortikalis intakt." },
+    ],
+  },
+  "osteochondrosis-dissecans": {
+    art: "knochen", normalbild: ["normal-knie-ap"],
+    ort: "Röntgen Knie, Tunnelaufnahme nach Frik, Pfeile der Quelle.",
+    normal: "Kondylenkontur glatt und durchgehend.",
+    kriterien: [
+      "Klassisch laterale Fläche des medialen Femurkondylus.",
+      "MRT: T2-hyperintenser Saum, Zysten: instabil. ICRS I bis IV.",
+      "Morbus Ahlbäck: über 60 Jahre, tragende Zone.",
+    ],
+    schluss: "Subchondraler Defekt beim Jugendlichen: Osteochondrosis dissecans. Offene Fuge und stabil: Entlastung 3 bis 6 Monate. Instabil: Refixation, Knorpelersatz.",
+    marken: [
+      { x: 68, y: 58, rx: 8, ry: 6, krank: true, name: "Subchondrale Aufhellung", text: "Femurkondyle, muldenförmig." },
+      { x: 25, y: 62, rx: 14, ry: 6, name: "Kontralaterale Kondyle", text: "Glatte Kontur." },
+      { x: 50, y: 80, rx: 26, ry: 8, name: "Tibiaplateau", text: "Unauffällig." },
+    ],
+  },
+  "acetylsalicylsaeure": {
+    art: "formel",
+    ort: "Strukturformel.",
+    kriterien: [
+      "Acetylierung von Ser530 der COX-1: irreversibel, Thrombozytenwirkung über 7 bis 10 Tage.",
+      "Salicylsäure: freie phenolische OH-Gruppe, reversible Hemmung.",
+      "Intoxikation: respiratorische Alkalose, dann metabolische Azidose mit Anionenlücke. Harnalkalisierung, Dialyse.",
+    ],
+    schluss: "Benzolring mit Carboxygruppe und ortho-ständigem Acetylester: Acetylsalicylsäure. Unter 12 bis 16 Jahren mit Fieber kontraindiziert (Reye-Syndrom).",
+    marken: [
+      { x: 21, y: 72, rx: 17, ry: 24, name: "Benzolring", text: "Aromatisches Grundgerüst." },
+      { x: 28, y: 12, rx: 24, ry: 14, name: "Carboxygruppe", text: "Säure, pKa 3,5." },
+      { x: 74, y: 68, rx: 26, ry: 25, name: "Acetylgruppe in ortho-Stellung", text: "Ester, wird auf Serin übertragen." },
+    ],
+  },
+  "serotonin": {
+    art: "formel",
+    ort: "Strukturformel.",
+    kriterien: [
+      "Synthese: Tryptophan, 5-Hydroxytryptophan, Serotonin. Abbau über MAO-A zu 5-HIES.",
+      "Dopamin: Katechol statt Indol. Melatonin: N-Acetyl- und 5-Methoxygruppe.",
+      "Serotoninsyndrom (Hunter): Klonus, Hyperreflexie, Hyperthermie. Cyproheptadin.",
+    ],
+    schluss: "Indol mit 5-Hydroxy- und Ethylamingruppe: Serotonin. 90 % in enterochromaffinen Zellen. Vermehrt beim Karzinoidsyndrom.",
+    marken: [
+      { x: 45, y: 65, rx: 23, ry: 24, name: "Indolring", text: "Benzol und Pyrrol, aus Tryptophan." },
+      { x: 10, y: 47, rx: 9, ry: 8, name: "Hydroxygruppe an Position 5", text: "Tryptophanhydroxylase." },
+      { x: 78, y: 22, rx: 17, ry: 17, name: "Ethylaminseitenkette", text: "Nach Decarboxylierung." },
+    ],
+  },
+  "paracetamol": {
+    art: "formel",
+    ort: "Strukturformel.",
+    kriterien: [
+      "CYP2E1 bildet NAPQI, Entgiftung durch Glutathion.",
+      "Intoxikation ab 150 mg/kg oder 10 g: Rumack-Matthew-Nomogramm ab 4 Stunden.",
+      "King's-College-Kriterien: pH unter 7,3, INR über 6,5 mit Kreatinin über 3,4 mg/dl und Enzephalopathie.",
+    ],
+    schluss: "p-Hydroxyphenyl mit Acetamid: Paracetamol, keine Carboxygruppe. Maximal 4 g pro Tag, bei Risiko 2 g. Antidot N-Acetylcystein, am besten innerhalb von 8 Stunden.",
+    marken: [
+      { x: 42, y: 57, rx: 16, ry: 30, name: "Benzolring", text: "Aromat." },
+      { x: 10, y: 87, rx: 9, ry: 9, name: "Hydroxygruppe in para-Stellung", text: "Glukuronidierung und Sulfatierung." },
+      { x: 80, y: 45, rx: 20, ry: 38, name: "Acetamidgruppe", text: "Vorstufe des Metaboliten NAPQI." },
+    ],
+  },
+  "labor-dka": {
+    art: "laborwerte",
+    ort: "Blutgasanalyse, Elektrolyte, Glukose, Ketone.",
+    gewebe: [
+      "pH 7,17 mit Bikarbonat 7 mmol/l: metabolische Azidose.",
+      "Winters-Formel: erwarteter pCO₂ 1,5 × 7 + 8 = 18,5 ± 2 mmHg. Gemessen 20: adäquate Kompensation.",
+      "Anionenlücke 132 − 97 − 7 = 28 mmol/l: erhöht.",
+      "Natrium korrigiert um Glukose: 132 + 1,6 × 3,8 ≈ 138 mmol/l.",
+      "β-Hydroxybutyrat 6,2 mmol/l: Ketoazidose.",
+    ],
+    kriterien: [
+      "Diabetes oder Glukose ab 200 mg/dl, β-Hydroxybutyrat ab 3 mmol/l, pH unter 7,3 oder Bikarbonat unter 18 mmol/l.",
+      "Schwer: pH unter 7,0 oder Bikarbonat unter 10 mmol/l.",
+      "Hyperosmolares Syndrom: Osmolalität ab 320 mosmol/kg, pH über 7,3, Glukose über 600 mg/dl.",
+    ],
+    schluss: "Azidose mit Anionenlücke, Ketonämie und Hyperglykämie: diabetische Ketoazidose. Laktatazidose durch Laktat ausschließen. Volumen, Kalium prüfen, dann Insulin 0,1 IE/kg/h.",
+    marken: [
+    ],
+  },
+  "labor-addison": {
+    art: "laborwerte",
+    ort: "Elektrolyte, Glukose, Kortisol, ACTH.",
+    gewebe: [
+      "Natrium niedrig, Kalium hoch: Aldosteronmangel, also Nebennierenrinde selbst betroffen.",
+      "Kortisol 2,1 µg/dl um 8 Uhr: unter 3 µg/dl praktisch beweisend für eine Insuffizienz.",
+      "ACTH 480 pg/ml: Rückkopplung intakt, Ursache primär.",
+      "Glukose 58 mg/dl: fehlende Glukoneogenese.",
+    ],
+    kriterien: [
+      "ACTH-Kurztest: Kortisol nach 30 bis 60 Minuten unter 18 µg/dl (assayabhängig).",
+      "Renin hoch, Aldosteron niedrig. 21-Hydroxylase-Antikörper.",
+      "Sekundär: ACTH niedrig oder normal, Kalium normal.",
+    ],
+    schluss: "Kortisolmangel bei hohem ACTH mit Hyperkaliämie: primäre Nebenniereninsuffizienz. Antikörper negativ: CT der Nebennieren, Tuberkulose. In der Krise sofort Hydrocortison 100 mg.",
+    marken: [
+    ],
+  },
+  "labor-phpt": {
+    art: "laborwerte",
+    ort: "Kalzium, Phosphat, Parathormon, Kreatinin.",
+    gewebe: [
+      "Kalzium 2,95 mmol/l: Hyperkalzämie, Albumin korrigieren oder ionisiert bestätigen.",
+      "Parathormon 148 pg/ml: müsste supprimiert sein, also autonom.",
+      "Phosphat 0,65 mmol/l: renaler Phosphatverlust durch Parathormon.",
+      "Kreatinin normal: kein tertiärer Hyperparathyreoidismus.",
+    ],
+    kriterien: [
+      "Kalzium-Kreatinin-Clearance-Quotient über 0,02: primär. Unter 0,01: familiäre hypokalziurische Hyperkalzämie.",
+      "Tumor: PTH supprimiert, PTHrP oder Osteolysen. Sarkoidose: Calcitriol hoch.",
+      "Operation: symptomatisch, Kalzium über 0,25 mmol/l oberhalb der Norm, T-Score bis −2,5, eGFR unter 60, Alter unter 50 Jahren, Nierensteine.",
+    ],
+    schluss: "Hyperkalzämie mit erhöhtem Parathormon: primärer Hyperparathyreoidismus, meist solitäres Adenom. Thiazide und Lithium absetzen und kontrollieren. Parathyreoidektomie.",
+    marken: [
+    ],
+  },
+  "labor-siadh": {
+    art: "laborwerte",
+    ort: "Serum und Urin.",
+    gewebe: [
+      "Serumosmolalität 250 mosmol/kg: hypotone Hyponatriämie.",
+      "Urinosmolalität 520 mosmol/kg (über 100): ADH wirkt.",
+      "Urinnatrium 68 mmol/l (über 30): kein effektiver Volumenmangel.",
+      "TSH und Kortisol normal: Hypothyreose und Nebenniereninsuffizienz ausgeschlossen.",
+    ],
+    kriterien: [
+      "Bartter-Schwartz: hypotone Hyponatriämie, Urin über 100 mosmol/kg, Euvolämie, Urinnatrium über 30, keine Diuretika, normale Schilddrüse, Nebenniere und Niere.",
+      "Harnsäure unter 4 mg/dl stützt. Zerebraler Salzverlust: hypovoläm.",
+      "Suche: CT Thorax (kleinzelliges Karzinom), Medikamente (SSRI, Carbamazepin).",
+    ],
+    schluss: "Euvoläme Hyponatriämie mit konzentriertem Urin: SIADH. Isotone Kochsalzlösung kann verschlechtern. Krampf oder Koma: 150 ml NaCl 3 %. Sonst Trinkmenge begrenzen, Harnstoff, Tolvaptan.",
+    marken: [
+    ],
+  },
+  "labor-eisenmangel": {
+    art: "laborwerte",
+    ort: "Blutbild und Eisenstoffwechsel.",
+    gewebe: [
+      "Hb 8,6 g/dl: Anämie (Frau unter 12 g/dl).",
+      "MCV 68 fl, MCH 21 pg: mikrozytär, hypochrom.",
+      "Ferritin 5 µg/l: Speicher leer, unter 15 beweisend.",
+      "Transferrin hoch, Sättigung 6 %: Transportmangel.",
+      "Mentzer-Index (MCV durch Erythrozytenzahl) über 13 spricht gegen Thalassämie.",
+    ],
+    kriterien: [
+      "Entzündung: Ferritin bis 100 µg/l schließt Eisenmangel nicht aus. Löslicher Transferrinrezeptor, Hepcidin.",
+      "Anämie chronischer Erkrankung: Ferritin hoch, Transferrin niedrig.",
+      "Thalassämie: Erythrozyten hoch, RDW normal, HbA2 über 3,5 %.",
+    ],
+    schluss: "Niedriges Ferritin mit Mikrozytose: Eisenmangelanämie. Ursache suchen: Gastro- und Koloskopie bei Männern und postmenopausal, Zöliakieserologie. Eisen oral, bei Malabsorption i.v.",
+    marken: [
+    ],
+  },
+  "labor-aiha": {
+    art: "laborwerte",
+    ort: "Blutbild, Hämolyseparameter, Coombs-Test.",
+    gewebe: [
+      "Hb 7,8 g/dl mit Retikulozyten 12 %: regeneratorische Anämie, Produktionsindex über 2.",
+      "LDH hoch, Haptoglobin nicht messbar, indirektes Bilirubin hoch: Hämolyse.",
+      "Direkter Coombs-Test IgG-positiv: immunvermittelt, Wärmeantikörper.",
+    ],
+    kriterien: [
+      "Coombs-Differenzierung: IgG (Wärme), C3d (Kälteagglutinine, IgM).",
+      "Ausstrich: Sphärozyten. Fragmentozyten: TTP oder HUS, dann Coombs negativ.",
+      "Sekundär: CLL, Lymphom, SLE, Cephalosporine, Checkpoint-Inhibitoren.",
+    ],
+    schluss: "Coombs-positive Hämolyse: Wärme-AIHA. Hereditäre Sphärozytose ist Coombs-negativ. Prednisolon 1 mg/kg, Rituximab, Folsäure, Thromboseprophylaxe. Transfusion bei vitaler Indikation nicht verzögern.",
+    marken: [
+    ],
+  },
+  "labor-meningitis": {
+    art: "laborwerte",
+    ort: "Liquor und Serum.",
+    gewebe: [
+      "4200 Zellen/µl mit 95 % Granulozyten: eitrige Pleozytose.",
+      "Eiweiß 2800 mg/l: schwere Schrankenstörung.",
+      "Laktat 8,4 mmol/l (über 3,5): bakteriell.",
+      "Glukosequotient 0,18 (unter 0,3 bis 0,5): Verbrauch.",
+    ],
+    kriterien: [
+      "Viral: unter 1000 Zellen, lymphozytär, Laktat unter 3,5, Glukose normal.",
+      "Tuberkulös: lymphozytär bis gemischt, Eiweiß hoch, Glukose sehr niedrig.",
+      "Gram, Kultur, PCR, Antigen. CT vor Punktion: Vigilanzminderung, Fokus, Anfall, Immunsuppression.",
+    ],
+    schluss: "Granulozytäre Pleozytose mit hohem Laktat: bakterielle Meningitis. Blutkulturen, sofort Dexamethason, Ceftriaxon, Ampicillin, Aciclovir. Therapie nie wegen CT verzögern.",
+    marken: [
+    ],
+  },
+  "m-gradient": {
+    art: "labor",
+    ort: "Serumelektrophorese, Densitogramm.",
+    kriterien: [
+      "Immunfixation bestimmt Klasse und Leichtkette. Freie Leichtketten im Serum.",
+      "MGUS: unter 30 g/l, Plasmazellen unter 10 %, keine Endorganschäden.",
+      "Myelom: ab 10 % Plasmazellen plus SLiM-CRAB: ab 60 % Plasmazellen, Leichtkettenquotient ab 100, über eine MRT-Läsion, Kalzium, Niere, Anämie, Knochen.",
+    ],
+    schluss: "Schmaler, hoher Peak: monoklonale Gammopathie. Polyklonal: breitbasig (Zirrhose, HIV, Autoimmunität). Ganzkörper-CT, Knochenmark. IgM: Morbus Waldenström.",
+    marken: [
+      { x: 76, y: 50, rx: 4, ry: 46, krank: true, name: "Schmalbasiger Peak in der Gammafraktion", text: "Monoklonales Immunglobulin." },
+      { x: 29, y: 55, rx: 6, ry: 40, name: "Albumin", text: "Größte Fraktion." },
+      { x: 53, y: 90, rx: 14, ry: 7, name: "Alpha-1, Alpha-2 und Beta", text: "Unauffällig." },
+    ],
+  },
+  "panzerherz": {
+    art: "thorax", normalbild: ["normal-thorax"],
+    ort: "Röntgen-Thorax p.-a.",
+    normal: "Herzkontur ohne Verkalkung, Herz-Thorax-Quotient bis 0,5.",
+    kriterien: [
+      "Seitliche Aufnahme oder CT: schalenförmige Verkalkung, Perikard über 4 mm.",
+      "Klinik: Kussmaul-Zeichen, Pericardial knock, Aszites, Pulsus paradoxus selten.",
+      "Echokardiographie: septaler Bounce, Annulus reversus. Herzkatheter: Dip-Plateau, ventrikuläre Interdependenz.",
+    ],
+    schluss: "Verkalkung entlang der Herzkontur mit Rechtsherzstauung: Pericarditis constrictiva calcarea. Restriktive Kardiomyopathie: BNP hoch, keine Interdependenz. Ursachen: Tuberkulose, Operation, Bestrahlung. Perikardektomie.",
+    marken: [
+      { x: 60, y: 72, rx: 7, ry: 15, krank: true, name: "Region der perikardialen Verkalkung", text: "Im Ausschnitt nur schwach abgrenzbar." },
+      { x: 50, y: 78, rx: 14, ry: 15, name: "Herzschatten", text: "Nicht wesentlich vergrößert." },
+      { x: 20, y: 55, rx: 13, ry: 22, name: "Rechte Lunge", text: "Transparent." },
+    ],
+  },
+  "kalziumoxalat-urin": {
+    art: "labor",
+    ort: "Urinsediment, Lichtmikroskopie.",
+    kriterien: [
+      "Risiko: Hyperkalziurie, Hyperoxalurie, Hypozitraturie, geringe Trinkmenge.",
+      "Harnstein: Low-dose-CT, Steinanalyse.",
+      "Akutes Nierenversagen mit Anionen- und osmotischer Lücke: Ethylenglykol.",
+    ],
+    schluss: "Hantel- und Briefumschlagformen: Calciumoxalat, häufigster Steintyp (etwa 75 %). Einzelne Kristalle sind ohne Bedeutung. Vergiftung: Fomepizol, Dialyse.",
+    marken: [
+      { x: 61, y: 81, rx: 7, ry: 8, krank: true, name: "Hantelförmiger Kristall", text: "Calciumoxalat-Monohydrat (Whewellit)." },
+      { x: 88, y: 84, rx: 4, ry: 4, krank: true, name: "Briefumschlagförmiger Kristall", text: "Dihydrat (Weddellit)." },
+      { x: 24, y: 38, rx: 6, ry: 6, name: "Erythrozyten", text: "Größenvergleich." },
+    ],
+  },
+  "zystinkristalle": {
+    art: "labor",
+    ort: "Urinsediment, Lichtmikroskopie.",
+    kriterien: [
+      "Pathognomonisch. Zystin im 24-Stunden-Urin über 250 mg.",
+      "SLC3A1, SLC7A9: Transportdefekt für Cystin, Ornithin, Lysin, Arginin.",
+      "Harnsäure: gelbbraun, vielgestaltig, saurer Urin.",
+    ],
+    schluss: "Farblose Sechsecke: Zystinurie, im Gegensatz zur Zystinose ohne Speicherung. Trinkmenge über 3 l, Harn-pH über 7,5, Tiopronin. Familienscreening.",
+    marken: [
+      { x: 34, y: 69, rx: 9, ry: 14, krank: true, name: "Hexagonale Platte", text: "Farblos, flach." },
+      { x: 48, y: 19, rx: 7, ry: 9, krank: true, name: "Weitere Platte", text: "Gleiche Winkel." },
+      { x: 66, y: 77, rx: 6, ry: 8, krank: true, name: "Kleinerer Kristall", text: "Hexagonal." },
+    ],
+  },
+  "petechien": {
+    art: "haut", naeherung: ["normal-hautrelief"],
+    hinweis: "Unauffällige Haut in Nahaufnahme, Körperregion nicht angegeben.",
+    ort: "Haut, behaart.",
+    kriterien: [
+      "Diaskopie: nicht wegdrückbar.",
+      "Thrombozyten unter 30 G/l, Ausstrich: Pseudothrombozytopenie, Fragmentozyten, Blasten.",
+      "Palpabel: Vaskulitis. Mit Fieber: Meningokokken.",
+    ],
+    schluss: "Flache, nicht wegdrückbare Punktblutungen: primäre Hämostasestörung. ITP ist Ausschlussdiagnose, Blutungszeichen entscheiden über die Therapie: Steroid, Immunglobuline. TTP: Notfall, Plasmapherese.",
+    marken: [
+      { x: 42, y: 42, rx: 16, ry: 20, krank: true, name: "Petechien", text: "Unter 3 mm, nicht palpabel." },
+      { x: 60, y: 60, rx: 10, ry: 6, krank: true, name: "Konfluierende Purpura", text: "3 bis 10 mm." },
+      { x: 15, y: 27, rx: 9, ry: 14, krank: true, name: "Disseminierte Petechien", text: "Hautniveau." },
+      { x: 85, y: 80, rx: 10, ry: 12, name: "Weniger betroffene Haut", text: "Vergleich." },
+    ],
+  },
+  "mycosis-fungoides": {
+    art: "haut", naeherung: ["normal-hautrelief"],
+    hinweis: "Unauffällige Haut in Nahaufnahme, Körperregion nicht angegeben.",
+    ort: "Haut mit Maßstab.",
+    kriterien: [
+      "Stadien: Patch, Plaque, Tumor (ab 1 cm). TNMB: T3 Tumor, T4 Erythrodermie.",
+      "Histologie: epidermotrope, zerebriforme CD4-Zellen, Pautrier-Mikroabszesse, Verlust von CD7. T-Zell-Klonalität.",
+      "Sézary: Erythrodermie, über 1000 Sézary-Zellen/µl. Mogamulizumab.",
+    ],
+    schluss: "Ulzerierte Tumoren auf jahrelangem Ekzem: Mycosis fungoides im Tumorstadium. Therapieresistentes Ekzem mehrfach biopsieren. PUVA früh, später Bexaroten, Brentuximab, Bestrahlung.",
+    marken: [
+      { x: 46, y: 52, rx: 13, ry: 18, krank: true, name: "Ulzerierter Tumor", text: "Erythematös, erhaben." },
+      { x: 69, y: 59, rx: 9, ry: 15, krank: true, name: "Zweiter Tumor", text: "Gelblicher Randbelag." },
+      { x: 95, y: 73, rx: 7, ry: 7, krank: true, name: "Kleinere Läsion", text: "Satellit." },
+      { x: 25, y: 60, rx: 14, ry: 20, name: "Umgebende Haut", text: "Lichenifiziert, Plaquestadium." },
+    ],
+  },
+  "balkenagenesie": {
+    art: "mrkopf", normalbild: ["normal-t1-sagittal"],
+    ort: "MRT Schädel, sagittal, T1w, drei Personen a, b, c zum Vergleich.",
+    normal: "Corpus callosum als durchgehender Bogen von Rostrum bis Splenium.",
+    kriterien: [
+      "Radiäre Gyri bis zum dritten Ventrikel, fehlender Gyrus cinguli.",
+      "Koronar und axial: Probst-Bündel, parallele Seitenventrikel, Kolpozephalie, hochstehender dritter Ventrikel.",
+      "Assoziation: Aicardi-Syndrom, Dandy-Walker, fetales Alkoholsyndrom, über 200 Syndrome.",
+    ],
+    schluss: "Fehlender kommissuraler Bogen: Balkenagenesie. Hypoplasie: dünn, aber vollständig. Welcher Teil bei b und c fehlt, ist bei dieser Bildgröße nicht sicher zu entscheiden. Genetik, Epilepsie, Entwicklungsdiagnostik.",
+    marken: [
+      { x: 19, y: 45, rx: 6, ry: 13, name: "Region des Corpus callosum in a", text: "Als Vergleich ansehen." },
+      { x: 50, y: 45, rx: 6, ry: 13, krank: true, name: "Region des Corpus callosum in b", text: "Bogen verändert oder fehlend." },
+      { x: 87, y: 48, rx: 6, ry: 13, krank: true, name: "Region des Corpus callosum in c", text: "Kein durchgehender Bogen erkennbar." },
+    ],
+  },
+  "tethered-cord": {
+    art: "klinik", naeherung: ["normal-ruecken"],
+    hinweis: "Rücken, gleiche oder benachbarte Region.",
+    ort: "Lumbosakralregion, seitlich, liegend.",
+    kriterien: [
+      "Stigmata: Haarbüschel, Lipom, Hämangiom, Dermalsinus, atypischer Sakralporus (über 5 mm, über 2,5 cm vom Anus).",
+      "Sonographie bis zum 3. bis 5. Monat, sonst MRT: Conus unterhalb LWK 2, Filum über 2 mm.",
+      "Klinik: Gangstörung, Fußdeformität, neurogene Blase, Rückenschmerz.",
+    ],
+    schluss: "Mediane Hypertrichose: okkulte spinale Dysraphie bis zum Ausschluss. Becker-Nävus liegt lateral. Detethering bei Progredienz. Lumbalpunktion erst nach MRT.",
+    marken: [
+      { x: 61, y: 39, rx: 7, ry: 7, krank: true, name: "Lumbosakrale Hypertrichose", text: "Dysraphiestigma." },
+      { x: 44, y: 45, rx: 4, ry: 4, krank: true, name: "Kleines Anhängsel", text: "Weiteres Hautzeichen." },
+      { x: 25, y: 60, rx: 16, ry: 14, name: "Gluteal- oder Rückenhaut", text: "Unauffällig." },
+    ],
+  },
+  "eug-op": {
+    art: "makro", naeherung: ["normal-ovar-situs"],
+    hinweis: "Anatomischer Situs statt eröffnetem Präparat.",
+    ort: "Operationspräparat, Tuba uterina.",
+    normal: "Tube schlank, etwa 0,5 bis 1 cm, livid-rosa, ohne Auftreibung.",
+    kriterien: [
+      "HCG über 1500 bis 3500 IU/l ohne intrauterinen Fruchtsack.",
+      "HCG-Anstieg unter 49 % in 48 Stunden (Ausgangswert unter 1500).",
+      "Lokalisation: Ampulle etwa 70 %.",
+    ],
+    schluss: "Fruchthöhle in der Tube: Tubargravidität. Methotrexat: stabil, HCG unter 5000 IU/l, keine Herzaktion. Sonst Laparoskopie. Anti-D bei Rh-negativ.",
+    marken: [
+      { x: 37, y: 30, rx: 11, ry: 11, krank: true, name: "Fruchtblase", text: "Amnion mit Embryo." },
+      { x: 42, y: 47, rx: 26, ry: 15, krank: true, name: "Dilatierte, hämorrhagische Tube", text: "Hämatosalpinx." },
+      { x: 52, y: 78, rx: 24, ry: 16, name: "Hand des Operateurs", text: "Größenvergleich." },
+    ],
+  },
+  "koronarsklerose": {
+    art: "histo", normalbild: ["normal-arterie"],
+    ort: "Koronararterie quer, Pentachrom- oder Elastikafärbung.",
+    normal: "Dünne Intima, weites rundes Lumen, geschlossene Elastica interna.",
+    gewebe: [
+      "Rundes Hohlorgan mit dreischichtiger Wand, Media aus glatter Muskulatur: muskuläre Arterie.",
+      "Umgebendes Fettgewebe: epikardiales Koronargefäß.",
+    ],
+    atypien: [
+      "Geschichtete Intimaverbreiterung ohne Entzündungszellen, Media stellenweise verdünnt.",
+    ],
+    kriterien: [
+      "Vulnerabel: dünne fibröse Kappe unter 65 µm, großer Lipidkern, Makrophagen.",
+      "Diameterstenose ab 50 % (Hauptstamm) oder 70 %, FFR bis 0,80.",
+      "Transplantatvaskulopathie: konzentrisch.",
+    ],
+    schluss: "Exzentrische Intimaplaque: Koronarsklerose. Symptom der chronischen KHK ab etwa 70 %. Infarkt entsteht meist durch Ruptur einer zuvor geringen Stenose. LDL unter 55 mg/dl.",
+    marken: [
+      { x: 38, y: 48, rx: 12, ry: 26, krank: true, name: "Verdickte Intima", text: "Fibroatherom." },
+      { x: 32, y: 50, rx: 6, ry: 14, krank: true, name: "Fibröse und proteoglykanreiche Zone", text: "Türkis." },
+      { x: 55, y: 48, rx: 11, ry: 15, krank: true, name: "Eingeengtes Lumen", text: "Exzentrisch." },
+      { x: 74, y: 60, rx: 6, ry: 20, name: "Tunica media", text: "Dunkel, erhalten." },
+    ],
+  },
+  "aortensklerose": {
+    art: "makro", naeherung: ["normal-arterie"],
+    hinweis: "Histologie einer muskulären Arterie statt eröffneter Aorta. Achte auf die zarte Intima.",
+    ort: "Aorta, längs eröffnet.",
+    normal: "Glatte, elfenbeinfarbene Intima.",
+    kriterien: [
+      "Stary I bis VI: Schaumzellen, Fettstreifen, Atherom, Fibroatherom, komplizierte Läsion.",
+      "Schwerpunkt: infrarenale Aorta.",
+      "Lues: Aorta ascendens, baumrindenartig, Vasa vasorum.",
+    ],
+    schluss: "Konfluierende ulzerierte Plaques: schwere Atherosklerose. Folgen: Aneurysma, Cholesterinembolie, pAVK. Männer ab 65 Jahren einmal Bauchaortensonographie.",
+    marken: [
+      { x: 43, y: 28, rx: 14, ry: 9, krank: true, name: "Ulzerierte Plaque", text: "Krümelig." },
+      { x: 55, y: 48, rx: 14, ry: 12, krank: true, name: "Kalkplatten", text: "Gelblich, rau." },
+      { x: 55, y: 70, rx: 15, ry: 14, krank: true, name: "Komplizierte Läsionen", text: "Mit Einblutung." },
+    ],
+  },
+  "bph-makro": {
+    art: "makro", naeherung: ["normal-ct-becken"],
+    hinweis: "CT statt Präparat, Schnitt kranial der Prostata.",
+    ort: "Harnblase und Prostata, ventral eröffnet.",
+    normal: "Glatte Blasenschleimhaut, Prostata kastaniengroß.",
+    kriterien: [
+      "IPSS: mild bis 7, mittel bis 19, schwer ab 20. Uroflow unter 15 ml/s, Restharn über 100 ml.",
+      "BPH: Übergangszone. Karzinom: periphere Zone, derb.",
+      "PSA, Rektaluntersuchung, Kreatinin, Sonographie.",
+    ],
+    schluss: "Noduläre Hyperplasie mit Balkenblase: infravesikale Obstruktion. Tamsulosin, ab 40 ml Finasterid, TURP oder HoLEP bei Harnverhalt, Steinen, Niereninsuffizienz.",
+    marken: [
+      { x: 55, y: 32, rx: 28, ry: 22, krank: true, name: "Trabekulierte Blasenwand", text: "Detrusorhypertrophie." },
+      { x: 50, y: 72, rx: 18, ry: 13, krank: true, name: "Vergrößerte Prostata", text: "Knotig, Übergangszone." },
+      { x: 50, y: 85, rx: 4, ry: 10, krank: true, name: "Komprimierte Urethra", text: "Schlitzförmig." },
+      { x: 15, y: 70, rx: 11, ry: 14, name: "Periprostatisches Gewebe", text: "Orientierung." },
+    ],
+  },
+  "harnblasenkarzinom": {
+    art: "ctbauch", naeherung: ["normal-ct-becken"],
+    hinweis: "Portalvenöse Phase statt Ausscheidungsphase, Schnitt kranial der Harnblase.",
+    ort: "CT Becken, axial, Ausscheidungsphase.",
+    normal: "Blasenwand glatt, gleichmäßig unter 3 bis 5 mm.",
+    kriterien: [
+      "Zystoskopie mit TUR-B: Standard. Zytologie bei High-grade.",
+      "Ta und T1 nicht muskelinvasiv, ab T2 invasiv. Muskulatur im Präparat obligat.",
+      "Risiko: Rauchen, aromatische Amine, Cyclophosphamid, Bilharziose (Plattenepithel).",
+    ],
+    schluss: "Wandständige Aussparung bei schmerzloser Makrohämaturie: Urothelkarzinom. Koagel sind lageverschieblich. BCG bei High-grade, Zystektomie oder Radiochemotherapie ab T2, Enfortumab mit Pembrolizumab.",
+    marken: [
+      { x: 56, y: 42, rx: 4, ry: 10, krank: true, name: "Kontrastmittelaussparung linkslateral", text: "Pfeil der Quelle." },
+      { x: 45, y: 43, rx: 6, ry: 7, name: "Kontrastiertes Harnblasenlumen", text: "Sedimentiert." },
+      { x: 19, y: 45, rx: 6, ry: 9, name: "Femurkopf", text: "Orientierung." },
+    ],
+  },
+  "blasenstein": {
+    art: "abdomen", normalbild: ["normal-becken"],
+    ort: "Röntgen Becken a.-p.",
+    normal: "Kein kalkdichter Schatten in Projektion auf die Harnblase.",
+    kriterien: [
+      "Primär: Kinder in Endemiegebieten. Sekundär: Obstruktion, Katheter, Fremdkörper.",
+      "Sonographie: Reflex mit Schatten, lageverschieblich.",
+      "Harnsäure: röntgennegativ.",
+    ],
+    schluss: "Dichte, sternförmige Verschattung in der Blase: Harnblasenstein. Phlebolithen sind klein, rund, zentral hell, lateral. Zystolitholapaxie und Therapie der Obstruktion.",
+    marken: [
+      { x: 43, y: 36, rx: 11, ry: 14, krank: true, name: "Sternförmige Konkrementverschattung", text: "Jackstone, Calciumoxalat." },
+      { x: 51, y: 62, rx: 5, ry: 12, name: "Symphyse", text: "Orientierung." },
+      { x: 25, y: 78, rx: 9, ry: 11, name: "Foramen obturatum", text: "Orientierung." },
+    ],
+  },
+  "arterielles-ulkus": {
+    art: "haut", naeherung: ["normal-unterschenkel"],
+    hinweis: "Dorsalansicht, der Fall zeigt eine andere Seite des Unterschenkels.",
+    ort: "Sprunggelenksregion, lateral.",
+    kriterien: [
+      "Prädilektion: Zehen, Ferse, prätibial, Malleolus lateralis.",
+      "Knöchel-Arm-Index unter 0,9, kritisch unter 50 mmHg Knöcheldruck oder 30 mmHg Zehendruck.",
+      "Ratschow, Duplex, CTA. Mediasklerose bei Diabetes.",
+    ],
+    schluss: "Schmerzhaftes, ausgestanztes Ulkus mit trophischen Störungen: pAVK Fontaine IV. Venös: flach, medial, Ödem. Keine Kompression, Revaskularisation, ASS oder Clopidogrel, Statin.",
+    marken: [
+      { x: 47, y: 34, rx: 5, ry: 7, krank: true, name: "Ausgestanztes Ulkus", text: "Nekrotischer oder granulierender Grund." },
+      { x: 47, y: 34, rx: 9, ry: 12, krank: true, name: "Umgebungserythem", text: "Schmal." },
+      { x: 50, y: 68, rx: 18, ry: 14, name: "Fußrücken", text: "Haarlos, trocken." },
+    ],
+  },
+  "endokarditis-makro": {
+    art: "makro", naeherung: ["normal-herz-makro"],
+    hinweis: "Außenansicht, die Herzhöhlen sind nicht eröffnet.",
+    ort: "Linker Ventrikel, eröffnet, Mitralklappe.",
+    normal: "Zarte, glatte Segel mit schlanken Sehnenfäden.",
+    kriterien: [
+      "Duke-ISCVID 2023: zwei Major, ein Major und drei Minor oder fünf Minor.",
+      "Infektiös: groß, destruierend. Rheumatisch: 1 bis 2 mm, Schließungsrand. Libman-Sacks: beidseits, SLE. Marantisch: steril, Tumor.",
+      "Blutkulturen, TEE, CT oder PET bei Prothese.",
+    ],
+    schluss: "Destruierende, bröckelige Auflagerungen: infektiöse Endokarditis. S. aureus akut, Viridans subakut, S. gallolyticus: Koloskopie. Operation bei Herzinsuffizienz, Abszess, Embolie.",
+    marken: [
+      { x: 27, y: 38, rx: 11, ry: 10, krank: true, name: "Vegetationen", text: "Rau, bröckelig." },
+      { x: 71, y: 38, rx: 10, ry: 10, krank: true, name: "Weitere Vegetationen", text: "Segelrand." },
+      { x: 50, y: 39, rx: 7, ry: 8, krank: true, name: "Klappenzerstörung", text: "Mittlerer Anteil." },
+      { x: 42, y: 72, rx: 6, ry: 18, name: "Papillarmuskel und Chordae", text: "Orientierung." },
+    ],
+  },
+  "dcm-roentgen": {
+    art: "thorax", normalbild: ["normal-thorax"],
+    ort: "Röntgen-Thorax p.-a.",
+    normal: "Herz-Thorax-Quotient bis 0,5.",
+    kriterien: [
+      "Echokardiographie: LVEDD über 58 mm (Mann) oder 52 mm (Frau), LVEF unter 45 bis 50 %, keine erklärende KHK oder Druckbelastung.",
+      "Ursachen: genetisch (Titin, Lamin), Myokarditis, Alkohol, Anthrazykline, peripartal.",
+      "Kardio-MRT: Late Enhancement, mittmyokardial.",
+    ],
+    schluss: "Globale Kardiomegalie: dilatative Kardiomyopathie. Perikarderguss: Zeltform, Niedervoltage. ARNI, Betablocker, MRA, SGLT2-Hemmer, ICD bei LVEF bis 35 % nach drei Monaten.",
+    marken: [
+      { x: 58, y: 65, rx: 32, ry: 21, krank: true, name: "Kardiomegalie", text: "Globale Verbreiterung." },
+      { x: 80, y: 66, rx: 8, ry: 14, krank: true, name: "Verlagerte Herzspitze", text: "Nach links lateral." },
+      { x: 27, y: 45, rx: 9, ry: 20, name: "Rechte Lunge", text: "Auf Stauung prüfen." },
+      { x: 65, y: 27, rx: 5, ry: 6, name: "Aortenknopf", text: "Orientierung." },
+    ],
+  },
+  "mitralstenose": {
+    art: "makro", naeherung: ["normal-herz-makro"],
+    hinweis: "Außenansicht, die Herzhöhlen sind nicht eröffnet.",
+    ort: "Mitralklappe, Aufsicht von atrial.",
+    normal: "Öffnungsfläche 4 bis 6 cm², zarte Segel.",
+    kriterien: [
+      "Schwer: Öffnungsfläche bis 1,5 cm², sehr schwer bis 1,0 cm².",
+      "Auskultation: paukender erster Ton, Mitralöffnungston, diastolisches Decrescendo.",
+      "Wilkins-Score bis 8: Ballonvalvuloplastie.",
+    ],
+    schluss: "Fischmaulstenose: rheumatische Mitralstenose. Folge: Vorhofflimmern, pulmonale Hypertonie. Antikoagulation mit Vitamin-K-Antagonist, keine direkten oralen Antikoagulanzien.",
+    marken: [
+      { x: 58, y: 60, rx: 7, ry: 12, krank: true, name: "Schlitzförmiges Ostium", text: "„Fischmaul“." },
+      { x: 50, y: 42, rx: 14, ry: 11, krank: true, name: "Verdickte Segel", text: "Fibrosiert." },
+      { x: 61, y: 71, rx: 5, ry: 6, krank: true, name: "Fusionierte Kommissur", text: "Ende des Schlitzes, rheumatisch." },
+      { x: 25, y: 35, rx: 14, ry: 14, name: "Linker Vorhof", text: "Dilatiert." },
+    ],
+  },
+  "thorakales-aneurysma": {
+    art: "thorax", normalbild: ["normal-thorax"],
+    ort: "Röntgen-Thorax a.-p. im Liegen, Pfeil der Quelle.",
+    normal: "Aortenknopf unter 4 cm, Mediastinum unter 8 cm.",
+    kriterien: [
+      "CTA mit EKG-Triggerung: Durchmesser senkrecht zur Achse.",
+      "Operation: ascendens ab 55 mm, bikuspid mit Risiko ab 50 mm, Marfan ab 50 mm (45 bei Risiko). Descendens ab 55 mm (TEVAR).",
+      "Ursachen: Hypertonie, bikuspide Klappe, Marfan, Riesenzellarteriitis, Lues.",
+    ],
+    schluss: "Aortale Vorwölbung: thorakales Aneurysma. Akuter Schmerz: Dissektion, sofort CTA. Heiserkeit durch N. recurrens. Blutdruckziel unter 130/80 mmHg.",
+    marken: [
+      { x: 63, y: 32, rx: 8, ry: 13, krank: true, name: "Vorwölbung am Aortenknopf", text: "Aneurysma der Aorta." },
+      { x: 52, y: 28, rx: 13, ry: 12, krank: true, name: "Verbreitertes Mediastinum", text: "Über 8 cm." },
+      { x: 28, y: 45, rx: 10, ry: 18, name: "Rechte Lunge", text: "Transparent." },
+    ],
+  },
+  "takayasu": {
+    art: "angio", naeherung: ["normal-herz-makro"],
+    hinweis: "Präparat statt Angiographie. Achte auf die drei glatten Abgänge des Aortenbogens.",
+    ort: "Angiographie des Aortenbogens.",
+    normal: "Supraaortale Gefäße glatt und kaliberkonstant.",
+    kriterien: [
+      "ACR/EULAR 2022: Alter bis 60, Bildgebung, dann ab 5 Punkten: Frau, Claudicatio, Strömungsgeräusch, Blutdruckdifferenz ab 20 mmHg.",
+      "PET-CT oder MRA: Wandaktivität. CRP kann normal sein.",
+      "Riesenzellarteriitis: über 50 Jahre, A. temporalis.",
+    ],
+    schluss: "Glatte, langstreckige Stenosen bei junger Frau: Takayasu-Arteriitis. Arteriosklerose: kurz, unregelmäßig. Prednisolon mit Methotrexat oder Tocilizumab, Blutdruck am Bein messen.",
+    marken: [
+      { x: 40, y: 30, rx: 5, ry: 22, krank: true, name: "Langstreckige Stenose der A. carotis", text: "Glatt." },
+      { x: 82, y: 34, rx: 13, ry: 7, krank: true, name: "Verengte A. subclavia links", text: "Mit Kollateralen." },
+      { x: 32, y: 28, rx: 9, ry: 8, krank: true, name: "A. subclavia rechts", text: "Kaliberschwankung." },
+      { x: 65, y: 55, rx: 12, ry: 12, name: "Aortenbogen", text: "Kontrastiert." },
+    ],
+  },
+  "vur": {
+    art: "angio", naeherung: ["normal-ct-koronar"],
+    hinweis: "CT statt Kontrastmitteluntersuchung. Zeigt nur Lage und Kontur der Nieren. Normal füllen sich Ureter und Nierenbecken bei der Miktion nicht.",
+    ort: "Miktionszysturethrographie, Kind.",
+    normal: "Kontrastmittel nur in Blase und Urethra.",
+    kriterien: [
+      "Grad I Ureter, II bis Nierenbecken, III milde Dilatation, IV verplumpte Kelche, V massiv geschlängelt.",
+      "DMSA-Szintigraphie: Narben.",
+      "Indikation: zweiter fieberhafter Infekt oder auffällige Sonographie.",
+    ],
+    schluss: "Kontrastmittel in beiden Ureteren und Kelchen: vesikoureteraler Reflux Grad III. Spontane Reifung bei I bis III häufig. Antibiotikaprophylaxe, endoskopische Unterspritzung, Antirefluxplastik.",
+    marken: [
+      { x: 47, y: 62, rx: 4, ry: 24, krank: true, name: "Reflux in den Ureter rechts", text: "Bis zum Nierenbecken." },
+      { x: 63, y: 62, rx: 4, ry: 24, krank: true, name: "Reflux in den Ureter links", text: "Bilateral." },
+      { x: 32, y: 34, rx: 7, ry: 12, krank: true, name: "Kontrastiertes Kelchsystem rechts", text: "Dilatiert." },
+      { x: 65, y: 28, rx: 7, ry: 8, krank: true, name: "Kontrastiertes Kelchsystem links", text: "Gefüllt." },
+    ],
+  },
+  "fmd": {
+    art: "angio", naeherung: ["normal-ct-koronar"],
+    hinweis: "CT statt selektiver Angiographie. Zeigt nur Lage und Kontur der Nieren. Eine normale A. renalis ist glatt berandet.",
+    ort: "Selektive Angiographie der A. renalis.",
+    normal: "A. renalis glatt, Kaliber gleichmäßig.",
+    kriterien: [
+      "Multifokal: Perlschnur. Fokal: einzelne konzentrische Stenose, auch Intima.",
+      "Mittleres und distales Drittel. Arteriosklerose: ostial.",
+      "Einmal CTA oder MRA von Kopf bis Becken: Aneurysma, Dissektion.",
+    ],
+    schluss: "Perlschnur der distalen A. renalis bei junger Frau mit Hypertonie: fibromuskuläre Dysplasie. Ballonangioplastie ohne Stent. ACE-Hemmer mit Kreatininkontrolle, bilaterale Stenose beachten.",
+    marken: [
+      { x: 78, y: 56, rx: 9, ry: 8, krank: true, name: "Perlschnurartige Konturen", text: "Mediale Fibroplasie." },
+      { x: 62, y: 45, rx: 9, ry: 10, krank: true, name: "Beteiligung des Segmentasts", text: "Aneurysmatisch." },
+      { x: 72, y: 68, rx: 4, ry: 10, krank: true, name: "Weiterer Ast", text: "Kaliberschwankung." },
+      { x: 20, y: 60, rx: 14, ry: 20, name: "Intrarenale Äste", text: "Regelrecht." },
+    ],
+  },
+  "nussknacker": {
+    art: "ctbauch", normalbild: ["normal-ct-oberbauch"],
+    ort: "CT Abdomen, axial, portalvenös, Weichteilfenster, Pfeil der Quelle.",
+    normal: "V. renalis sinistra ohne relevante Kaliberdifferenz zwischen Aorta und A. mesenterica superior.",
+    kriterien: [
+      "Kaliberquotient hilär zu aortomesenterial über 4 bis 5, „Beak sign“.",
+      "Winkel zwischen Aorta und A. mesenterica superior unter 35 bis 41°. Druckgradient ab 3 mmHg.",
+      "Klinik: Hämaturie, Flankenschmerz, linksseitige Varikozele, Beckenvenenstauung.",
+    ],
+    schluss: "Aortomesenteriale Kompression mit Dilatation davor: Nussknacker-Phänomen, mit Symptomen Syndrom. Wilkie: Duodenum betroffen. Unter 18 Jahren abwarten, Gewicht aufbauen, sonst Transposition.",
+    marken: [
+      { x: 53, y: 43, rx: 4, ry: 5, krank: true, name: "Kompression der linken Nierenvene", text: "Zwischen Aorta und A. mesenterica superior." },
+      { x: 60, y: 50, rx: 7, ry: 7, krank: true, name: "Prästenotische Dilatation", text: "Hiluswärts." },
+      { x: 52, y: 49, rx: 3, ry: 4, name: "Aorta abdominalis", text: "Orientierung." },
+      { x: 72, y: 69, rx: 8, ry: 12, name: "Linke Niere", text: "Regelrecht." },
+    ],
+  },
+  "hydrosalpinx": {
+    art: "sono", naeherung: ["normal-sono-uterus"],
+    hinweis: "Normaler Uterus. Eine freie Aufnahme eines normalen Ovars wurde nicht gefunden: normal sind bis 3 cm Länge und mehrere anechogene Follikel unter 10 mm.",
+    ort: "Transvaginale Sonographie, Adnexregion.",
+    normal: "Tube sonographisch nicht abgrenzbar.",
+    kriterien: [
+      "Inkomplette Septen, „Waist sign“, „Beads on a string“ (chronisch), „Cogwheel“ (akut).",
+      "Ovar separat darstellbar. Kein Fluss in Papillen.",
+      "IVF: Implantationsrate halbiert.",
+    ],
+    schluss: "Tubuläre, echofreie Struktur neben dem Ovar: Hydrosalpinx nach Adnexitis. Tuboovarialabszess: echogen, Fieber. Vor IVF Salpingektomie oder proximaler Verschluss.",
+    marken: [
+      { x: 70, y: 38, rx: 20, ry: 24, krank: true, name: "Echofreie Dilatation", text: "Tubulär." },
+      { x: 40, y: 55, rx: 22, ry: 18, krank: true, name: "Gewundener Anteil", text: "Wurstförmig." },
+      { x: 62, y: 65, rx: 14, ry: 8, krank: true, name: "Inkomplettes Septum", text: "Umgeschlagene Tubenwand." },
+    ],
+  },
+  "uterus-bicornis": {
+    art: "sono", naeherung: ["normal-sono-uterus"],
+    hinweis: "Uterus sagittal, transvaginal.",
+    ort: "Transvaginale Sonographie, transversal.",
+    normal: "Ein einzelnes, mittig gelegenes Endometriumecho.",
+    kriterien: [
+      "ESHRE/ESGE U3: Eindellung des Fundus über 50 % der Wanddicke. Septus (U2): Fundus außen glatt.",
+      "3D-Sonographie koronar oder MRT.",
+      "Nierenfehlbildungen in 20 bis 30 %: Sonographie.",
+    ],
+    schluss: "Zwei Cava mit Fundusspalte: Uterus bicornis. Ein Schnitt genügt nicht zur Abgrenzung vom Septum. Risiko: Frühgeburt, Beckenendlage. Septum resezieren, bicornis selten operieren.",
+    marken: [
+      { x: 28, y: 35, rx: 12, ry: 14, krank: true, name: "Rechtes Cavum", text: "Echoreiches Endometrium." },
+      { x: 70, y: 38, rx: 11, ry: 13, krank: true, name: "Linkes Cavum", text: "Mit kleiner Fruchthöhle." },
+      { x: 50, y: 40, rx: 6, ry: 16, krank: true, name: "Trennendes Myometrium", text: "Tief eingesenkt." },
+    ],
+  },
+  "takotsubo": {
+    art: "angio", naeherung: ["normal-echo"],
+    hinweis: "Echokardiographie statt Ventrikulographie. Achte auf die regelrechte Apexform des linken Ventrikels.",
+    ort: "Linksventrikulographie, RAO 30°, Systole.",
+    normal: "Gleichmäßige konzentrische Kontraktion aller Segmente.",
+    kriterien: [
+      "InterTAK-Score ab 70 Punkten: hohe Wahrscheinlichkeit. Koronarangiographie zum Ausschluss.",
+      "Troponin mäßig, NT-proBNP stark erhöht. EKG: ST-Hebung, tiefe T-Inversion, QTc lang.",
+      "Echokardiographie: Ausflusstraktgradient, Mitralinsuffizienz.",
+    ],
+    schluss: "Apikale Ballonierung ohne passende Koronarstenose: Takotsubo-Syndrom, postmenopausal nach Stress. Bei Obstruktion keine Katecholamine. Erholung in 4 bis 8 Wochen.",
+    marken: [
+      { x: 73, y: 73, rx: 9, ry: 12, krank: true, name: "Apikale Akinesie", text: "Ballonierung." },
+      { x: 41, y: 42, rx: 11, ry: 14, krank: true, name: "Hyperkontraktile Basis", text: "Verjüngt sich zur Ventrikelmitte." },
+    ],
+  },
+  "vorhofmyxom": {
+    art: "sono", naeherung: ["normal-echo"],
+    hinweis: "Gleiche Einstellung, ohne Farbdoppler, mit englischer Beschriftung.",
+    ort: "Transthorakale Echokardiographie, apikaler Vierkammerblick, rechts Farbdoppler.",
+    normal: "Linker Vorhof echofrei.",
+    kriterien: [
+      "Stiel am Septum interatriale (Fossa ovalis), beweglich, Prolaps in die Mitralklappe.",
+      "Thrombus: Vorhofohr, breitbasig, Vorhofflimmern.",
+      "Trias: Obstruktion, Embolie, Allgemeinsymptome (IL-6). Carney-Komplex: PRKAR1A.",
+    ],
+    schluss: "Mobile, gestielte Raumforderung im linken Vorhof: Myxom, häufigster primärer benigner Herztumor. Rasche Resektion wegen Embolie, Kontrolle auf Rezidiv.",
+    marken: [
+      { x: 28, y: 60, rx: 6, ry: 12, krank: true, name: "Intraatriale Raumforderung", text: "Echoreich, glatt begrenzt." },
+      { x: 69, y: 60, rx: 6, ry: 12, krank: true, name: "Tumor im Farbdoppler", text: "Umströmt." },
+      { x: 71, y: 38, rx: 5, ry: 10, name: "Mitraler Einstrom", text: "Turbulent." },
+    ],
+  },
+  "onkozytom": {
+    art: "ctbauch", normalbild: ["normal-ct-nierenpol"],
+    ort: "CT Abdomen, axial, nephrographische Phase, Pfeile der Quelle.",
+    normal: "Homogenes Parenchym, glatte Nierenkontur.",
+    kriterien: [
+      "Zentrale sternförmige Narbe in etwa einem Drittel, auch beim Nierenzellkarzinom.",
+      "Segmentale Enhancementumkehr. Kein makroskopisches Fett (Angiomyolipom).",
+      "Histologie: eosinophile Zellen, mitochondrienreich, CK7 negativ, CD117 positiv.",
+      "Tc-99m-Sestamibi-SPECT: Speicherung.",
+    ],
+    schluss: "Glatt begrenzter Tumor mit Narbe: Onkozytom möglich, bildgebend nicht sicher vom chromophoben Karzinom zu trennen. Biopsie oder nierenerhaltende Resektion. Birt-Hogg-Dubé bei Multiplizität.",
+    marken: [
+      { x: 29, y: 66, rx: 8, ry: 11, krank: true, name: "Raumforderung der rechten Niere", text: "Glatt begrenzt, hypodens gegenüber dem Kortex." },
+      { x: 29, y: 67, rx: 2, ry: 3, krank: true, name: "Zentrale Narbe", text: "Kleines Areal abweichender Dichte." },
+      { x: 73, y: 69, rx: 8, ry: 8, name: "Linke Niere", text: "Regelrecht." },
+      { x: 50, y: 68, rx: 6, ry: 8, name: "Wirbelkörper", text: "Orientierung." },
+    ],
+  },
+  "ventrikelaneurysma": {
+    art: "makro", naeherung: ["normal-herz-makro"],
+    hinweis: "Außenansicht, die Herzhöhlen sind nicht eröffnet.",
+    ort: "Schematischer Herzquerschnitt.",
+    normal: "Linker Ventrikel mit gleichmäßiger Wanddicke von 6 bis 11 mm.",
+    kriterien: [
+      "EKG: persistierende ST-Hebung über 2 bis 3 Wochen mit Q-Zacken.",
+      "Echtes Aneurysma: weiter Hals, alle Schichten. Falsches: enger Hals, gedeckte Ruptur, Operation.",
+      "Komplikation: Thrombus, ventrikuläre Tachykardie, Herzinsuffizienz.",
+    ],
+    schluss: "Dünne, narbige, dyskinetische Wand: echtes Ventrikelaneurysma. Thrombus: Antikoagulation 3 bis 6 Monate. ICD bei LVEF bis 35 %, Resektion bei Refraktärität.",
+    marken: [
+      { x: 63, y: 14, rx: 22, ry: 9, krank: true, name: "Verdünnte, narbige Vorderwand", text: "Transmuraler Infarkt." },
+      { x: 82, y: 35, rx: 6, ry: 18, krank: true, name: "Aneurysmatische Aussackung", text: "Dyskinetisch." },
+      { x: 35, y: 60, rx: 6, ry: 15, name: "Septum interventriculare", text: "Erhalten." },
+      { x: 15, y: 40, rx: 7, ry: 14, name: "Rechter Ventrikel", text: "Regelrecht." },
+    ],
+  },
+  "lipaemie": {
+    art: "labor",
+    ort: "EDTA-Röhrchen nach Sedimentation.",
+    kriterien: [
+      "Triglyzeride meist über 1000 mg/dl. Kühlschranktest: rahmige Schicht zeigt Chylomikronen.",
+      "Pankreatitisrisiko ab 885 bis 1000 mg/dl.",
+      "Störung: Pseudohyponatriämie, Hb falsch hoch, Amylase falsch niedrig.",
+      "Sekundär: Diabetes, Alkohol, Schwangerschaft, Propofol, Östrogene, Asparaginase.",
+    ],
+    schluss: "Milchiges Plasma: schwere Hypertriglyzeridämie. Familiäre Chylomikronämie: LPL, APOC2. Fettrestriktion, Alkoholkarenz, Fibrat, Omega-3, Insulin bei Entgleisung, Plasmapherese im Einzelfall.",
+    marken: [
+      { x: 46, y: 57, rx: 16, ry: 13, krank: true, name: "Milchiger Überstand", text: "Chylomikronen und VLDL." },
+      { x: 46, y: 84, rx: 16, ry: 13, name: "Erythrozytensediment", text: "Unauffällig." },
+      { x: 46, y: 15, rx: 24, ry: 13, name: "Violetter Verschluss", text: "EDTA." },
+    ],
+  },
+  "struvit-urin": {
+    art: "labor",
+    ort: "Urinsediment, Lichtmikroskopie.",
+    kriterien: [
+      "Magnesium-Ammonium-Phosphat. Harn-pH über 7,2.",
+      "Ureasebildner: Proteus, Klebsiella, Providencia. E. coli bildet keine Urease.",
+      "Folge: Ausgussstein, Röntgen schwach schattengebend.",
+    ],
+    schluss: "Sargdeckelkristalle im alkalischen Urin: Struvit, Infektstein. Nur vollständige Steinentfernung (PCNL) heilt, dazu testgerechte Antibiose und Ansäuerung.",
+    marken: [
+      { x: 40, y: 70, rx: 12, ry: 20, krank: true, name: "Prismatische Kristalle", text: "„Sargdeckel“." },
+      { x: 74, y: 25, rx: 7, ry: 11, krank: true, name: "Weiteres Prisma", text: "Schräge Enden." },
+      { x: 45, y: 20, rx: 9, ry: 7, krank: true, name: "Gekreuzte Kristalle", text: "Farblos." },
+      { x: 60, y: 60, rx: 14, ry: 14, name: "Amorphes Sediment", text: "Phosphate, Detritus." },
+    ],
+  },
+  "karyotyp": {
+    art: "karyo",
+    ort: "Karyogramm, Metaphase, G-Banden.",
+    kriterien: [
+      "Systematik: Zahl (46), Paare 1 bis 22, Gonosomen, dann Bandenmuster auf Deletion, Duplikation, Translokation.",
+      "Auflösung 5 bis 10 Mb. Mikrodeletionen: Array-CGH oder FISH.",
+      "Material: Lymphozyten, Amnionzellen, Chorionzotten, Kolchizinarrest in der Metaphase.",
+    ],
+    schluss: "46,XY: unauffälliger männlicher Karyotyp. Er schließt monogene Erkrankungen und Mikrodeletionen nicht aus.",
+    marken: [
+      { x: 6, y: 11, rx: 7, ry: 9, name: "Chromosomenpaar 1", text: "Größtes Paar, Gruppe A." },
+      { x: 50, y: 38, rx: 45, ry: 7, name: "Mittelgroße Autosomen", text: "Paare 6 bis 12." },
+      { x: 93, y: 87, rx: 5, ry: 6, name: "Gonosomen", text: "X und Y." },
+      { x: 72, y: 89, rx: 13, ry: 5, name: "Akrozentrische Chromosomen 21 und 22", text: "Gruppe G." },
+    ],
+  },
+  "tollkirsche": {
+    art: "natur",
+    ort: "Solanaceae, Waldlichtungen, Früchte August bis Oktober.",
+    kriterien: [
+      "Toxine: Atropin (Hyoscyamin), Scopolamin. Muskarinrezeptor-Antagonisten.",
+      "Anticholinerges Syndrom: Mydriasis, Tachykardie, Hyperthermie, trockene Haut, Harnverhalt, Delir.",
+      "EKG: QRS- und QTc-Zeit. Temperatur, CK.",
+    ],
+    schluss: "Schwarze Einzelbeere auf sternförmigem Kelch: Atropa belladonna. Schwarzer Nachtschatten trägt Dolden kleiner Beeren. Aktivkohle früh, Benzodiazepine, Physostigmin unter Monitor bei schwerem Delir.",
+    marken: [
+      { x: 33, y: 59, rx: 18, ry: 16, name: "Schwarze Beere", text: "Glänzend, kirschgroß, einzeln." },
+      { x: 54, y: 50, rx: 13, ry: 22, name: "Sternförmiger Kelch", text: "Fünfzipflig, unter der Beere ausgebreitet." },
+    ],
+  },
+  "fingerhut": {
+    art: "natur",
+    ort: "Plantaginaceae, Waldränder, Blüte Juni bis August.",
+    kriterien: [
+      "Toxine: Digitoxin, Gitoxin. Hemmung der Na⁺/K⁺-ATPase.",
+      "Gastrointestinal, Xanthopsie, Bradykardie, AV-Block, ventrikuläre Extrasystolie, bidirektionale Tachykardie.",
+      "Akut: Hyperkaliämie ist prognostisch. Digoxin-Assay reagiert nur teilweise.",
+    ],
+    schluss: "Glocken mit gepunktetem Schlund: Digitalis purpurea. Blätter ähneln Beinwell. Digitalis-Antitoxin bei Arrhythmie oder Kalium über 5 mmol/l, Atropin. Calcium meiden.",
+    marken: [
+      { x: 55, y: 45, rx: 26, ry: 40, name: "Traube mit hängenden Glockenblüten", text: "Einseitswendig." },
+      { x: 47, y: 24, rx: 7, ry: 6, name: "Gefleckter Schlund", text: "Dunkle, hell umrandete Punkte." },
+    ],
+  },
+  "knollenblaetterpilz": {
+    art: "natur",
+    ort: "Amanitaceae, Laubwald, bei Eichen und Buchen, Juli bis Oktober.",
+    kriterien: [
+      "Toxin: Amatoxine, Hemmung der RNA-Polymerase II.",
+      "Latenz 6 bis 24 Stunden, Gastroenteritis, scheinbare Besserung, Leberversagen Tag 3 bis 5.",
+      "Amanitin im Urin (bis 48 Stunden), INR, Transaminasen, Laktat.",
+    ],
+    schluss: "Weiße Lamellen, Manschette und Volva: Amanita phalloides. Der Champignon hat rosa bis braune Lamellen ohne Scheide. Silibinin i.v., Aktivkohle, Volumen, Transplantation nach King's-College-Kriterien. Latenz über 6 Stunden ist immer ein Warnzeichen.",
+    marken: [
+      { x: 51, y: 37, rx: 26, ry: 13, name: "Olivgrün-gelblicher Hut", text: "Glatt, seidig." },
+      { x: 51, y: 62, rx: 6, ry: 13, name: "Genatterter Stiel", text: "Mit Manschette." },
+      { x: 52, y: 77, rx: 11, ry: 7, name: "Volva", text: "Häutige Scheide, wichtigstes Merkmal." },
+    ],
+  },
+  "fliegenpilz": {
+    art: "natur",
+    ort: "Amanitaceae, unter Birken und Fichten, August bis November.",
+    kriterien: [
+      "Toxine: Ibotensäure, Muscimol (GABA-A-Agonist). Muscarin nur in Spuren.",
+      "Latenz 30 Minuten bis 3 Stunden: Agitation, Myoklonien, Halluzination, Somnolenz.",
+      "Pantherina-Syndrom, meist innerhalb von 24 Stunden rückläufig.",
+    ],
+    schluss: "Roter Hut mit Velumresten: Amanita muscaria. Kaiserling: gelbe Lamellen, keine Flocken. Symptomatisch, Benzodiazepine, kein Atropin ohne cholinerge Zeichen.",
+    marken: [
+      { x: 35, y: 27, rx: 22, ry: 15, name: "Roter Hut mit weißen Flocken", text: "Reste des Velum universale." },
+      { x: 76, y: 47, rx: 12, ry: 10, name: "Junger Fruchtkörper", text: "Flocken abwaschbar." },
+      { x: 35, y: 53, rx: 5, ry: 8, name: "Weißer Stiel", text: "Knolle mit Warzengürteln." },
+    ],
+  },
+  "fruehjahrslorchel": {
+    art: "natur",
+    ort: "Discinaceae, Kiefernwald, März bis Mai.",
+    kriterien: [
+      "Toxin: Gyromitrin, Metabolit Monomethylhydrazin. Hemmt die Pyridoxalkinase, GABA-Mangel.",
+      "Latenz 6 bis 12 Stunden: Erbrechen, Krampfanfälle, Hepatotoxizität, Hämolyse.",
+      "Methämoglobin, Leberwerte, INR.",
+    ],
+    schluss: "Gehirnartiger Hut im Frühjahr: Gyromitra esculenta. Morcheln haben wabenartige Gruben und einen hohlen Stiel. Pyridoxin i.v., Benzodiazepine. Auch Dämpfe beim Kochen sind toxisch.",
+    marken: [
+      { x: 48, y: 35, rx: 43, ry: 30, name: "Hirnartig gewundener Hut", text: "Rotbraun, unregelmäßig." },
+      { x: 52, y: 64, rx: 16, ry: 7, name: "Kurzer, heller Stiel", text: "Gekammert." },
+    ],
+  },
+  "gifthaeubling": {
+    art: "natur",
+    ort: "Hymenogastraceae, auf Nadelholz, September bis November.",
+    kriterien: [
+      "Toxin: Amatoxine wie beim Grünen Knollenblätterpilz.",
+      "Latenz 6 bis 24 Stunden, dann Phalloides-Syndrom.",
+      "Stockschwämmchen: Stiel unterhalb des Rings schuppig.",
+    ],
+    schluss: "Kleiner brauner Pilz auf Holz mit silbrig-faserigem Stiel: Galerina marginata, tödlich. Vor Verwechslung mit Stockschwämmchen warnen. Therapie wie bei Amanitinvergiftung.",
+    marken: [
+      { x: 80, y: 49, rx: 16, ry: 20, name: "Honigbrauner Hut", text: "Hygrophan." },
+      { x: 25, y: 60, rx: 15, ry: 18, name: "Bräunliche Lamellen", text: "Angewachsen." },
+      { x: 53, y: 75, rx: 14, ry: 12, name: "Faseriger Stiel", text: "Silbrig überfasert, Ring flüchtig." },
+    ],
+  },
+  "satansroehrling": {
+    art: "natur",
+    ort: "Boletaceae, Kalkboden, Laubwald, Juli bis September.",
+    kriterien: [
+      "Toxin: Bolesatin, gastrointestinal.",
+      "Latenz 15 Minuten bis 4 Stunden: heftiges Erbrechen, Diarrhö.",
+      "Kurze Latenz spricht für ein harmloseres Syndrom, schließt eine Mischvergiftung aber nicht aus.",
+    ],
+    schluss: "Heller Hut mit roten Poren und Netzstiel: Rubroboletus satanas. Netzstieliger Hexenröhrling: brauner Hut. Volumen und Elektrolyte ersetzen.",
+    marken: [
+      { x: 40, y: 17, rx: 34, ry: 11, name: "Weißgrauer Hut", text: "Polsterförmig." },
+      { x: 45, y: 37, rx: 32, ry: 9, name: "Rote Poren", text: "Blauen auf Druck." },
+      { x: 40, y: 66, rx: 28, ry: 24, name: "Bauchiger Stiel mit rotem Netz", text: "Oben gelb." },
+    ],
+  },
+  "stechapfel": {
+    art: "natur",
+    ort: "Solanaceae, Schuttplätze, Früchte September und Oktober.",
+    kriterien: [
+      "Toxine: Hyoscyamin, Scopolamin. Höchste Konzentration in Samen.",
+      "Anticholinerges Delir über 24 bis 48 Stunden, Mydriasis tagelang.",
+      "Differenzialdiagnose: Sympathomimetika, dabei feuchte Haut.",
+    ],
+    schluss: "Vierklappige Stachelkapsel: Datura stramonium. Rosskastanie: ein bis zwei große Samen, Rizinus: drei Samen. Missbrauch als Rauschmittel. Benzodiazepine, Kühlung, Physostigmin.",
+    marken: [
+      { x: 75, y: 54, rx: 17, ry: 26, name: "Stachelige Kapsel", text: "Eiförmig, grün." },
+      { x: 34, y: 43, rx: 14, ry: 22, name: "Geöffnete Kapsel", text: "Vierklappig, schwarze Samen." },
+    ],
+  },
+  "bilsenkraut": {
+    art: "natur",
+    ort: "Solanaceae, Ruderalflächen, Blüte Juni bis Oktober.",
+    kriterien: [
+      "Toxine: Scopolamin, Hyoscyamin.",
+      "Scopolamin dominiert: Sedierung, Amnesie, Halluzination.",
+      "Anticholinerge Trias: Mydriasis, trockene Haut, Tachykardie.",
+    ],
+    schluss: "Gelbliche Blüten mit violettem Adernetz: Hyoscyamus niger. Atropa: braunviolette Glocken. Therapie wie beim anticholinergen Syndrom.",
+    marken: [
+      { x: 53, y: 55, rx: 10, ry: 10, name: "Blassgelbe Blüten", text: "Violett geadert, dunkler Schlund." },
+      { x: 50, y: 70, rx: 18, ry: 14, name: "Klebrig behaarte Blätter", text: "Buchtig gezähnt." },
+    ],
+  },
+  "eisenhut": {
+    art: "natur",
+    ort: "Ranunculaceae, Gebirge und Gärten, Blüte Juni bis September.",
+    kriterien: [
+      "Toxin: Aconitin, hält spannungsabhängige Natriumkanäle offen.",
+      "Parästhesien perioral innerhalb von Minuten, Erbrechen, polymorphe und bidirektionale Kammertachykardie.",
+      "Perkutane Resorption möglich.",
+    ],
+    schluss: "Helmförmige blaue Blüte: Aconitum, giftigste Pflanze Europas. Rittersporn hat einen Sporn. Amiodaron oder Flecainid, Magnesium, früh ECMO.",
+    marken: [
+      { x: 40, y: 27, rx: 6, ry: 14, name: "Helmförmiges Blütenblatt", text: "Artmerkmal der Gattung." },
+      { x: 58, y: 40, rx: 7, ry: 18, name: "Weitere Blüte", text: "Blauviolett." },
+      { x: 40, y: 38, rx: 5, ry: 7, name: "Staubblätter", text: "Zentral." },
+    ],
+  },
+  "rizinus": {
+    art: "natur",
+    ort: "Euphorbiaceae, Zierpflanze.",
+    kriterien: [
+      "Toxin: Rizin, hemmt die ribosomale Proteinsynthese.",
+      "Latenz Stunden bis Tage: Gastroenteritis, Hypovolämie, Organversagen.",
+      "Unzerkaut geschluckte Samen meist harmlos. Rizinusöl ist giftfrei.",
+    ],
+    schluss: "Handförmige Blätter mit stacheligen Früchten: Ricinus communis. Kein Antidot: Dekontamination, Volumen, Intensivüberwachung.",
+    marken: [
+      { x: 62, y: 58, rx: 28, ry: 14, name: "Handförmig gelappte Blätter", text: "Rötlich, gesägt." },
+      { x: 48, y: 24, rx: 6, ry: 9, name: "Weibliche Blüten", text: "Rot, oben." },
+      { x: 45, y: 36, rx: 8, ry: 6, name: "Männliche Blüten", text: "Gelblich, unten." },
+    ],
+  },
+  "herbstzeitlose": {
+    art: "natur",
+    ort: "Colchicaceae, Feuchtwiesen, Blüte August bis Oktober, Blätter im Frühjahr.",
+    kriterien: [
+      "Toxin: Colchicin, hemmt die Tubulinpolymerisation.",
+      "Phasen: Gastroenteritis (2 bis 24 Stunden), Organversagen und Panzytopenie (Tag 2 bis 7), Alopezie (Woche 2 bis 3).",
+      "Über 0,5 mg/kg meist letal.",
+    ],
+    schluss: "Sechs Staubblätter im Herbst: Colchicum autumnale. Blätter werden mit Bärlauch verwechselt, dieser hat einen Einzelstiel und Knoblauchgeruch. Aktivkohle wiederholt, G-CSF, supportiv.",
+    marken: [
+      { x: 45, y: 78, rx: 32, ry: 15, name: "Violette Blüte", text: "Ohne grüne Blätter." },
+      { x: 47, y: 42, rx: 10, ry: 9, name: "Sechs Staubblätter", text: "Krokus: drei." },
+    ],
+  },
+  "maigloeckchen": {
+    art: "natur",
+    ort: "Asparagaceae, Laubwald, Blüte Mai und Juni.",
+    kriterien: [
+      "Toxine: Convallatoxin und weitere Cardenolide.",
+      "Digitaliswirkung: Erbrechen, Bradykardie, AV-Block, Hyperkaliämie.",
+      "Bärlauch: Blätter einzeln gestielt, Knoblauchgeruch, matte Unterseite.",
+    ],
+    schluss: "Weiße Glocken in einseitiger Traube: Convallaria majalis. Rote Beeren im Herbst. EKG-Monitoring, Digitalis-Antitoxin bei schwerer Rhythmusstörung.",
+    marken: [
+      { x: 45, y: 45, rx: 30, ry: 32, name: "Einseitswendige Traube", text: "Weiße, nickende Glocken." },
+      { x: 72, y: 82, rx: 4, ry: 15, name: "Blattloser Blütenstängel", text: "Zwei Grundblätter außerhalb des Bildes." },
+    ],
+  },
+  "oleander": {
+    art: "natur",
+    ort: "Apocynaceae, Mittelmeerraum, Kübelpflanze.",
+    kriterien: [
+      "Toxine: Oleandrin, Neriin. Hemmung der Na⁺/K⁺-ATPase.",
+      "AV-Block, Sinusbradykardie, Hyperkaliämie. Auch Rauch und Zweige als Spieß toxisch.",
+      "Digoxin-Assay oft positiv, nicht quantitativ.",
+    ],
+    schluss: "Quirlständige, ledrige Blätter mit rosa Blüten: Nerium oleander. Aktivkohle, Atropin, Digitalis-Antitoxin in höherer Dosis.",
+    marken: [
+      { x: 55, y: 55, rx: 13, ry: 16, name: "Rosa Blüten", text: "Fünfzählig, in Dolden." },
+      { x: 30, y: 18, rx: 14, ry: 14, name: "Lanzettliche Blätter", text: "Ledrig, quirlständig." },
+    ],
+  },
+  "eibe": {
+    art: "natur",
+    ort: "Taxaceae, Gärten und Friedhöfe, Früchte August bis Oktober.",
+    kriterien: [
+      "Toxine: Taxine, hemmen Natrium- und Calciumkanäle.",
+      "Rasch: Schwindel, Mydriasis, Hypotonie, QRS-Verbreiterung, Kammertachykardie, Asystolie.",
+      "Paclitaxel stammt aus der Pazifischen Eibe.",
+    ],
+    schluss: "Roter Samenmantel mit offenem Becher: Taxus baccata. Kein Antidot, Natriumbikarbonat versuchsweise, früh ECMO.",
+    marken: [
+      { x: 46, y: 52, rx: 15, ry: 17, name: "Roter Arillus", text: "Einziger ungiftiger Teil." },
+      { x: 47, y: 51, rx: 7, ry: 8, name: "Samen", text: "Hochgiftig, zerbissen." },
+      { x: 65, y: 85, rx: 14, ry: 12, name: "Flache Nadeln", text: "Zweizeilig, ohne Harz." },
+    ],
+  },
+  "gefleckter-schierling": {
+    art: "natur",
+    ort: "Apiaceae, Wegränder, Blüte Juni bis September.",
+    kriterien: [
+      "Toxin: Coniin, nikotinischer Agonist mit anschließender Blockade.",
+      "Aufsteigende Lähmung bei klarem Bewusstsein, Ateminsuffizienz, Rhabdomyolyse.",
+      "Wasserschierling: Cicutoxin, Krampfanfälle.",
+    ],
+    schluss: "Kahler, rot gefleckter Stängel: Conium maculatum. Petersilie und Kerbel sind ungefleckt oder behaart. Beatmung bis zur Erholung, kein Antidot. Vergiftung des Sokrates.",
+    marken: [
+      { x: 52, y: 55, rx: 5, ry: 40, name: "Purpurn gefleckter Stängel", text: "Kahl, bereift." },
+      { x: 78, y: 55, rx: 16, ry: 16, name: "Fein gefiederte Blätter", text: "Mäuseuringeruch." },
+    ],
+  },
+  "riesen-baerenklau": {
+    art: "natur",
+    ort: "Apiaceae, Neophyt, Flussufer, Höhe bis 4 m.",
+    kriterien: [
+      "Toxin: Furocumarine, UVA-Aktivierung.",
+      "Phototoxische Dermatitis nach 24 bis 72 Stunden: Erythem, Blasen, monatelange Hyperpigmentierung.",
+      "Keine Allergie: jeder ist betroffen.",
+    ],
+    schluss: "Übergroßer Doldenblütler mit borstigem, geflecktem Stängel: Heracleum mantegazzianum. Haut sofort abwaschen, 48 Stunden Lichtkarenz, Wunden wie Verbrennung behandeln.",
+    marken: [
+      { x: 55, y: 65, rx: 13, ry: 30, name: "Kräftiger, purpurn gefleckter Stängel", text: "Borstig behaart." },
+      { x: 15, y: 60, rx: 16, ry: 25, name: "Große, gezackte Blätter", text: "Bis 1 m." },
+    ],
+  },
+  "goldregen": {
+    art: "natur",
+    ort: "Fabaceae, Gärten, Blüte Mai und Juni.",
+    kriterien: [
+      "Toxin: Cytisin, Agonist an nikotinischen Rezeptoren.",
+      "Erbrechen innerhalb einer Stunde, Tachykardie, Krampf, Lähmung.",
+      "Robinie: weiße Blüten, gefiederte Blätter.",
+    ],
+    schluss: "Gelbe hängende Trauben mit dreizähligen Blättern: Laburnum. Durch frühes Erbrechen selten schwer. Cytisin dient zur Raucherentwöhnung. Überwachung vier bis sechs Stunden.",
+    marken: [
+      { x: 37, y: 36, rx: 10, ry: 22, name: "Hängende gelbe Trauben", text: "Schmetterlingsblüten." },
+      { x: 60, y: 58, rx: 12, ry: 8, name: "Dreizählige Blätter", text: "Kleeartig." },
+    ],
+  },
+  "mutterkorn": {
+    art: "natur",
+    ort: "Claviceps purpurea, Schlauchpilz auf Roggen.",
+    kriterien: [
+      "Toxine: Ergotalkaloide, Agonisten an 5-HT- und Alpha-Rezeptoren.",
+      "Gangränöse und konvulsive Form des Ergotismus.",
+      "Derivate: Methylergometrin (Uterusatonie), Dihydroergotamin, Bromocriptin, Cabergolin. LSD.",
+    ],
+    schluss: "Dunkles Sklerotium anstelle eines Korns: Mutterkorn. Kontraindikation der Derivate: Schwangerschaft, KHK, Makrolide und Proteaseinhibitoren (CYP3A4).",
+    marken: [
+      { x: 60, y: 36, rx: 4, ry: 13, name: "Sklerotium", text: "Schwarzviolett, hornartig." },
+      { x: 65, y: 21, rx: 14, ry: 7, name: "Getreideähre", text: "Wirtspflanze." },
+    ],
+  },
+  "ergotismus": {
+    art: "haut", naeherung: ["normal-fuss"],
+    hinweis: "Seitenansicht, der Fall zeigt eine andere Ansicht des Fußes.",
+    ort: "Historische Aufnahme, Füße.",
+    kriterien: [
+      "Symmetrischer Vasospasmus, fehlende periphere Pulse, brennender Schmerz („Antoniusfeuer“).",
+      "Angiographie: fadenförmige, glatte Arterien.",
+      "Heute: Ergotamin mit Clarithromycin oder Ritonavir.",
+    ],
+    schluss: "Symmetrische akrale Gangrän nach Ergotalkaloiden: Ergotismus. Thrombangiitis: Raucher, Korkenzieherkollateralen. Auslöser absetzen, Iloprost, Nitroprussid.",
+    marken: [
+      { x: 40, y: 58, rx: 20, ry: 13, krank: true, name: "Nekrose der Zehen", text: "Mumifiziert." },
+      { x: 80, y: 73, rx: 14, ry: 13, krank: true, name: "Gegenseite", text: "Symmetrisch." },
+      { x: 35, y: 42, rx: 14, ry: 6, name: "Mittelfuß", text: "Demarkierung." },
+    ],
+  },
+  "schlafmohn": {
+    art: "natur",
+    ort: "Papaveraceae, Kulturpflanze, Blüte Juni bis August.",
+    kriterien: [
+      "Alkaloide: Morphin, Codein, Thebain, Papaverin, Noscapin.",
+      "Opioidtoxidrom: Koma, Atemdepression, Miosis.",
+      "Mohnsamen: positiver Urintest möglich.",
+    ],
+    schluss: "Kahle Kapsel mit sternförmiger Narbe: Papaver somniferum. Klatschmohn ist rot und behaart. Naloxon titriert (0,1 bis 0,4 mg), Wirkdauer kürzer als die der meisten Opioide.",
+    marken: [
+      { x: 54, y: 55, rx: 9, ry: 10, name: "Kapsel mit Narbenstrahlen", text: "Kahl." },
+      { x: 30, y: 35, rx: 14, ry: 15, name: "Violette Kronblätter", text: "Dunkler Basalfleck." },
+      { x: 17, y: 20, rx: 4, ry: 6, name: "Hängende Knospe", text: "Kahler Stiel." },
+    ],
+  },
+  "tigermuecke": {
+    art: "natur",
+    ort: "Culicidae, tagaktiv, in Süddeutschland etabliert.",
+    kriterien: [
+      "Vektor: Dengue, Chikungunya, Zika.",
+      "Aedes aegypti: leierförmige Zeichnung. A. japonicus: goldene Streifen.",
+      "Autochthone Fälle in Südeuropa.",
+    ],
+    schluss: "Einzelne weiße Rückenlinie: Aedes albopictus. Fieber nach Reise: Dengue-NS1, Malaria zuerst ausschließen. Kein Acetylsalicylsäure bei Dengue. Wasserbehälter leeren.",
+    marken: [
+      { x: 50, y: 38, rx: 10, ry: 12, name: "Weißer Mittelstreifen am Thorax", text: "Artmerkmal." },
+      { x: 60, y: 58, rx: 12, ry: 12, name: "Schwarz-weißes Abdomen", text: "Gebändert." },
+      { x: 88, y: 73, rx: 9, ry: 9, name: "Gebänderte Beine", text: "Fünf weiße Ringe hinten." },
+    ],
+  },
+  "anopheles": {
+    art: "natur",
+    ort: "Culicidae, dämmerungs- und nachtaktiv.",
+    kriterien: [
+      "Vektor: Plasmodien, Wuchereria bancrofti.",
+      "Culex und Aedes sitzen parallel zur Haut.",
+      "Zyklus in der Mücke: Gametozyt, Ookinet, Oozyste, Sporozoit, 10 bis 14 Tage.",
+    ],
+    schluss: "Schräg aufgerichteter Körper: Anopheles-Weibchen. Schutz: imprägniertes Netz, DEET, Chemoprophylaxe (Atovaquon/Proguanil, Doxycyclin). Fieber nach Tropen: sofort Ausstrich.",
+    marken: [
+      { x: 65, y: 42, rx: 16, ry: 14, name: "Schräge Ruhehaltung", text: "Abdomen angehoben." },
+      { x: 40, y: 20, rx: 8, ry: 8, name: "Palpen so lang wie der Rüssel", text: "Weibchen." },
+      { x: 83, y: 62, rx: 4, ry: 5, name: "Ausgeschiedener Tropfen", text: "Diurese beim Saugen." },
+    ],
+  },
+  "sandmuecke": {
+    art: "natur",
+    ort: "Psychodidae, 2 bis 3 mm, nachtaktiv.",
+    kriterien: [
+      "Vektor: Leishmanien, Toskanavirus, Bartonella bacilliformis.",
+      "Phlebotomus: Alte Welt. Lutzomyia: Neue Welt.",
+      "Lautloser Flug, passt durch normale Moskitonetze.",
+    ],
+    schluss: "Kleine, behaarte Mücke mit V-Stellung der Flügel: Phlebotomus. Kriebelmücke ist schwarz und gedrungen. Feinmaschiges, imprägniertes Netz.",
+    marken: [
+      { x: 55, y: 25, rx: 10, ry: 18, name: "V-förmig aufgestellte Flügel", text: "Lanzettlich, behaart." },
+      { x: 57, y: 60, rx: 13, ry: 11, name: "Blutgefülltes Abdomen", text: "Behaart." },
+      { x: 38, y: 63, rx: 8, ry: 10, name: "Gelblicher, behaarter Körper", text: "Gebuckelt." },
+    ],
+  },
+  "tsetsefliege": {
+    art: "natur",
+    ort: "Glossinidae, Afrika südlich der Sahara, tagaktiv.",
+    kriterien: [
+      "Vektor: Trypanosoma brucei gambiense und rhodesiense.",
+      "„Hatchet cell“: beilförmige Flügelzelle.",
+      "Schmerzhafter Stich, angelockt durch Bewegung und dunkelblaue Kleidung.",
+    ],
+    schluss: "Scherenartig gefaltete Flügel mit vorgestrecktem Rüssel: Glossina. Bremsen legen die Flügel dachförmig. Trypanosomenschanker nach 5 bis 15 Tagen.",
+    marken: [
+      { x: 28, y: 44, rx: 11, ry: 8, name: "Vorstehender Rüssel und Kopf", text: "Nach vorn gerichtet." },
+      { x: 72, y: 46, rx: 19, ry: 13, name: "Übereinandergelegte Flügel", text: "Scherenartig." },
+    ],
+  },
+  "raubwanze": {
+    art: "natur",
+    ort: "Reduviidae, Triatominae, Entwicklungsstadien von links nach rechts.",
+    kriterien: [
+      "Vektor: Trypanosoma cruzi, Übertragung über Kot.",
+      "Fünf Nymphenstadien, alle blutsaugend.",
+      "Weitere Wege: oral, konnatal, Transfusion, Transplantation.",
+    ],
+    schluss: "Konischer Kopf mit breitem Abdomen: Triatominae. Bettwanzen sind oval, flügellos, kleiner. Serologie bei Herkunft aus Lateinamerika, besonders in der Schwangerschaft.",
+    marken: [
+      { x: 83, y: 40, rx: 6, ry: 34, name: "Adultes Tier", text: "Geflügelt." },
+      { x: 60, y: 38, rx: 8, ry: 30, name: "Nymphe", text: "Flügellos." },
+      { x: 83, y: 13, rx: 3, ry: 8, name: "Schmaler, konischer Kopf", text: "Gestreckt." },
+    ],
+  },
+  "bettwanze": {
+    art: "natur",
+    ort: "Cimicidae, 4 bis 6 mm, nachtaktiv.",
+    kriterien: [
+      "Stiche gruppiert oder linear („Wanzenstraße“), unbedeckte Haut.",
+      "Spuren: schwarze Kotpunkte an Matratzennähten, süßlicher Geruch.",
+      "Keine relevante Krankheitsübertragung.",
+    ],
+    schluss: "Flaches, ovales, flügelloses Insekt: Cimex lectularius. Skabies zeigt Gänge interdigital. Topisches Steroid, Schädlingsbekämpfung mit Hitze.",
+    marken: [
+      { x: 35, y: 35, rx: 28, ry: 25, name: "Ovales, quer gebändertes Abdomen", text: "Rotbraun." },
+      { x: 66, y: 45, rx: 8, ry: 11, name: "Pronotum", text: "Behaart." },
+      { x: 82, y: 63, rx: 7, ry: 9, name: "Kopf mit Stechrüssel", text: "Komplexaugen." },
+    ],
+  },
+  "kreuzotter": {
+    art: "natur",
+    ort: "Viperidae, Heide, Moor, Mittelgebirge.",
+    kriterien: [
+      "Toxin: Proteasen, Hyaluronidase, Phospholipase A2.",
+      "Poisoning Severity Score 0 bis 3. Schwellung, Hämorrhagie, Hypotonie, Gerinnung.",
+      "Labor: INR, Fibrinogen, Thrombozyten, CK, Laktat. 24 Stunden überwachen.",
+    ],
+    schluss: "Zickzackband: Vipera berus. Schlingnatter: runde Pupille, Flecken. Ruhigstellen, nicht abbinden, nicht aussaugen. Antivenom bei Progredienz oder Systemzeichen.",
+    marken: [
+      { x: 45, y: 63, rx: 28, ry: 26, name: "Dunkles Zickzackband", text: "Artmerkmal." },
+      { x: 27, y: 37, rx: 6, ry: 6, name: "Kopf", text: "Senkrechte Pupille." },
+    ],
+  },
+  "giftschlangenbiss": {
+    art: "haut", naeherung: ["normal-fuss"],
+    hinweis: "Seitenansicht, der Fall zeigt eine andere Ansicht des Fußes.",
+    ort: "Knöchel und Fuß.",
+    kriterien: [
+      "Elapidae: Ptosis, bulbäre Symptome, Ateminsuffizienz. Viperidae: Schwellung, Koagulopathie.",
+      "20-Minuten-Vollbluttest: fehlende Gerinnung.",
+      "Schwellungsrand markieren alle 15 bis 30 Minuten.",
+    ],
+    schluss: "Lokale Nekrose mit Ödem nach Kobrabiss. Immobilisation, Antivenom bei Systemzeichen unter Anaphylaxiebereitschaft, Neostigmin bei postsynaptischem Toxin, Beatmung. Tetanusschutz.",
+    marken: [
+      { x: 37, y: 72, rx: 7, ry: 7, krank: true, name: "Bissstelle", text: "Dunkel verfärbt." },
+      { x: 38, y: 65, rx: 15, ry: 17, krank: true, name: "Umgebungsödem", text: "Verstrichene Kontur." },
+      { x: 75, y: 25, rx: 14, ry: 14, name: "Fußsohle", text: "Unauffällig." },
+    ],
+  },
+  "schwarze-witwe": {
+    art: "natur",
+    ort: "Theridiidae, warme Regionen.",
+    kriterien: [
+      "Toxin: Alpha-Latrotoxin, massive Freisetzung von Acetylcholin und Noradrenalin.",
+      "Latrodektismus: Muskelkrämpfe, brettharter Bauch, Hypertonie, Schwitzen.",
+      "Letalität unter 1 %, Kinder und Ältere gefährdet.",
+    ],
+    schluss: "Schwarze Spinne mit roter Sanduhr: Latrodectus. Akutes Abdomen ausschließen. Opioide, Benzodiazepine, Antivenom bei schwerem Verlauf. Calcium ist unwirksam.",
+    marken: [
+      { x: 66, y: 43, rx: 7, ry: 13, name: "Kugeliges Abdomen", text: "Glänzend schwarz." },
+      { x: 66, y: 40, rx: 4, ry: 5, name: "Rote Sanduhrzeichnung", text: "Ventral." },
+      { x: 25, y: 48, rx: 18, ry: 6, name: "Lange, dünne Beine", text: "Vorderbeinpaar am längsten." },
+    ],
+  },
+  "einsiedlerspinne": {
+    art: "natur",
+    ort: "Sicariidae, Nord- und Südamerika, Mittelmeerraum.",
+    kriterien: [
+      "Toxin: Sphingomyelinase D.",
+      "Lokal: rot-weiß-blaues Zeichen, Nekrose nach 2 bis 7 Tagen. Viszerokutan: Hämolyse, DIC, Niereninsuffizienz.",
+      "Überdiagnostiziert: meist MRSA-Abszess.",
+    ],
+    schluss: "Geigenzeichnung und sechs Augen: Loxosceles. Kühlen, Wundpflege, Débridement erst nach Demarkation, Blutbild und Urin überwachen.",
+    marken: [
+      { x: 51, y: 58, rx: 10, ry: 13, name: "Prosoma", text: "Geigenzeichnung dorsal, von vorn nur teilweise sichtbar." },
+      { x: 51, y: 55, rx: 6, ry: 5, name: "Sechs Augen in drei Paaren", text: "Meiste Spinnen: acht." },
+      { x: 20, y: 30, rx: 14, ry: 20, name: "Lange, unbedornte Beine", text: "Einfarbig." },
+    ],
+  },
+  "portugiesische-galeere": {
+    art: "natur",
+    ort: "Physaliidae, Staatsqualle, Atlantik und Pazifik.",
+    kriterien: [
+      "Toxin: Physalitoxin, hämolytisch.",
+      "Strickleiterartige Quaddeln, starker Schmerz, selten Arrhythmie.",
+      "Erste Hilfe: Tentakel entfernen, Wärme bei 45 °C für 20 Minuten. Kein Süßwasser. Essig wird für Physalia unterschiedlich bewertet.",
+    ],
+    schluss: "Blauer Gasballon mit Tentakeln: Physalia physalis, keine echte Qualle. Auch angeschwemmte Tiere nesseln. Analgesie, bei Anaphylaxie Adrenalin.",
+    marken: [
+      { x: 53, y: 15, rx: 30, ry: 11, name: "Gasgefüllter Schwimmkörper", text: "Pneumatophor." },
+      { x: 35, y: 55, rx: 24, ry: 34, name: "Blaue Tentakel", text: "Nesselzellen, bis 30 m." },
+    ],
+  },
+  "petermaennchen": {
+    art: "natur",
+    ort: "Trachinidae, Nordsee, Atlantik, Mittelmeer, im Sand eingegraben.",
+    kriterien: [
+      "Toxin: Dracotoxin, hitzelabil.",
+      "Sofort starker Schmerz, Ödem, Ausbreitung über 24 Stunden.",
+      "Röntgen oder Sonographie: Stachelrest.",
+    ],
+    schluss: "Schmerz nach Tritt in den Sand: Petermännchen. Heißwasserimmersion bei 40 bis 45 °C für 30 bis 90 Minuten, Verbrühung vermeiden. Tetanusschutz, Leitungsblock.",
+    marken: [
+      { x: 45, y: 45, rx: 35, ry: 18, name: "Gestreckter, silbriger Körper", text: "15 bis 40 cm." },
+      { x: 66, y: 27, rx: 5, ry: 6, name: "Dunkle erste Rückenflosse", text: "Giftstacheln." },
+      { x: 85, y: 35, rx: 6, ry: 9, name: "Oberständiges Maul", text: "Augen hoch sitzend." },
+    ],
+  },
+  "methaemoglobin": {
+    art: "labor",
+    ort: "Venöse Blutprobe in der Spritze.",
+    kriterien: [
+      "CO-Oxymetrie. Pulsoxymetrie um 85 %, Sättigungslücke über 5 %.",
+      "Symptome ab 20 %, lebensbedrohlich über 50, letal um 70 %.",
+      "Auslöser: Lokalanästhetika (Prilocain, Benzocain), Nitrite, Dapson, Rasburicase, Anilin. Hereditär: Cytochrom-b5-Reduktase.",
+    ],
+    schluss: "Braunes Blut, das an Luft nicht rot wird: Methämoglobinämie. Methylenblau 1 bis 2 mg/kg, nicht bei G6PD-Mangel (Ascorbinsäure) und nicht mit SSRI. CO färbt kirschrot.",
+    marken: [
+      { x: 35, y: 45, rx: 24, ry: 22, krank: true, name: "Schokoladenbraunes Blut", text: "Fe³⁺ statt Fe²⁺." },
+      { x: 82, y: 34, rx: 8, ry: 7, name: "Spritzenkonus", text: "Dünne Schicht, bräunlich." },
+    ],
+  },
+  "paternostererbse": {
+    art: "natur",
+    ort: "Fabaceae, Tropen, Schmucksamen, Maßstab 5 mm.",
+    kriterien: [
+      "Toxin: Abrin, hemmt wie Rizin die Ribosomen.",
+      "Latenz bis 3 Tage: hämorrhagische Gastroenteritis, Organversagen.",
+      "Unzerkaut geringe Resorption.",
+    ],
+    schluss: "Roter Samen mit schwarzem Fleck am Hilum: Abrus precatorius. Rhynchosia: Hilum im roten Teil. Kein Antidot, Darmspülung, supportiv. Vorsicht bei Schmuck aus den Tropen.",
+    marken: [
+      { x: 50, y: 23, rx: 14, ry: 18, name: "Roter Samen", text: "Glänzend, hart." },
+      { x: 40, y: 31, rx: 6, ry: 12, name: "Schwarzer Fleck mit Hilum", text: "Artmerkmal." },
+    ],
+  },
+  "seidelbast": {
+    art: "natur",
+    ort: "Thymelaeaceae, Laubwald, Blüte Februar bis April, Früchte ab Juni.",
+    kriterien: [
+      "Toxine: Mezerein, Daphnetoxin.",
+      "Brennen im Mund, Blasen, blutige Diarrhö, Nephrotoxizität. Haut: Blasen.",
+      "Letale Menge beim Kind: etwa 10 Beeren.",
+    ],
+    schluss: "Ungestielte Beeren am Zweig: Daphne mezereum. Johannisbeeren hängen in Trauben. Aktivkohle, Volumen, Schleimhautpflege.",
+    marken: [
+      { x: 50, y: 59, rx: 7, ry: 20, name: "Rote Beeren direkt am Stamm", text: "Stiellos." },
+      { x: 70, y: 20, rx: 14, ry: 8, name: "Lanzettliche Blätter", text: "Schopfig am Zweigende." },
+    ],
+  },
+  "aronstab": {
+    art: "natur",
+    ort: "Araceae, feuchter Laubwald, Früchte Juli und August.",
+    kriterien: [
+      "Toxin: Calciumoxalat-Raphiden.",
+      "Sofort Brennen, Ödem von Zunge und Glottis, Hypersalivation.",
+      "Größere Mengen: Krampf, Arrhythmie.",
+    ],
+    schluss: "Kolben roter Beeren ohne Blätter: Arum maculatum. Maiglöckchen: wenige gestielte Beeren. Spülen, kühlende Flüssigkeit, Atemweg beobachten, Aktivkohle bindet Oxalat nicht.",
+    marken: [
+      { x: 69, y: 40, rx: 12, ry: 21, name: "Kolben mit roten Beeren", text: "Dicht gepackt." },
+      { x: 72, y: 80, rx: 4, ry: 18, name: "Blattloser Schaft", text: "Fruchtreife." },
+      { x: 24, y: 77, rx: 8, ry: 10, name: "Unreifer Kolben", text: "Grün bis orange." },
+    ],
+  },
+  "bittersuess": {
+    art: "natur",
+    ort: "Solanaceae, Ufer und Hecken, Früchte August bis Oktober.",
+    kriterien: [
+      "Toxine: Solanin, Soladulcin.",
+      "Gastroenteritis, Somnolenz, anticholinerge Zeichen gering. Unreife Beeren am giftigsten.",
+      "Blüte violett mit gelbem Staubblattkegel.",
+    ],
+    schluss: "Hängende rote Beeren an kletterndem Spross: Solanum dulcamara. Atropa trägt schwarze Einzelbeeren. Unter 10 reifen Beeren meist nur Beobachtung.",
+    marken: [
+      { x: 43, y: 44, rx: 6, ry: 11, name: "Rote, eiförmige Beere", text: "Hängend in Rispen." },
+      { x: 72, y: 63, rx: 12, ry: 22, name: "Herzförmiges bis spießförmiges Blatt", text: "Zugespitzt." },
+      { x: 45, y: 24, rx: 10, ry: 5, name: "Verzweigter Fruchtstiel", text: "Violett." },
+    ],
+  },
+  "einbeere": {
+    art: "natur",
+    ort: "Melanthiaceae, Laubwald, Frucht Juli bis September.",
+    kriterien: [
+      "Toxine: Saponine (Paridin, Paristyphnin).",
+      "Erbrechen, Diarrhö, Miosis, selten Atemlähmung.",
+      "Verwechslung mit Heidelbeere: strauchig, viele Beeren.",
+    ],
+    schluss: "Eine Beere über vier Blättern: Paris quadrifolia. Atropa: Kelch unter der Beere. Symptomatisch, Flüssigkeit.",
+    marken: [
+      { x: 52, y: 12, rx: 5, ry: 8, name: "Einzelne schwarze Beere", text: "Endständig." },
+      { x: 55, y: 62, rx: 34, ry: 30, name: "Vier Blätter im Quirl", text: "Selten fünf." },
+    ],
+  },
+  "giftefeu": {
+    art: "natur",
+    ort: "Anacardiaceae, Nordamerika.",
+    kriterien: [
+      "Allergen: Urushiol, Typ-IV-Reaktion.",
+      "Lineare Vesikel nach 12 bis 72 Stunden. Kreuzreaktion: Mango, Cashew, Japanlack.",
+      "Blaseninhalt überträgt nicht.",
+    ],
+    schluss: "Dreizählige Blätter mit gestieltem Mittelblatt: Toxicodendron radicans. Innerhalb von 10 bis 30 Minuten abwaschen, starkes topisches Steroid, ausgedehnt Prednisolon über 2 bis 3 Wochen ausschleichen.",
+    marken: [
+      { x: 55, y: 75, rx: 15, ry: 24, name: "Dreizähliges Blatt", text: "„Leaves of three, let it be“." },
+      { x: 25, y: 45, rx: 12, ry: 18, name: "Asymmetrische Seitenblättchen", text: "Mittleres gestielt." },
+    ],
+  },
+  "pantherpilz": {
+    art: "natur",
+    ort: "Amanitaceae, Laub- und Nadelwald, Juli bis Oktober.",
+    kriterien: [
+      "Toxine: Ibotensäure und Muscimol, höher als beim Fliegenpilz.",
+      "Latenz 0,5 bis 3 Stunden: Delir, Krampf, Koma im Wechsel.",
+      "Perlpilz: Fleisch rötet, Ring gerieft.",
+    ],
+    schluss: "Brauner Hut, weiße Flocken, ungeriefter Ring, keine Rötung: Amanita pantherina. Überwachung, Benzodiazepine, Aspirationsschutz.",
+    marken: [
+      { x: 50, y: 37, rx: 34, ry: 18, name: "Brauner Hut mit weißen Flocken", text: "Rand gerieft." },
+      { x: 55, y: 64, rx: 9, ry: 14, name: "Weißer Stiel mit Ring", text: "Ring ungerieft." },
+      { x: 58, y: 82, rx: 9, ry: 7, name: "Knolle mit wulstigem Rand", text: "„Bergsteigersöckchen“." },
+    ],
+  },
+  "kahlkopf": {
+    art: "natur",
+    ort: "Hymenogastraceae, gedüngte Wiesen, September bis November.",
+    kriterien: [
+      "Toxin: Psilocybin, Psilocin, 5-HT2A-Agonist.",
+      "Latenz 20 bis 60 Minuten, Dauer 4 bis 6 Stunden: Halluzination, Mydriasis, Tachykardie.",
+      "Gefahr: Verwechslung mit amatoxinhaltigen Häublingen.",
+    ],
+    schluss: "Spitzkegeliger Hut mit Papille: Psilocybe semilanceata. Reizarme Umgebung, Benzodiazepine. Latenz über 6 Stunden: an Amatoxin denken. Betäubungsmittelgesetz.",
+    marken: [
+      { x: 71, y: 28, rx: 18, ry: 17, name: "Kegeliger Hut mit Papille", text: "Feucht gerieft." },
+      { x: 34, y: 33, rx: 16, ry: 15, name: "Zweiter Fruchtkörper", text: "Hygrophan." },
+      { x: 45, y: 74, rx: 8, ry: 24, name: "Dünner, gewellter Stiel", text: "Kann blauen." },
+    ],
+  },
+  "raukopf": {
+    art: "natur",
+    ort: "Cortinariaceae, Nadel- und Buchenwald, August bis Oktober.",
+    kriterien: [
+      "Toxin: Orellanin, tubulotoxisch.",
+      "Latenz 2 bis 14 (bis 21) Tage: Durst, Polyurie, dann Niereninsuffizienz.",
+      "Nierenbiopsie: tubulointerstitielle Nephritis. Orellanin im Gewebe.",
+    ],
+    schluss: "Rotbrauner, gebuckelter Schleierling: Cortinarius orellanus oder rubellus. Lange Latenz verschleiert den Zusammenhang, Pilzanamnese erfragen. Kein Antidot, Dialyse, Transplantation.",
+    marken: [
+      { x: 30, y: 36, rx: 17, ry: 16, name: "Rotbrauner Hut mit Buckel", text: "Feinschuppig." },
+      { x: 61, y: 47, rx: 6, ry: 11, name: "Stiel mit gelblicher Bänderung", text: "Velumreste." },
+      { x: 82, y: 45, rx: 10, ry: 9, name: "Entfernt stehende Lamellen", text: "Zimtbraun." },
+    ],
+  },
+  "coca": {
+    art: "natur",
+    ort: "Erythroxylaceae, Anden.",
+    kriterien: [
+      "Alkaloid: Kokain, hemmt die Wiederaufnahme von Noradrenalin, Dopamin, Serotonin und Natriumkanäle.",
+      "Sympathomimetisch: Mydriasis, Hypertonie, Hyperthermie, Myokardinfarkt, QRS-Verbreiterung.",
+      "Benzoylecgonin im Urin 2 bis 4 Tage.",
+    ],
+    schluss: "Zwei Linien parallel zum Mittelnerv: Erythroxylum coca. Benzodiazepine, Nitroglyzerin, Natriumbikarbonat bei breitem QRS. Reine Betablocker meiden.",
+    marken: [
+      { x: 53, y: 25, rx: 9, ry: 24, name: "Ovale Blätter", text: "Zwei Linien parallel zum Mittelnerv." },
+      { x: 51, y: 42, rx: 5, ry: 6, name: "Rote Steinfrucht", text: "Länglich." },
+    ],
+  },
+  "cannabis": {
+    art: "natur",
+    ort: "Cannabaceae, einjährig, zweihäusig.",
+    kriterien: [
+      "Wirkstoffe: THC (CB1, CB2), Cannabidiol.",
+      "Akut: konjunktivale Injektion, Tachykardie, Angst, Psychose. Kinder: Koma.",
+      "Chronisch: Cannabis-Hyperemesis, Psychoserisiko dosisabhängig.",
+    ],
+    schluss: "Gefingerte, gesägte Blätter: Cannabis sativa. Indikation: Spastik (Nabiximols), Dravet und Lennox-Gastaut (CBD). Hyperemesis: heiße Duschen, Capsaicin, Karenz, Haloperidol.",
+    marken: [
+      { x: 55, y: 70, rx: 14, ry: 14, name: "Blütenstand", text: "Harzdrüsen." },
+      { x: 65, y: 40, rx: 20, ry: 20, name: "Gefingerte Blätter", text: "5 bis 9 gesägte Blättchen." },
+    ],
+  },
+  "klatschmohn": {
+    art: "natur",
+    ort: "Papaveraceae, Acker, Blüte Mai bis Juli.",
+    kriterien: [
+      "Alkaloid: Rhoeadin, kein Morphin.",
+      "Kinder: Bauchschmerz, Somnolenz, selten Krampf.",
+      "Papaver somniferum: blaugrün, kahl, große Kapsel.",
+    ],
+    schluss: "Rote Blüte mit behaartem Stängel: Papaver rhoeas. Gering giftig, meist nur Beobachtung. Symbol des Gedenkens an den Ersten Weltkrieg.",
+    marken: [
+      { x: 40, y: 45, rx: 22, ry: 28, name: "Rote Kronblätter", text: "Papierartig, vier." },
+      { x: 54, y: 40, rx: 7, ry: 9, name: "Dunkle Staubblätter", text: "Um den Fruchtknoten." },
+      { x: 55, y: 92, rx: 4, ry: 6, name: "Kapsel", text: "Klein, kahl." },
+    ],
+  },
+  "osterluzei": {
+    art: "natur",
+    ort: "Aristolochiaceae, Weinberge, Blüte Mai und Juni.",
+    kriterien: [
+      "Toxin: Aristolochiasäure, bildet DNA-Addukte (A:T zu T:A, TP53).",
+      "Rasch progrediente interstitielle Fibrose, Anämie, wenig Proteinurie.",
+      "Urothelkarzinom des oberen Harntrakts. Balkan-Nephropathie.",
+    ],
+    schluss: "Birnenförmige Frucht mit herzförmigen Blättern: Aristolochia clematitis. In chinesischen Kräutermischungen vorgekommen, daher Anamnese. Lebenslange urologische Kontrolle.",
+    marken: [
+      { x: 44, y: 54, rx: 13, ry: 18, name: "Birnenförmige Kapsel", text: "Hängend, grün." },
+      { x: 75, y: 83, rx: 22, ry: 14, name: "Herzförmige Blätter", text: "Gestielt." },
+    ],
+  },
+  "chinarinde": {
+    art: "natur",
+    ort: "Cinchona, Rubiaceae, Anden, getrocknete Rinde.",
+    kriterien: [
+      "Alkaloide: Chinin (Malaria), Chinidin (Antiarrhythmikum Ia).",
+      "Cinchonismus: Tinnitus, Hörminderung, Kopfschmerz, Sehstörung.",
+      "Nebenwirkung: QT-Verlängerung, Hypoglykämie, Immunthrombozytopenie, Hämolyse (Schwarzwasserfieber).",
+    ],
+    schluss: "Gerollte Rinde mit rotbrauner Innenfläche: Cortex Cinchonae. Zimt ist dünn und aromatisch. Heute zweite Wahl nach Artesunat.",
+    marken: [
+      { x: 78, y: 48, rx: 9, ry: 38, name: "Rotbraune Innenseite", text: "Faserig." },
+      { x: 45, y: 55, rx: 13, ry: 38, name: "Graue, rissige Außenseite", text: "Gerollt." },
+    ],
+  },
+  "beifuss-einjaehrig": {
+    art: "natur",
+    ort: "Asteraceae, Ostasien, bis 2 m.",
+    kriterien: [
+      "Wirkstoff: Artemisinin, Endoperoxid, bildet Radikale mit Häm-Eisen.",
+      "ACT: Artemether/Lumefantrin, Dihydroartemisinin/Piperaquin.",
+      "Verzögerte Hämolyse 1 bis 4 Wochen nach Artesunat: Blutbild kontrollieren.",
+    ],
+    schluss: "Fein gefiederte, stark verzweigte Pflanze: Artemisia annua. Nobelpreis 2015 an Tu Youyou. Tee ist zur Therapie ungeeignet: zu geringe Dosis, Resistenz (Kelch13).",
+    marken: [
+      { x: 50, y: 40, rx: 34, ry: 32, name: "Rispe mit winzigen Blütenköpfchen", text: "Gelbgrün." },
+      { x: 50, y: 78, rx: 14, ry: 12, name: "Fein gefiederte Blätter", text: "Kampferartig." },
+    ],
+  },
+  "immergruen": {
+    art: "natur",
+    ort: "Apocynaceae, Madagaskar, Zierpflanze.",
+    kriterien: [
+      "Alkaloide: Vincristin, Vinblastin, hemmen die Tubulinpolymerisation.",
+      "Vincristin: Polyneuropathie, Obstipation, SIADH. Vinblastin: Myelosuppression.",
+      "Nie intrathekal: letal. Paravasat: Wärme und Hyaluronidase.",
+    ],
+    schluss: "Fünfzählige Blüte mit dunklem Auge: Catharanthus roseus. Einsatz bei ALL, Hodgkin-Lymphom, Wilms-Tumor. Kleines Immergrün (Vinca minor) ist blau und bodendeckend.",
+    marken: [
+      { x: 53, y: 45, rx: 12, ry: 12, name: "Dunkles Zentrum", text: "„Auge“." },
+      { x: 78, y: 45, rx: 20, ry: 20, name: "Fünf rosa Kronblätter", text: "Radiär." },
+    ],
+  },
+  "ambrosia": {
+    art: "natur",
+    ort: "Asteraceae, Neophyt, Blüte Juli bis Oktober.",
+    kriterien: [
+      "Hauptallergen: Amb a 1. Ab 5 bis 10 Pollen/m³ Symptome.",
+      "Kreuzreaktion: Beifuß, Melone, Banane.",
+      "Prick-Test, Komponentendiagnostik.",
+    ],
+    schluss: "Beidseits grüne, fein gefiederte Blätter: Ambrosia artemisiifolia. Beifuß ist unterseits weißfilzig. Verlängert die Pollensaison bis Oktober. Nasales Steroid, spezifische Immuntherapie, Pflanze vor der Blüte ausreißen.",
+    marken: [
+      { x: 52, y: 40, rx: 28, ry: 24, name: "Doppelt gefiederte Blätter", text: "Beidseits grün." },
+      { x: 90, y: 30, rx: 6, ry: 8, name: "Behaarter Stängel", text: "Rötlich möglich." },
+    ],
+  },
+  "prozessionsspinner": {
+    art: "natur",
+    ort: "Thaumetopoeidae, Eichen, Raupen Mai bis Juli.",
+    kriterien: [
+      "Toxin: Thaumetopoein in Setae, 0,2 mm.",
+      "Raupendermatitis, Konjunktivitis, Bronchospasmus. Ophthalmia nodosa.",
+      "Setae bleiben Jahre aktiv.",
+    ],
+    schluss: "Langhaarige Raupe in Prozession: Eichenprozessionsspinner. Kleidung wechseln, duschen, Klebestreifen. Topisches Steroid, Antihistaminikum. Beseitigung durch Fachbetrieb.",
+    marken: [
+      { x: 52, y: 70, rx: 26, ry: 10, name: "Raupenkörper mit dunkler Rückenlinie", text: "Bis 5 cm." },
+      { x: 55, y: 42, rx: 30, ry: 16, name: "Lange, weiße Haare", text: "Brennhaare selbst sind mikroskopisch klein." },
+    ],
+  },
+  "hornisse": {
+    art: "natur",
+    ort: "Vespidae, 2 bis 3,5 cm, geschützt.",
+    kriterien: [
+      "Gift: Phospholipase A1, Hyaluronidase, Antigen 5 (Ves v 5), Acetylcholin.",
+      "Anaphylaxie nach Ring und Messmer I bis IV. Basale Tryptase: Mastozytose.",
+      "Nicht giftiger als Wespe oder Biene.",
+    ],
+    schluss: "Große Wespe mit rotbraunem Thorax: Vespa crabro. V. velutina: dunkel mit gelben Beinen. Systemreaktion: Adrenalin i.m. 0,5 mg, Notfallset, spezifische Immuntherapie über 3 bis 5 Jahre.",
+    marken: [
+      { x: 47, y: 35, rx: 13, ry: 12, name: "Gelb-schwarzes Abdomen", text: "Tropfenförmige Flecken." },
+      { x: 47, y: 70, rx: 10, ry: 10, name: "Rotbrauner Thorax", text: "Artmerkmal." },
+      { x: 63, y: 67, rx: 7, ry: 9, name: "Kopf mit Beute", text: "Kräftige Mandibeln." },
+    ],
+  },
+  "wuerfelqualle": {
+    art: "natur",
+    ort: "Cubozoa, Australien und Südostasien.",
+    kriterien: [
+      "Toxin: porenbildend (CfTX), Kaliumfreisetzung.",
+      "Peitschenartige Striemen, Herzstillstand in Minuten. Irukandji: verzögert, Katecholaminsturm.",
+      "Troponin, EKG, Kalium.",
+    ],
+    schluss: "Kubischer Schirm mit vier Tentakelbündeln: Chironex fleckeri. Essig 30 Sekunden, Tentakel entfernen, Reanimation, Antivenom. Kein Süßwasser.",
+    marken: [
+      { x: 40, y: 24, rx: 16, ry: 15, name: "Würfelförmiger Schirm", text: "Transparent." },
+      { x: 42, y: 68, rx: 20, ry: 28, name: "Vier Tentakelbündel", text: "Bandförmig." },
+    ],
+  },
+  "rotfeuerfisch": {
+    art: "natur",
+    ort: "Scorpaenidae, Indopazifik, invasiv in Karibik und Mittelmeer.",
+    kriterien: [
+      "Toxin: hitzelabiles Protein, Acetylcholin.",
+      "Sofortiger Schmerz, Ödem, Blasen, selten Systemwirkung.",
+      "Röntgen: Stachelrest.",
+    ],
+    schluss: "Gestreifter Fisch mit fächerförmigen Flossen: Pterois. Steinfisch ist getarnt und gefährlicher. Heißwasser bis 45 °C, Leitungsblock, Tetanusschutz.",
+    marken: [
+      { x: 60, y: 64, rx: 9, ry: 10, name: "Rot-weiß gestreifter Kopf", text: "Tentakel über den Augen." },
+      { x: 45, y: 32, rx: 18, ry: 20, name: "Rückenflossenstrahlen", text: "13 Giftstacheln." },
+      { x: 45, y: 82, rx: 16, ry: 10, name: "Brust- und Bauchflossen", text: "Fächerartig." },
+    ],
+  },
+  "steinfisch": {
+    art: "natur",
+    ort: "Synanceiidae, Indopazifik, Flachwasser.",
+    kriterien: [
+      "Toxin: Stonustoxin, Verrucotoxin, porenbildend.",
+      "Unerträglicher Schmerz, Nekrose, Lungenödem, Arrhythmie.",
+      "13 Rückenstacheln durchdringen Schuhsohlen.",
+    ],
+    schluss: "Steinartig getarnter, warziger Fisch: Synanceia, giftigster Fisch. Heißwasserimmersion, Leitungsanästhesie, Antivenom nach Zahl der Einstiche.",
+    marken: [
+      { x: 68, y: 50, rx: 24, ry: 26, name: "Warziger, getarnter Körper", text: "Braunrot." },
+      { x: 40, y: 75, rx: 24, ry: 20, name: "Große Brustflosse", text: "Zum Eingraben." },
+      { x: 15, y: 33, rx: 10, ry: 14, name: "Schwanzflosse", text: "Abgerundet." },
+    ],
+  },
+  "blauring-krake": {
+    art: "natur",
+    ort: "Octopodidae, Pazifik, Gezeitenbecken.",
+    kriterien: [
+      "Toxin: Tetrodotoxin aus symbiotischen Bakterien, blockiert Natriumkanäle.",
+      "Schmerzloser Biss, nach Minuten Parästhesien, schlaffe Lähmung bei erhaltenem Bewusstsein.",
+      "Pupillen lichtstarr und weit: kein Hirntodzeichen.",
+    ],
+    schluss: "Blaue Ringe auf gelbem Grund: Hapalochlaena. Kein Antidot. Beatmung für 12 bis 24 Stunden ermöglicht volle Erholung. Sedierung nicht vergessen.",
+    marken: [
+      { x: 49, y: 45, rx: 5, ry: 7, name: "Leuchtend blauer Ring", text: "Warnfärbung bei Reizung." },
+      { x: 62, y: 60, rx: 18, ry: 24, name: "Gelblicher Körper", text: "12 bis 20 cm." },
+    ],
+  },
+  "kugelfisch": {
+    art: "natur",
+    ort: "Tetraodontidae, Indopazifik.",
+    kriterien: [
+      "Toxin: Tetrodotoxin in Leber und Ovar, hitzestabil.",
+      "Grad 1 periorale Parästhesie, 2 Extremitätenlähmung, 3 Aphonie und Dyspnoe, 4 Atemstillstand.",
+      "Letal: 1 bis 2 mg.",
+    ],
+    schluss: "Aufblähbarer Fisch mit Schnabelmaul: Takifugu. Igelfische tragen Stacheln. Aktivkohle früh, Beatmung. In der EU nicht verkehrsfähig.",
+    marken: [
+      { x: 55, y: 52, rx: 34, ry: 26, name: "Gedrungener Körper ohne Schuppen", text: "Aufblähbar." },
+      { x: 23, y: 60, rx: 4, ry: 6, name: "Auge", text: "Weit lateral." },
+      { x: 5, y: 75, rx: 5, ry: 7, name: "Schnabelartiges Maul", text: "Vier Zahnplatten." },
+    ],
+  },
+  "pfeilgiftfrosch": {
+    art: "natur",
+    ort: "Dendrobatidae, Kolumbien.",
+    kriterien: [
+      "Toxin: Batrachotoxin, hält Natriumkanäle dauerhaft offen.",
+      "Parästhesien, Krampf, Kammerflimmern.",
+      "Toxin stammt aus der Nahrung, Nachzuchten sind ungiftig.",
+    ],
+    schluss: "Leuchtend gelber Frosch: Phyllobates terribilis. Gegensatz: Tetrodotoxin schließt den Kanal. Supportiv, Natriumkanalblocker experimentell.",
+    marken: [
+      { x: 48, y: 50, rx: 28, ry: 28, name: "Einfarbig gelbe Haut", text: "Warnfärbung." },
+      { x: 66, y: 33, rx: 5, ry: 6, name: "Schwarzes Auge", text: "Runde Pupille." },
+    ],
+  },
+  "skorpion": {
+    art: "natur",
+    ort: "Buthidae, Nordafrika und Naher Osten.",
+    kriterien: [
+      "Toxin: Chlorotoxin, Charybdotoxin, Agitoxin.",
+      "Autonomer Sturm: Hypertonie, Schwitzen, Lungenödem, Myokarditis. Kinder gefährdet.",
+      "Troponin, Glukose, Lipase, Echokardiographie.",
+    ],
+    schluss: "Dünne Scheren, dicker Schwanz: Buthidae, hier Leiurus. Kaiserskorpion umgekehrt. Prazosin, Antivenom, Benzodiazepine. Fluoresziert im UV-Licht.",
+    marken: [
+      { x: 74, y: 35, rx: 6, ry: 28, name: "Aufgestelltes Metasoma", text: "Schmales Endglied dunkel." },
+      { x: 74, y: 15, rx: 5, ry: 8, name: "Telson mit Stachel", text: "Giftblase." },
+      { x: 33, y: 80, rx: 16, ry: 7, name: "Schlanke Pedipalpen", text: "Dünne Scheren: starkes Gift." },
+    ],
+  },
+  "bananenspinne": {
+    art: "natur",
+    ort: "Ctenidae, Südamerika, nachtaktiv.",
+    kriterien: [
+      "Toxin: PhTx, verzögert die Inaktivierung der Natriumkanäle.",
+      "Schmerz, Schwitzen, Tachykardie, Priapismus (NO-vermittelt).",
+      "Schwer in unter 1 %, meist Kinder.",
+    ],
+    schluss: "Große, aggressive Spinne mit roten Cheliceren: Phoneutria. In Bananenkisten sind Riesenkrabbenspinnen häufiger. Lokalanästhesie, Antivenom bei Systemzeichen.",
+    marken: [
+      { x: 52, y: 30, rx: 8, ry: 18, name: "Prosoma und Abdomen", text: "Braun behaart." },
+      { x: 52, y: 63, rx: 7, ry: 6, name: "Rötliche Cheliceren", text: "Bei Drohung sichtbar." },
+      { x: 82, y: 75, rx: 14, ry: 12, name: "Kräftige Beine", text: "Spannweite bis 15 cm." },
+    ],
+  },
+  "insulinpumpe": {
+    art: "geraet",
+    ort: "Medizinprodukt, kontinuierliche subkutane Insulininfusion.",
+    kriterien: [
+      "Indikation: Typ-1-Diabetes mit Hypoglykämien, Dawn-Phänomen, Schwangerschaft. AID-System mit CGM als Standard.",
+      "Kein Basalinsulin im Depot: Ketoazidose innerhalb von 4 bis 6 Stunden bei Katheterverschluss.",
+      "Vor MRT ablegen, bei Bewusstlosigkeit abkoppeln.",
+    ],
+    schluss: "Pumpe mit Schlauch und Setzhilfe: Insulinpumpe. Glukosesensoren messen nur. Bei unklarer Hyperglykämie: Ketone messen, Insulin mit dem Pen, Katheter wechseln.",
+    marken: [
+      { x: 72, y: 75, rx: 22, ry: 17, name: "Pumpe mit Display und Tasten", text: "Reservoir seitlich." },
+      { x: 31, y: 24, rx: 12, ry: 17, name: "Setzhilfe mit Infusionsset", text: "Katheterwechsel alle 2 bis 3 Tage." },
+      { x: 34, y: 84, rx: 11, ry: 7, name: "Insulinreservoir", text: "Nur kurzwirksames Analogon." },
+    ],
+  },
+  "kupferspirale-sono": {
+    art: "sono",
+    ort: "Transvaginale Sonographie, Uterus sagittal.",
+    normal: "Schmales Endometriumecho ohne Reflex.",
+    kriterien: [
+      "Korrekt: Abstand zwischen oberem Ende und Cavumfundus unter 5 mm, Fundus-IUP-Abstand unter 20 bis 25 mm.",
+      "Fehllage: Zervixkanal, Embedment, Perforation. Fäden fehlen: Sonographie, dann Röntgen.",
+      "Schwangerschaft mit IUP: Extrauteringravidität ausschließen.",
+    ],
+    schluss: "Durchgehender heller Reflex mit Schatten im Cavum: Kupferspirale. Hormonspiralen zeigen nur helle Enden mit Schatten dazwischen.",
+    marken: [
+      { x: 50, y: 43, rx: 20, ry: 5, name: "Echoreicher Schaft im Cavum", text: "Mit Schallschatten." },
+      { x: 50, y: 25, rx: 28, ry: 10, name: "Myometrium", text: "Homogen." },
+      { x: 50, y: 75, rx: 22, ry: 8, name: "Dorsale Kontur", text: "Orientierung." },
+    ],
+  },
+  "intrauterinpessar": {
+    art: "geraet",
+    ort: "Medizinprodukt, drei Modelle.",
+    kriterien: [
+      "Kupferionen: spermizid, Fremdkörperreaktion. Pearl-Index 0,3 bis 0,8.",
+      "Notfallkontrazeption bis 5 Tage, wirksamste Methode.",
+      "Kontraindikation: Adnexitis, Uterusfehlbildung, Morbus Wilson, starke Hypermenorrhö.",
+    ],
+    schluss: "Träger mit Kupferdraht: Kupfer-IUP. Hormonspirale: Zylinder mit Levonorgestrel, vermindert die Blutung.",
+    marken: [
+      { x: 73, y: 40, rx: 14, ry: 24, name: "T-förmiges Modell", text: "Kupferhülsen an den Armen." },
+      { x: 25, y: 45, rx: 8, ry: 20, name: "Hufeisenförmiges Modell", text: "Kupferdraht am Schaft." },
+      { x: 48, y: 45, rx: 4, ry: 20, name: "Rahmenloses Modell", text: "Im Fundus verankert." },
+      { x: 31, y: 78, rx: 8, ry: 14, name: "Rückholfäden", text: "Lagekontrolle." },
+    ],
+  },
+  "stimmgabel": {
+    art: "geraet",
+    ort: "Diagnostisches Instrument.",
+    kriterien: [
+      "Weber: Schallleitung lateralisiert ins kranke, Schallempfindung ins gesunde Ohr.",
+      "Rinne: Luftleitung besser: positiv (normal oder Innenohr). Negativ: Schallleitungsstörung ab 20 dB.",
+      "Pallästhesie: Rydel-Seiffer 128/64 Hz, unter 5/8 pathologisch.",
+    ],
+    schluss: "Zweizinkige Metallgabel: Stimmgabel. Klinisch 512 Hz (Gehör) und 128 Hz (Vibration), die abgebildete ist musikalisch gestimmt.",
+    marken: [
+      { x: 38, y: 33, rx: 28, ry: 22, name: "Zwei Zinken", text: "Schwingend." },
+      { x: 63, y: 57, rx: 6, ry: 8, name: "Frequenzgravur", text: "Hier 659 Hz, Ton E." },
+      { x: 85, y: 72, rx: 13, ry: 8, name: "Griff", text: "Wird aufgesetzt." },
+    ],
+  },
+  "herzschrittmacher-aggregat": {
+    art: "geraet",
+    ort: "Medizinprodukt, explantiert oder neu, Maßstab.",
+    kriterien: [
+      "Code: Stimulation, Wahrnehmung, Reaktion, Frequenzadaptation. Hier SSIR.",
+      "Indikation: AV-Block II Typ Mobitz und III, symptomatische Sinusknotendysfunktion. VVI bei permanentem Vorhofflimmern.",
+      "Magnetauflage: asynchrone Stimulation.",
+    ],
+    schluss: "Titangehäuse mit dünner Elektrode: Schrittmacher. ICD: größer, Schockwendel, Magnet schaltet die Schocktherapie ab. MRT nur bei zugelassenem System.",
+    marken: [
+      { x: 49, y: 56, rx: 18, ry: 15, name: "Gehäuse aus Titan", text: "Batterie 8 bis 12 Jahre." },
+      { x: 53, y: 45, rx: 11, ry: 5, name: "Anschlussblock", text: "Ein Anschluss: Einkammersystem." },
+      { x: 78, y: 26, rx: 6, ry: 4, name: "Elektrodenspitze", text: "Passive oder aktive Fixierung." },
+    ],
+  },
+  "trachealkanuele": {
+    art: "geraet",
+    ort: "Medizinprodukt, Set.",
+    kriterien: [
+      "Indikation: Langzeitbeatmung, obere Atemwegsobstruktion, Aspiration.",
+      "Verlegung: Innenkanüle entfernen, absaugen, Kanüle wechseln, oral beatmen.",
+      "Sprechventil nur bei entblocktem Cuff.",
+    ],
+    schluss: "Gebogene Kanüle mit Halsplatte: Trachealkanüle. Dislokation in den ersten 7 Tagen: orale Intubation statt blinder Rekanülierung. Blutung nach Tagen: Fistel zum Truncus brachiocephalicus.",
+    marken: [
+      { x: 45, y: 32, rx: 28, ry: 13, name: "Außenkanüle mit Halteplatte", text: "Größenangabe." },
+      { x: 81, y: 41, rx: 9, ry: 10, name: "Pilotballon", text: "Cuffdruck 20 bis 30 cmH2O." },
+      { x: 46, y: 57, rx: 26, ry: 12, name: "Innenkanüle", text: "Zur Reinigung entnehmbar." },
+      { x: 52, y: 80, rx: 24, ry: 12, name: "Obturator", text: "Einführhilfe." },
+    ],
+  },
+  "eiserne-lunge": {
+    art: "geraet",
+    ort: "Historische Aufnahme, Polioepidemie.",
+    kriterien: [
+      "Negativer extrathorakaler Druck erzeugt Inspiration.",
+      "Indikation: bulbospinale Poliomyelitis. Drinker und Shaw, 1928.",
+      "1952 Kopenhagen, Bjørn Ibsen: Überdruckbeatmung über Tracheotomie, Beginn der Intensivmedizin.",
+    ],
+    schluss: "Stahlzylinder mit freiem Kopf: Eiserne Lunge. Überdruckkammer umschließt den ganzen Körper. Polio: 1 auf 200 Infektionen paralytisch, Impfstoff IPV.",
+    marken: [
+      { x: 28, y: 80, rx: 16, ry: 12, name: "Zylindrische Kammer", text: "Unterdruckbeatmung." },
+      { x: 25, y: 25, rx: 9, ry: 14, name: "Gestapelte Geräte", text: "Behandlungssaal." },
+      { x: 38, y: 47, rx: 6, ry: 12, name: "Pflegepersonal", text: "Zugang über Luken." },
+    ],
+  },
+  "laryngoskop": {
+    art: "geraet",
+    ort: "Medizinprodukt, Macintosh-Spatelsatz.",
+    kriterien: [
+      "Cormack-Lehane 1 bis 4. Mallampati I bis IV präoperativ.",
+      "Miller: gerade, lädt die Epiglottis auf, Säuglinge.",
+      "Lagekontrolle: Kapnographie über sechs Atemzüge.",
+    ],
+    schluss: "Gebogener Spatel mit Kontaktgriff: Macintosh-Laryngoskop. Videolaryngoskopie erhöht den Erfolg im ersten Versuch und wird als erste Wahl empfohlen. Zug nach vorn oben, nicht hebeln.",
+    marken: [
+      { x: 83, y: 45, rx: 8, ry: 34, name: "Griff mit Batterie", text: "Links gehalten." },
+      { x: 52, y: 10, rx: 36, ry: 9, name: "Gebogener Spatel", text: "Spitze in die Vallecula." },
+      { x: 58, y: 64, rx: 24, ry: 30, name: "Spatelgrößen 0 bis 4", text: "Erwachsene 3 bis 4." },
+    ],
+  },
+  "oxygenator": {
+    art: "geraet",
+    ort: "Medizinprodukt, Membranoxygenator.",
+    kriterien: [
+      "Oxygenierung: Blutfluss. Decarboxylierung: Gasfluss (Sweep).",
+      "VV-ECMO: ARDS, paO2/FiO2 unter 80 mmHg über 6 Stunden. VA-ECMO: kardiogener Schock, eCPR.",
+      "Komplikation: Blutung, Hämolyse, Harlekin-Syndrom, Beinischämie.",
+    ],
+    schluss: "Rautenförmiger Behälter mit Fasermatte: Oxygenator. Dialysator ist ein schmaler Zylinder ohne Gasanschluss. Austausch bei Koageln oder steigendem Transmembrandruck.",
+    marken: [
+      { x: 35, y: 55, rx: 25, ry: 28, name: "Hohlfasermembran", text: "Polymethylpenten, bis 1,8 m²." },
+      { x: 69, y: 86, rx: 6, ry: 12, name: "Blutanschluss", text: "Verbindung zur Pumpe." },
+      { x: 27, y: 78, rx: 7, ry: 7, name: "Zugang mit Hahn", text: "Probenentnahme." },
+      { x: 43, y: 8, rx: 15, ry: 7, name: "Oberer Anschluss", text: "Halterung und Wasserkreislauf." },
+    ],
+  },
+  "icd-roentgen": {
+    art: "thorax", normalbild: ["normal-thorax"],
+    ort: "Röntgen-Thorax p.-a., Zustand nach ICD-Implantation.",
+    normal: "Kein Fremdmaterial.",
+    kriterien: [
+      "Primärprophylaxe: LVEF bis 35 %, NYHA II bis III trotz drei Monaten Therapie. Sekundär: überlebter Kreislaufstillstand.",
+      "Lage prüfen: Spitze im Apex, kein Knick, kein Pneumothorax.",
+      "Subkutaner ICD: Elektrode parasternal.",
+    ],
+    schluss: "Elektrode mit verdicktem Abschnitt: ICD. Schrittmacherelektroden sind durchgehend dünn. Mehrere Schocks: Elektrophysiologie, Magnet schaltet Therapie aus.",
+    marken: [
+      { x: 83, y: 40, rx: 9, ry: 9, name: "Aggregat links pektoral", text: "Subkutan." },
+      { x: 62, y: 74, rx: 12, ry: 4, name: "Schockwendel im rechten Ventrikel", text: "Dick, röntgendicht." },
+      { x: 44, y: 45, rx: 4, ry: 16, name: "Elektrode in der V. cava superior", text: "Zweite Wendel oder Verlauf." },
+    ],
+  },
+  "blutegel": {
+    art: "geraet",
+    ort: "Hirudo, Annelida, Arzneimittel zur Blutegeltherapie.",
+    kriterien: [
+      "Wirkstoff: Hirudin, direkter Thrombininhibitor. Bivalirudin leitet sich davon ab.",
+      "Indikation: venöse Stauung nach Replantation und Lappenplastik, Gonarthrose.",
+      "Risiko: Aeromonas hydrophila: Ciprofloxacin. Nachblutung bis 24 Stunden.",
+    ],
+    schluss: "Segmentierter Wurm mit zwei Saugnäpfen: Hirudo medicinalis. Kontraindiziert bei Antikoagulation, Hämophilie, Anämie, Immunsuppression. Einmalverwendung.",
+    marken: [
+      { x: 58, y: 45, rx: 11, ry: 30, name: "Segmentierter Körper", text: "Längsstreifen." },
+      { x: 41, y: 87, rx: 7, ry: 5, name: "Hinterer Saugnapf", text: "Haftung." },
+      { x: 53, y: 13, rx: 5, ry: 5, name: "Vorderer Saugnapf", text: "Drei Kiefer." },
+    ],
+  },
+  "pessare": {
+    art: "geraet",
+    ort: "Medizinprodukt, verschiedene Modelle.",
+    kriterien: [
+      "POP-Q 0 bis IV. Indikation: Prolaps, Belastungsinkontinenz, Zervixinsuffizienz (Arabin).",
+      "Lokales Östriol gegen Ulzera, Kontrolle alle 3 bis 6 Monate.",
+      "Komplikation: Fluor, Erosion, Fistel bei Vergessen.",
+    ],
+    schluss: "Silikonkörper unterschiedlicher Form: Vaginalpessare. Kein Kontrazeptivum. Konservative Erstlinie neben Beckenbodentraining.",
+    marken: [
+      { x: 15, y: 35, rx: 11, ry: 12, name: "Siebschalenpessar", text: "Belastungsinkontinenz." },
+      { x: 40, y: 60, rx: 10, ry: 12, name: "Donut oder Ring", text: "Prolaps mittleren Grades." },
+      { x: 67, y: 68, rx: 8, ry: 13, name: "Würfelpessar", text: "Schwerer Prolaps, täglicher Wechsel." },
+      { x: 37, y: 28, rx: 8, ry: 11, name: "Gellhorn- oder Keulenpessar", text: "Schwerer Prolaps." },
+    ],
+  },
+  "larynxmaske": {
+    art: "geraet",
+    ort: "Medizinprodukt, supraglottische Atemwegshilfe.",
+    kriterien: [
+      "Größe nach Gewicht: 3 (30 bis 50 kg), 4 (50 bis 70 kg), 5 (70 bis 100 kg).",
+      "Zweite Generation: Drainagekanal.",
+      "Kontraindikation: nicht nüchtern, Reflux, hoher Beatmungsdruck. Kein Aspirationsschutz.",
+    ],
+    schluss: "Ovale Maske am Tubus: Larynxmaske. Larynxtubus hat zwei Ballons. Rückfallebene bei schwierigem Atemweg und Reanimation.",
+    marken: [
+      { x: 24, y: 44, rx: 15, ry: 10, name: "Aufblasbare Maske", text: "Liegt vor dem Larynxeingang." },
+      { x: 60, y: 38, rx: 22, ry: 6, name: "Tubus", text: "Mit 15-mm-Konnektor." },
+      { x: 50, y: 71, rx: 9, ry: 6, name: "Pilotballon mit Ventil", text: "Cuffdruck bis 60 cmH2O." },
+    ],
+  },
+  "schroepfglaeser": {
+    art: "geraet",
+    ort: "Naturheilkundliches Instrument.",
+    kriterien: [
+      "Trocken: zirkuläre Ekchymosen. Blutig: nach Skarifikation.",
+      "Evidenz: geringer Kurzzeiteffekt bei Nackenschmerz, Studien schwach.",
+      "Risiko: Verbrennung, Infektion, Blutung unter Antikoagulation.",
+    ],
+    schluss: "Dickwandige, kugelige Gläser: Schröpfgläser. Kreisrunde Hämatome am Rücken nicht mit Misshandlung oder Gerinnungsstörung verwechseln.",
+    marken: [
+      { x: 49, y: 50, rx: 12, ry: 23, name: "Bauchiges Glas", text: "Unterdruck durch Erwärmen." },
+      { x: 19, y: 51, rx: 10, ry: 18, name: "Kleineres Glas", text: "Glatter, dicker Rand." },
+      { x: 81, y: 51, rx: 10, ry: 18, name: "Drittes Glas", text: "Verschiedene Durchmesser." },
+    ],
+  },
+  "spaltlampe": {
+    art: "geraet",
+    ort: "Ophthalmologisches Untersuchungsgerät.",
+    kriterien: [
+      "Techniken: diffus, direkter fokaler Spalt, Regredienz, Sklerastreulicht.",
+      "Zusatz: Kobaltblau mit Fluoreszein, Goldmann-Tonometer, 90-dpt-Lupe.",
+      "Tyndall-Phänomen: Eiweiß und Zellen in der Vorderkammer.",
+    ],
+    schluss: "Mikroskop mit schwenkbarem Spaltlicht: Spaltlampe. Autorefraktometer hat keine Okulare für den Untersucher. Erste Untersuchung bei jedem roten Auge.",
+    marken: [
+      { x: 71, y: 38, rx: 12, ry: 7, name: "Binokulares Mikroskop", text: "6- bis 40-fach." },
+      { x: 54, y: 14, rx: 7, ry: 11, name: "Beleuchtungseinheit", text: "Spaltbreite und Winkel einstellbar." },
+      { x: 29, y: 38, rx: 12, ry: 20, name: "Kinn- und Stirnstütze", text: "Fixierung des Patienten." },
+      { x: 62, y: 82, rx: 16, ry: 8, name: "Steuerhebel", text: "Fokussierung." },
+    ],
+  },
+  "hueft-tep": {
+    art: "knochen", normalbild: ["normal-becken"],
+    ort: "Beckenübersicht a.-p., Zustand nach Hüft-TEP links.",
+    normal: "Femurkopf und Azetabulum knöchern, Gelenkspalt gleichmäßig.",
+    kriterien: [
+      "Pfanne: Inklination 40 ± 10°, Anteversion 15 ± 10° (Lewinnek).",
+      "Lockerung: Saum über 2 mm, Migration, Schaftsinterung (Gruen-Zonen 1 bis 7).",
+      "Infekt: CRP, Punktion mit Leukozyten über 3000/µl.",
+    ],
+    schluss: "Schaft plus Pfanne: Totalendoprothese. Duokopfprothese ohne Pfanne. Thromboseprophylaxe 28 bis 35 Tage.",
+    marken: [
+      { x: 72, y: 32, rx: 7, ry: 10, name: "Pfanne mit zentriertem Kopf", text: "Azetabulumkomponente." },
+      { x: 82, y: 62, rx: 5, ry: 24, name: "Femurschaft", text: "Regelrechte Achse." },
+      { x: 25, y: 28, rx: 8, ry: 10, name: "Rechte Hüfte", text: "Nativ." },
+    ],
+  },
+  "hueft-tep-luxation": {
+    art: "knochen", naeherung: ["hueft-tep"],
+    hinweis: "Regelrecht artikulierende Hüft-TEP in der Beckenübersicht, andere Projektion.",
+    ort: "Röntgen Hüfte, axial oder Schrägprojektion.",
+    normal: "Prothesenkopf konzentrisch in der Pfanne.",
+    kriterien: [
+      "Dorsal 80 bis 90 %: Bein verkürzt, innenrotiert, adduziert. Ventral: außenrotiert.",
+      "Häufigkeit 1 bis 3 %, meist innerhalb von drei Monaten.",
+      "Vor Reposition Fraktur ausschließen, N. ischiadicus prüfen.",
+    ],
+    schluss: "Kopf neben der Pfanne: TEP-Luxation. Geschlossene Reposition in Narkose, bei Rezidiv CT der Komponentenlage und Revision, tripolare Pfanne.",
+    marken: [
+      { x: 45, y: 15, rx: 9, ry: 7, krank: true, name: "Prothesenkopf außerhalb der Pfanne", text: "Luxiert." },
+      { x: 27, y: 26, rx: 13, ry: 9, krank: true, name: "Leere Pfanne", text: "Keine Artikulation." },
+      { x: 38, y: 65, rx: 12, ry: 26, name: "Schaft im Femur", text: "Fest." },
+    ],
+  },
+  "hormonspirale-roentgen": {
+    art: "knochen", normalbild: ["normal-becken"],
+    ort: "Beckenübersicht a.-p., Markierung der Quelle.",
+    normal: "Kein Fremdmaterial im kleinen Becken.",
+    kriterien: [
+      "Bariumsulfat im Kunststoff macht den Träger sichtbar, Silberring bei manchen Modellen.",
+      "Indikation: Fäden fehlen und Sonographie leer: Expulsion oder Perforation.",
+      "Levonorgestrel 13,5 bis 52 mg, 3 bis 8 Jahre.",
+    ],
+    schluss: "T-Form im kleinen Becken: Intrauterinpessar. Kupfermodelle sind deutlich dichter. Intraperitoneale Lage: laparoskopische Entfernung.",
+    marken: [
+      { x: 53, y: 43, rx: 7, ry: 8, name: "T-förmiges Implantat", text: "Mittellinie, schwach röntgendicht." },
+      { x: 20, y: 62, rx: 9, ry: 9, name: "Rechte Hüfte", text: "Orientierung." },
+      { x: 50, y: 74, rx: 5, ry: 7, name: "Symphyse", text: "Orientierung." },
+    ],
+  },
+  "ilizarov": {
+    art: "geraet",
+    ort: "Unterschenkel, Zustand nach Montage.",
+    kriterien: [
+      "Distraktionsosteogenese: Latenz 5 bis 7 Tage, 1 mm pro Tag in vier Schritten.",
+      "Indikation: Beinlängendifferenz, Pseudarthrose, Segmentdefekt, offene Fraktur.",
+      "Komplikation: Pin-Infekt, Gelenkkontraktur, Nervenläsion.",
+    ],
+    schluss: "Ringe mit gespannten Drähten: Ilizarov-Fixateur. Unilateraler Fixateur hat Schanz-Schrauben. Fixateurzeit etwa ein Monat pro Zentimeter.",
+    marken: [
+      { x: 60, y: 32, rx: 22, ry: 10, name: "Proximaler oder distaler Ring", text: "Zirkulär." },
+      { x: 66, y: 66, rx: 28, ry: 22, name: "Weiterer Ring", text: "Mit Gewindestangen verbunden." },
+      { x: 40, y: 53, rx: 7, ry: 9, name: "Transossäre Drähte", text: "Unter Spannung." },
+    ],
+  },
+  "wendl-tubus": {
+    art: "geraet",
+    ort: "Medizinprodukt, nasopharyngeale Atemwegshilfe, verpackt.",
+    kriterien: [
+      "Größe Frau 28, Mann 30 bis 32 Charrière.",
+      "Wird bei erhaltenem Würgereflex toleriert.",
+      "Kontraindikation: Schädelbasisfraktur, Koagulopathie.",
+    ],
+    schluss: "Weicher Tubus mit Trichter: Wendl-Tubus. Guedel ist starr und oral. Mit Lidocain-Gel entlang des Nasenbodens einführen. Kein Aspirationsschutz.",
+    marken: [
+      { x: 21, y: 46, rx: 6, ry: 8, name: "Trichterförmiges Ende", text: "Verhindert Aspiration." },
+      { x: 52, y: 40, rx: 24, ry: 9, name: "Weicher, gebogener Tubus", text: "Länge: Nasenspitze bis Ohrläppchen." },
+      { x: 85, y: 53, rx: 5, ry: 6, name: "Abgeschrägte Spitze", text: "Zum Septum gerichtet." },
+    ],
+  },
+  "tips": {
+    art: "angio",
+    ort: "Portale Phlebographie über transjugulären Zugang.",
+    normal: "Kontrastmittel fließt über die V. portae in die Leber, kein Shunt.",
+    kriterien: [
+      "Indikation: refraktärer Aszites, Varizenrezidiv, präemptiv innerhalb von 72 Stunden bei Child C bis 13 Punkte oder B mit aktiver Blutung.",
+      "Ziel: Druckgradient unter 12 mmHg.",
+      "Kontraindikation: Herzinsuffizienz, Enzephalopathie, Bilirubin über 3 bis 5 mg/dl.",
+    ],
+    schluss: "Katheter von der Lebervene in die Pfortader: TIPS. Leberbiopsie endet im Parenchym. Folge: hepatische Enzephalopathie bei etwa 30 %. Kontrolle mit Duplex.",
+    marken: [
+      { x: 47, y: 35, rx: 5, ry: 32, name: "Transhepatischer Trakt", text: "Zwischen Leber- und Pfortader." },
+      { x: 52, y: 65, rx: 10, ry: 14, name: "V. portae", text: "Kontrastiert." },
+      { x: 72, y: 82, rx: 8, ry: 16, name: "Führungsdraht", text: "In der V. mesenterica superior oder V. lienalis." },
+    ],
+  },
+  "applanationstonometrie": {
+    art: "geraet",
+    ort: "Blick durch die Spaltlampe, Kobaltblau, Fluoreszein.",
+    kriterien: [
+      "Ablesung: Innenränder der Halbkreise berühren sich.",
+      "Normal 10 bis 21 mmHg. Hornhautdicke: dünn unterschätzt, dick überschätzt.",
+      "Glaukomdiagnose: Papille, Gesichtsfeld, OCT. Normaldruckglaukom möglich.",
+    ],
+    schluss: "Zwei grüne Halbkreise: Goldmann-Tonometrie. Erosio färbt flächig. Nicht bei Bulbusverletzung oder Keratitis.",
+    marken: [
+      { x: 44, y: 40, rx: 8, ry: 12, name: "Oberer Halbkreis", text: "Fluoreszierend." },
+      { x: 57, y: 53, rx: 8, ry: 10, name: "Unterer Halbkreis", text: "Versetzt." },
+      { x: 50, y: 46, rx: 15, ry: 20, name: "Applanationsfläche", text: "Durchmesser 3,06 mm." },
+    ],
+  },
+  "lvad-roentgen": {
+    art: "thorax", normalbild: ["normal-thorax"],
+    ort: "Röntgen-Thorax p.-a., Zustand nach LVAD- und ICD-Implantation.",
+    normal: "Kein Fremdmaterial, Herz-Thorax-Quotient bis 0,5.",
+    kriterien: [
+      "Bridge to transplant, to recovery oder Destinationstherapie. INTERMACS 2 bis 4.",
+      "Kontinuierlicher Fluss: Puls oft nicht tastbar, MAD per Doppler 70 bis 85 mmHg.",
+      "Komplikation: Driveline-Infekt, Schlaganfall, gastrointestinale Blutung, Rechtsherzversagen.",
+    ],
+    schluss: "Metalldichte Pumpe am Apex: LVAD. Fehlender Puls heißt nicht Kreislaufstillstand: Auskultation, MAD, Kapnographie. Reanimation bei fehlender Perfusion.",
+    marken: [
+      { x: 78, y: 74, rx: 10, ry: 9, name: "Pumpe an der Herzspitze", text: "Zentrifugalpumpe." },
+      { x: 74, y: 29, rx: 9, ry: 9, name: "ICD-Aggregat", text: "Links pektoral." },
+      { x: 44, y: 50, rx: 4, ry: 16, name: "Schockelektrode", text: "Rechtes Herz." },
+    ],
+  },
+  "guedel-tubus": {
+    art: "geraet",
+    ort: "Medizinprodukt, oropharyngeale Atemwegshilfe, fünf Größen.",
+    kriterien: [
+      "Länge: Mundwinkel bis Ohrläppchen oder Kieferwinkel.",
+      "Einlage um 180° gedreht, beim Kind mit Spatel ohne Drehung.",
+      "Nur bei fehlendem Würgereflex.",
+    ],
+    schluss: "Starrer, S-förmiger Tubus mit Beißblock: Guedel-Tubus. Zu kurz: drückt die Zunge zurück. Zu lang: verlegt die Epiglottis. Toleranz zeigt tiefe Bewusstlosigkeit: Atemweg sichern.",
+    marken: [
+      { x: 23, y: 76, rx: 7, ry: 7, name: "Farbcodierter Beißblock", text: "Größenkennzeichnung." },
+      { x: 30, y: 40, rx: 14, ry: 22, name: "Gebogener Teil", text: "Liegt auf dem Zungengrund." },
+      { x: 85, y: 53, rx: 7, ry: 14, name: "Kleinste Größe", text: "Kind." },
+    ],
+  },
+  "kapselendoskopie": {
+    art: "geraet",
+    ort: "Medizinprodukt, Maßstab in Millimetern.",
+    kriterien: [
+      "Indikation: okkulte Blutung nach negativer Gastro- und Koloskopie, Morbus Crohn, Polyposis.",
+      "Kontraindikation: Stenose (Patency-Kapsel), Schluckstörung, vor MRT.",
+      "Retention 1 bis 2 %, bei Crohn bis 5 bis 13 %.",
+    ],
+    schluss: "Kapsel mit Linse und Leuchtdioden: Kapselendoskop. Biopsie nicht möglich, dafür Ballonenteroskopie. Passage nach 24 bis 48 Stunden.",
+    marken: [
+      { x: 70, y: 43, rx: 8, ry: 18, name: "Transparente Kuppel mit Optik", text: "LED und Kamera." },
+      { x: 38, y: 43, rx: 27, ry: 18, name: "Kapselkörper", text: "Batterie und Sender, etwa 26 × 11 mm." },
+    ],
+  },
+  "portkatheter": {
+    art: "geraet",
+    ort: "Region infraklavikulär, Zustand nach Implantation.",
+    kriterien: [
+      "Punktion nur mit Huber-Nadel (tangentialer Schliff), aseptisch.",
+      "Kein Rückfluss: Lagewechsel, Alteplase. Schwellung bei Injektion: Diskonnektion.",
+      "Infektion: Differential Time to Positivity über 2 Stunden. S. aureus oder Candida: Explantation.",
+    ],
+    schluss: "Runde, derbe Schwellung infraklavikulär mit Narbe: Port. Schrittmacher ist größer und flacher. Indikation: Chemotherapie, parenterale Ernährung.",
+    marken: [
+      { x: 57, y: 58, rx: 7, ry: 8, name: "Subkutane Vorwölbung", text: "Portkammer." },
+      { x: 53, y: 46, rx: 6, ry: 5, name: "Operationsnarbe", text: "Quer." },
+      { x: 45, y: 25, rx: 12, ry: 8, name: "Klavikula", text: "Orientierung." },
+    ],
+  },
+  "portkatheter-roentgen": {
+    art: "thorax", normalbild: ["normal-thorax"],
+    ort: "Röntgen-Thorax p.-a., Zustand nach Portimplantation rechts.",
+    normal: "Kein Fremdmaterial.",
+    kriterien: [
+      "Spitze: kavoatrialer Übergang, etwa 2 Wirbelkörper unterhalb der Karina.",
+      "Pinch-off zwischen Klavikula und erster Rippe: Bruchgefahr.",
+      "Pneumothorax nach Punktion ausschließen.",
+    ],
+    schluss: "Runde Kammer mit dünnem Katheter bis zur oberen Hohlvene: Port. Schrittmacherelektroden enden im Herzen. EKG-Klebeelektroden haben keinen Katheter.",
+    marken: [
+      { x: 33, y: 39, rx: 5, ry: 5, name: "Portkammer", text: "Ringförmig, metalldicht." },
+      { x: 43, y: 32, rx: 7, ry: 12, name: "Katheterverlauf", text: "Zur V. cava superior." },
+      { x: 60, y: 62, rx: 9, ry: 12, name: "Herzschatten", text: "Regelrecht." },
+    ],
+  },
+  "da-vinci": {
+    art: "geraet",
+    ort: "Operationssaal, Patientenwagen.",
+    kriterien: [
+      "Aufbau: Konsole, Patientenwagen, Videoturm. Sieben Freiheitsgrade.",
+      "Einsatz: Prostatektomie, partielle Nephrektomie, Hysterektomie, Rektumresektion.",
+      "Onkologische Ergebnisse meist gleichwertig zur Laparoskopie.",
+    ],
+    schluss: "Mehrarmiger Turm am Tisch: Telemanipulator, kein autonomer Roboter. Zervixkarzinom: minimalinvasiv schlechteres Überleben (LACC). Notfall: rasch abdocken.",
+    marken: [
+      { x: 45, y: 25, rx: 26, ry: 18, name: "Mehrarmiger Instrumententräger", text: "Drei bis vier Arme." },
+      { x: 50, y: 52, rx: 44, ry: 8, name: "Operationstisch", text: "Mit Trokarplatte." },
+      { x: 63, y: 10, rx: 7, ry: 9, name: "Säule", text: "Höhenverstellbar." },
+    ],
+  },
+  "pinard-hoerrohr": {
+    art: "geraet",
+    ort: "Geburtshilfliches Instrument.",
+    kriterien: [
+      "Fetale Herzfrequenz ab SSW 18 bis 20, normal 110 bis 160/min.",
+      "Position: fetaler Rücken, Leopold-Handgriffe.",
+      "Mütterlichen Puls gleichzeitig tasten.",
+    ],
+    schluss: "Trichterförmiges Holzrohr: Pinard-Hörrohr. Laennec-Stethoskop ist zylindrisch. Bei Risikoschwangerschaft CTG.",
+    marken: [
+      { x: 27, y: 59, rx: 9, ry: 9, name: "Trichter", text: "Auf den Bauch." },
+      { x: 82, y: 53, rx: 9, ry: 8, name: "Ohrplatte", text: "Zum Ohr des Untersuchers." },
+      { x: 53, y: 57, rx: 18, ry: 6, name: "Hohler Schaft", text: "Holz." },
+    ],
+  },
+  "larynxtubus": {
+    art: "geraet",
+    ort: "Atemwegsmodell mit eingeführtem Tubus.",
+    kriterien: [
+      "Größe nach Körperlänge: 3 bis 155 cm, 4 bis 180 cm, 5 darüber.",
+      "Beide Cuffs über einen Schlauch, Druck bis 60 cmH2O.",
+      "Drainagekanal für Magensonde.",
+    ],
+    schluss: "Zwei Ballons, einer pharyngeal, einer ösophageal: Larynxtubus. Larynxmaske hat eine ovale Maske. Im Rettungsdienst Alternative zur Intubation. Zungenschwellung bei Überblähung.",
+    marken: [
+      { x: 64, y: 42, rx: 6, ry: 9, name: "Pharyngealer Cuff", text: "Dichtet nach oben ab." },
+      { x: 46, y: 53, rx: 6, ry: 4, name: "Ösophagealer Cuff", text: "Verschließt den Ösophagus." },
+      { x: 71, y: 18, rx: 5, ry: 14, name: "Konnektor und Tubusschaft", text: "Zahnreihenmarkierung." },
+    ],
+  },
+  "reflexhammer": {
+    art: "geraet",
+    ort: "Neurologisches Instrument.",
+    kriterien: [
+      "Bizeps C5/6, Brachioradialis C6, Trizeps C7, Patella L3/4, Achilles S1.",
+      "Graduierung 0 bis 4+. Klonus unerschöpflich: Pyramidenbahn.",
+      "Bahnung: Jendrassik-Handgriff.",
+    ],
+    schluss: "Dreieckskopf auf Metallstiel: Reflexhammer nach Taylor. Trömner und Queen Square haben andere Köpfe. Seitendifferenz zählt mehr als die Stärke.",
+    marken: [
+      { x: 85, y: 47, rx: 11, ry: 30, name: "Dreieckiger Gummikopf", text: "Modell nach Taylor." },
+      { x: 40, y: 44, rx: 38, ry: 12, name: "Metallgriff", text: "Spitzes Ende für den Babinski-Reflex." },
+    ],
+  },
+  "otoskop": {
+    art: "geraet",
+    ort: "Diagnostisches Instrument.",
+    kriterien: [
+      "Erwachsener: Ohrmuschel nach hinten oben, Säugling nach hinten unten.",
+      "Normal: perlgrau, Lichtreflex vorn unten (rechts 5 Uhr, links 7 Uhr).",
+      "Pneumatische Otoskopie: verminderte Beweglichkeit bei Erguss.",
+    ],
+    schluss: "Trichter und Lupe: Otoskop. Ophthalmoskop hat eine Rekoss-Scheibe statt Trichter.",
+    marken: [
+      { x: 80, y: 36, rx: 5, ry: 8, name: "Ohrtrichter", text: "Größe 2,5 bis 4 mm." },
+      { x: 70, y: 22, rx: 8, ry: 13, name: "Lupenkopf", text: "Zwei- bis dreifach." },
+      { x: 35, y: 62, rx: 27, ry: 24, name: "Batteriegriff", text: "Halogen oder LED." },
+    ],
+  },
+  "butterfly-kanuele": {
+    art: "geraet",
+    ort: "Medizinprodukt zur Venenpunktion.",
+    kriterien: [
+      "Reihenfolge: Blutkultur, Citrat, Serum, Heparin, EDTA, Fluorid.",
+      "Erstes Röhrchen verwerfen vor Citrat: Schlauchtotraum.",
+      "Sicherheitsmechanismus gegen Nadelstich (TRBA 250).",
+    ],
+    schluss: "Stahlnadel mit Flügeln und Schlauch: Butterfly. Venenverweilkanüle: Kunststoff bleibt liegen. Nadelstich: bluten lassen, desinfizieren, HIV-PEP innerhalb von 2 Stunden.",
+    marken: [
+      { x: 75, y: 35, rx: 11, ry: 14, name: "Flügel", text: "Zum Halten und Fixieren." },
+      { x: 69, y: 22, rx: 5, ry: 7, name: "Stahlkanüle", text: "21 bis 25 Gauge." },
+      { x: 24, y: 38, rx: 13, ry: 24, name: "Adapter", text: "Für Vakuumröhrchen." },
+    ],
+  },
+  "knochenmarkstanze": {
+    art: "geraet",
+    ort: "Medizinprodukt, Jamshidi-Nadel.",
+    kriterien: [
+      "Ort: Spina iliaca posterior superior.",
+      "Aspirat: Zytologie, Durchflusszytometrie, Genetik. Stanze: Histologie, mindestens 1,5 cm.",
+      "Punctio sicca: Haarzellleukämie, Myelofibrose.",
+    ],
+    schluss: "Hohlnadel mit T-Griff: Jamshidi-Nadel. Intraossärer Zugang ist kürzer. Thrombozytopenie ist keine Kontraindikation, Kompression. Sternum nur zur Aspiration.",
+    marken: [
+      { x: 52, y: 24, rx: 44, ry: 9, name: "T-förmiger Griff", text: "Kraftübertragung." },
+      { x: 50, y: 80, rx: 5, ry: 16, name: "Hohlnadel", text: "8 bis 13 Gauge." },
+      { x: 51, y: 13, rx: 12, ry: 6, name: "Mandrin", text: "Verschließt beim Vorschub." },
+    ],
+  },
+  "peak-flow-meter": {
+    art: "geraet",
+    ort: "Diagnostisches Instrument zur Selbstmessung.",
+    kriterien: [
+      "Bester von drei Werten. Sollwert nach Alter, Größe, Geschlecht.",
+      "Tagesvariabilität über 10 % (Kind 13 %): Asthma.",
+      "Anfall: mittel unter 80 bis 50 %, schwer unter 50 %, lebensbedrohlich unter 33 %.",
+    ],
+    schluss: "Rohr mit Skala und Zeiger: Peak-Flow-Meter. Spirometer misst Volumen und Fluss. Ampelschema: grün über 80, gelb 50 bis 80, rot unter 50 % des Bestwerts.",
+    marken: [
+      { x: 24, y: 68, rx: 20, ry: 20, name: "Mundstück", text: "Dicht umschließen." },
+      { x: 79, y: 29, rx: 14, ry: 12, name: "Skala mit Zeiger", text: "l/min." },
+    ],
+  },
+  "dialysegeraet": {
+    art: "geraet",
+    ort: "Dialysezentrum.",
+    kriterien: [
+      "AEIOU: Azidose, Elektrolyte (Kalium), Intoxikation, Overload, Urämie.",
+      "Diffusion (Hämodialyse), Konvektion (Hämofiltration). Kt/V ab 1,2.",
+      "Zugang: Cimino-Fistel, Rule of 6s.",
+    ],
+    schluss: "Gerät mit Blutpumpe und Dialysator: Hämodialyse. Dysäquilibrium bei zu schneller Harnstoffsenkung, Hypotonie, Luftembolie. Fistelarm: kein Blutdruck, keine Punktion.",
+    marken: [
+      { x: 29, y: 32, rx: 7, ry: 8, name: "Bildschirm", text: "Fluss, Drücke, Ultrafiltration." },
+      { x: 26, y: 55, rx: 13, ry: 13, name: "Blutpumpe und Schläuche", text: "200 bis 400 ml/min." },
+      { x: 65, y: 55, rx: 25, ry: 26, name: "Behandlungsliege", text: "3 × 4 bis 5 Stunden pro Woche." },
+    ],
+  },
+  "knie-tep": {
+    art: "knochen", normalbild: ["normal-knie-ap"],
+    ort: "Röntgen Knie a.-p., Zustand nach Totalendoprothese.",
+    normal: "Kondylen und Tibiaplateau knöchern, Gelenkspalt gleichmäßig.",
+    kriterien: [
+      "Achse: mechanisch 180 ± 3°.",
+      "Lockerung: progredienter Saum über 2 mm. Inlayverschleiß: Spaltverschmälerung.",
+      "Frühinfekt unter 4 Wochen: Débridement und Inlaywechsel. Spät: Wechsel.",
+    ],
+    schluss: "Femurschild plus Tibiaplattform: bikondyläre Knie-TEP. Schlittenprothese ersetzt ein Kompartiment. Endokarditisprophylaxe bei Zahneingriff nicht routinemäßig.",
+    marken: [
+      { x: 48, y: 27, rx: 29, ry: 18, name: "Femurkomponente", text: "Oberflächenersatz." },
+      { x: 48, y: 57, rx: 32, ry: 14, name: "Tibiaplateau mit Kiel", text: "Zementiert oder zementfrei." },
+      { x: 48, y: 44, rx: 30, ry: 3, name: "Polyethylen-Inlay", text: "Strahlentransparent." },
+    ],
+  },
+  "marknagel": {
+    art: "knochen",
+    ort: "Röntgen Unterschenkel, zwei Ebenen, Zustand nach Osteosynthese.",
+    normal: "Tibia und Fibula ohne Implantat, Kortikalis durchgehend.",
+    kriterien: [
+      "Indikation: Schaftfraktur Tibia oder Femur. Vorteil: weichteilschonend, frühe Belastung.",
+      "Komplikation: Kompartmentsyndrom, Fettembolie, vorderer Knieschmerz, Rotationsfehler.",
+      "Pseudarthrose: fehlende Heilung nach 6 bis 9 Monaten.",
+    ],
+    schluss: "Nagel in der Markhöhle mit Querschrauben: Verriegelungsmarknagel. Dynamisierung nach 8 bis 12 Wochen. Zunehmender Schmerz bei passiver Dehnung: Faszienspaltung.",
+    marken: [
+      { x: 29, y: 50, rx: 4, ry: 42, name: "Tibiamarknagel", text: "Intramedullär." },
+      { x: 28, y: 12, rx: 9, ry: 5, name: "Proximale Verriegelung", text: "Statisch oder dynamisch." },
+      { x: 19, y: 77, rx: 4, ry: 15, name: "Plattenosteosynthese der Fibula", text: "Distal." },
+    ],
+  },
+  "schrittmacher-roentgen": {
+    art: "thorax", normalbild: ["normal-thorax"],
+    ort: "Röntgen-Thorax p.-a., Zustand nach Schrittmacherimplantation rechts.",
+    normal: "Kein Fremdmaterial.",
+    kriterien: [
+      "Einkammer: eine Elektrode. Zweikammer: zusätzlich rechter Vorhof. CRT: Koronarsinus.",
+      "Dislokation: Exit-Block. Perforation: Schluckauf, Perikarderguss.",
+      "Twiddler-Syndrom: aufgewickelte Elektrode.",
+    ],
+    schluss: "Eine dünne Elektrode in den rechten Ventrikel: Einkammersystem (VVI), meist bei Vorhofflimmern. Schockwendel fehlt. Taschenrötung: Infekt, Systementfernung.",
+    marken: [
+      { x: 18, y: 39, rx: 7, ry: 7, name: "Aggregat rechts pektoral", text: "Ein Kabel." },
+      { x: 41, y: 45, rx: 4, ry: 25, name: "Elektrodenverlauf", text: "V. cava superior." },
+      { x: 68, y: 93, rx: 6, ry: 5, name: "Elektrodenspitze", text: "Apex des rechten Ventrikels." },
+    ],
+  },
+  "mechanische-herzklappe": {
+    art: "geraet",
+    ort: "Medizinprodukt, Sammlung historischer und aktueller Modelle.",
+    kriterien: [
+      "INR Aorta 2,0 bis 3,0, Mitralis 2,5 bis 3,5. Direkte orale Antikoagulanzien kontraindiziert.",
+      "Klick fehlt oder ist gedämpft: Thrombose, Durchleuchtung oder CT.",
+      "Mechanisch bevorzugt unter 50 (Aorta) bis 60 bis 65 Jahren (Mitralis).",
+    ],
+    schluss: "Nahtring mit starren Flügeln: mechanische Prothese. Bioprothesen haben Gewebesegel und degenerieren in 10 bis 20 Jahren. Endokarditisprophylaxe bei Zahneingriffen.",
+    marken: [
+      { x: 81, y: 50, rx: 10, ry: 10, name: "Doppelflügelklappe", text: "Heutiger Standard." },
+      { x: 20, y: 20, rx: 9, ry: 9, name: "Weiteres Modell", text: "Scheibe mit Haltebügeln." },
+      { x: 82, y: 81, rx: 10, ry: 10, name: "Modell mit Bügel", text: "Älterer Bautyp." },
+    ],
+  },
+  "tavi-roentgen": {
+    art: "thorax", normalbild: ["normal-thorax"],
+    ort: "Röntgen-Thorax p.-a., Zustand nach TAVI.",
+    normal: "Kein Fremdmaterial, Aortenklappe nicht sichtbar.",
+    kriterien: [
+      "Indikation: schwere Aortenstenose (Fläche bis 1,0 cm², Gradient ab 40 mmHg, Vmax ab 4 m/s), ab 70 bis 75 Jahren oder hohes Risiko.",
+      "Komplikation: AV-Block mit Schrittmacher bis 17 %, paravalvuläres Leck, Schlaganfall, Gefäßverletzung.",
+      "Danach ASS lebenslang.",
+    ],
+    schluss: "Zylindrisches Gitter ohne Sternalcerclagen: kathetergestützte Klappe. Chirurgische Klappen zeigen einen geschlossenen Ring. CT-Planung des Annulus.",
+    marken: [
+      { x: 53, y: 58, rx: 7, ry: 8, name: "Stentgeflecht in Aortenklappenposition", text: "Zart, im Bild schwach." },
+      { x: 57, y: 34, rx: 7, ry: 9, name: "Aortenbogen", text: "Sklerosiert." },
+      { x: 22, y: 45, rx: 12, ry: 22, name: "Rechte Lunge", text: "Vermehrte Zeichnung." },
+    ],
+  },
+  "kavafilter": {
+    art: "abdomen",
+    ort: "Röntgen Abdomen a.-p.",
+    normal: "Kein Fremdmaterial paravertebral.",
+    kriterien: [
+      "Indikation: akute Lungenembolie oder proximale Thrombose mit absoluter Kontraindikation zur Antikoagulation.",
+      "Lage: infrarenal, Spitze in Höhe der Nierenvenen (L1/L2).",
+      "Komplikation: Kavathrombose, Migration, Perforation, Fraktur.",
+    ],
+    schluss: "Konisches Drahtgestell rechts der Wirbelsäule: Vena-cava-Filter. Aortenstent liegt links und ist röhrenförmig. Rückholbar, sobald Antikoagulation möglich ist.",
+    marken: [
+      { x: 35, y: 35, rx: 5, ry: 13, name: "Schirmartiger Filter", text: "V. cava inferior, rechts paravertebral." },
+      { x: 55, y: 45, rx: 8, ry: 28, name: "Lendenwirbelsäule", text: "Orientierung." },
+      { x: 50, y: 85, rx: 24, ry: 9, name: "Becken", text: "Orientierung." },
+    ],
+  },
+  "geburtszange": {
+    art: "geraet",
+    ort: "Geburtshilfliches Instrument.",
+    kriterien: [
+      "Voraussetzung: Muttermund vollständig, Blase gesprungen, Kopf ab +2 (Beckenmitte bis Beckenboden), Lage bekannt, Blase entleert.",
+      "Indikation: pathologisches CTG, protrahierte Austreibung, Erschöpfung.",
+      "Komplikation: Dammriss III bis IV, Fazialisparese, Hämatom.",
+    ],
+    schluss: "Gekreuzte Löffel mit Kopfkrümmung: Forzeps. Vakuum: mehr Kephalhämatome, weniger mütterliche Verletzung. Kein Vakuum unter 34 bis 36 Wochen.",
+    marken: [
+      { x: 50, y: 33, rx: 7, ry: 6, name: "Schloss", text: "Kreuzung der Blätter." },
+      { x: 52, y: 70, rx: 28, ry: 22, name: "Löffel mit Kopfkrümmung", text: "Fassen beidseits die Parietalregion." },
+      { x: 47, y: 13, rx: 30, ry: 6, name: "Griffe", text: "Mit Haken." },
+    ],
+  },
+  "cusco-spekulum": {
+    art: "geraet",
+    ort: "Gynäkologisches Instrument.",
+    kriterien: [
+      "Einführung: geschlossen, schräg oder quer, angewärmt, dorsal gerichtet.",
+      "Einstellung der Portio: Zytologie, HPV-Test, Essigprobe.",
+      "Kristeller: zweiteilig, zwei Hände, Assistenz.",
+    ],
+    schluss: "Zweiblättriges, selbsthaltendes Instrument: Cusco-Spekulum. Nasenspekulum ist klein ohne Stellschraube dieser Art.",
+    marken: [
+      { x: 60, y: 20, rx: 28, ry: 12, name: "Oberes Blatt", text: "Spreizbar." },
+      { x: 65, y: 48, rx: 24, ry: 12, name: "Unteres Blatt", text: "Schnabelform." },
+      { x: 25, y: 57, rx: 10, ry: 10, name: "Stellschraube", text: "Selbsthaltend." },
+    ],
+  },
+  "verhuetungsstaebchen": {
+    art: "geraet",
+    ort: "Medizinprodukt, Maßband in Zentimetern.",
+    kriterien: [
+      "Wirkdauer 3 Jahre, Pearl-Index unter 0,1.",
+      "Lage: subkutan am nicht dominanten Oberarm über dem Trizeps, 8 bis 10 cm proximal des Epicondylus medialis.",
+      "Nicht tastbar: Sonographie, Röntgen, Etonogestrelspiegel.",
+    ],
+    schluss: "Biegsames Stäbchen: Gestagenimplantat. Häufigster Abbruchgrund: Blutungsstörung. Wirkverlust durch Enzyminduktoren wie Rifampicin und Carbamazepin.",
+    marken: [
+      { x: 47, y: 25, rx: 24, ry: 7, name: "Etonogestrel-Implantat", text: "4 cm × 2 mm, flexibel." },
+      { x: 60, y: 67, rx: 28, ry: 11, name: "Maßband", text: "Größenangabe." },
+    ],
+  },
+  "dermatoskop": {
+    art: "geraet",
+    ort: "Diagnostisches Instrument.",
+    kriterien: [
+      "Zwei-Schritt-Algorithmus: melanozytär ja oder nein, dann benigne oder maligne.",
+      "ABCD-Regel (Stolz), 7-Punkte-Checkliste, 3-Punkte-Regel.",
+      "Erhöht die Sensitivität für Melanome von etwa 70 auf 90 % bei Geübten.",
+    ],
+    schluss: "Beleuchtete Lupe mit Kontaktscheibe: Dermatoskop. Otoskop trägt einen Trichter. Auch zum Nachweis von Skabies und Haarerkrankungen.",
+    marken: [
+      { x: 18, y: 50, rx: 11, ry: 18, name: "Optischer Kopf", text: "10-fache Vergrößerung." },
+      { x: 68, y: 46, rx: 28, ry: 14, name: "Batteriegriff", text: "Beleuchtung." },
+      { x: 16, y: 62, rx: 7, ry: 7, name: "Kontaktscheibe", text: "Mit Immersion oder polarisiert." },
+    ],
+  },
+  "mikrotom": {
+    art: "geraet",
+    ort: "Histologisches Laborgerät.",
+    kriterien: [
+      "Ablauf: Formalin 4 %, Entwässerung, Einbettung, Schnitt, Färbung.",
+      "Kryostat: Gefrierschnitt bei −20 °C, 10 bis 20 Minuten.",
+      "Elektronenmikroskopie: Ultramikrotom, 50 bis 100 nm, Glutaraldehyd.",
+    ],
+    schluss: "Gerät mit Blockhalter, Klinge und Handrad: Rotationsmikrotom. Kryostat steht in einer Kühlkammer. Schnellschnitt klärt Resektionsrand und Dignität.",
+    marken: [
+      { x: 47, y: 48, rx: 7, ry: 6, name: "Blockhalter", text: "Paraffinblock." },
+      { x: 45, y: 63, rx: 18, ry: 9, name: "Messerhalter", text: "Einmalklinge." },
+      { x: 82, y: 46, rx: 9, ry: 8, name: "Handrad", text: "Vorschub 2 bis 5 µm." },
+      { x: 58, y: 18, rx: 14, ry: 7, name: "Paraffinblöcke", text: "Eingebettetes Gewebe." },
+    ],
+  },
+  "pulsoxymeter": {
+    art: "geraet",
+    ort: "Diagnostisches Instrument am Finger.",
+    kriterien: [
+      "Prinzip: Absorption bei 660 und 940 nm, pulsatiler Anteil.",
+      "Normal 95 bis 99 %. Ziel: 92 bis 96 %, bei COPD mit Hyperkapnie 88 bis 92 %.",
+      "Fehler: CO falsch hoch, Methämoglobin um 85 %, dunkle Haut leicht überschätzt.",
+    ],
+    schluss: "Fingerclip mit Digitalanzeige: Pulsoxymeter. Misst keine Ventilation, dafür Kapnographie oder Blutgasanalyse. Rauchgas: CO-Oxymetrie.",
+    marken: [
+      { x: 38, y: 42, rx: 20, ry: 24, name: "Fingerclip mit Anzeige", text: "SpO2 und Puls." },
+      { x: 65, y: 50, rx: 12, ry: 14, name: "Finger", text: "Nagellack und Kälte stören." },
+    ],
+  },
+  "retina-oct": {
+    art: "oct",
+    ort: "OCT der Makula, horizontal, Falschfarben, beschriftet.",
+    kriterien: [
+      "Schichten von innen: Nervenfaserschicht, Ganglienzellen, innere plexiforme, innere Körnerschicht, äußere plexiforme, äußere Körnerschicht, ellipsoide Zone, Pigmentepithel.",
+      "Zentrale Netzhautdicke etwa 250 bis 280 µm.",
+      "Prinzip: Interferometrie mit Infrarotlicht, axiale Auflösung 3 bis 5 µm.",
+    ],
+    schluss: "Querschnitt mit Foveagrube und regelrechter Schichtung: Normalbefund in der OCT. Fluoreszein-Angiographie zeigt die Aufsicht. Indikation: Makulaödem, AMD, Glaukom.",
+    marken: [
+      { x: 48, y: 25, rx: 12, ry: 14, name: "Foveola", text: "Physiologische Einsenkung." },
+      { x: 85, y: 22, rx: 14, ry: 10, name: "Nervenfaserschicht", text: "Hochreflektiv." },
+      { x: 25, y: 47, rx: 22, ry: 7, name: "Retinales Pigmentepithel", text: "Hochreflektives Band." },
+      { x: 78, y: 65, rx: 18, ry: 12, name: "Choroidea", text: "Unter dem Pigmentepithel." },
+    ],
+  },
+  "nabelschnurklemme": {
+    art: "geraet",
+    ort: "Medizinprodukt, geburtshilflich.",
+    kriterien: [
+      "Abnabeln nach 1 bis 3 Minuten: mehr Eisen, bei Frühgeborenen geringere Letalität.",
+      "Klemme 2 bis 3 cm vom Nabel, zwei Arterien und eine Vene prüfen.",
+      "Singuläre Nabelarterie: Nierensonographie erwägen. Nabelschnur-pH ab 7,20 normal.",
+    ],
+    schluss: "Kunststoffklemme mit Zähnen und Rastverschluss: Nabelschnurklemme. Abfall des Stumpfs nach 5 bis 14 Tagen, über 3 bis 4 Wochen: Leukozytenadhäsionsdefekt.",
+    marken: [
+      { x: 50, y: 32, rx: 26, ry: 10, name: "Gezahnte Branche", text: "Verhindert Abrutschen." },
+      { x: 87, y: 47, rx: 8, ry: 11, name: "Scharnier", text: "Federnd." },
+      { x: 15, y: 72, rx: 8, ry: 13, name: "Rastverschluss", text: "Nicht wieder lösbar." },
+    ],
+  },
+  "schweitzer": {
+    art: "geschichte",
+    ort: "Porträtfotografie.",
+    kriterien: [
+      "1875 bis 1965. Arzt, Theologe, Organist.",
+      "1913 Gründung des Spitals in Lambaréné, Gabun: Lepra, Schlafkrankheit, Malaria.",
+      "Friedensnobelpreis für 1952. Leitgedanke: Ehrfurcht vor dem Leben.",
+    ],
+    schluss: "Das Porträt gehört in den Bereich Tropenmedizin und Medizinethik. Heute wird sein Werk auch im kolonialen Zusammenhang kritisch gelesen.",
+    marken: [
+      { x: 42, y: 60, rx: 30, ry: 10, name: "Buschiger Schnurrbart", text: "Bekanntes Erscheinungsbild der späten Jahre." },
+      { x: 40, y: 90, rx: 24, ry: 7, name: "Hemdkragen", text: "Zivile Kleidung, 20. Jahrhundert." },
+    ],
+  },
+  "fleming": {
+    art: "geschichte",
+    ort: "Farbfotografie im Labor.",
+    kriterien: [
+      "1881 bis 1955, St Mary's Hospital London.",
+      "1928: Hemmhof um Penicillium auf einer Staphylokokkenkultur. Zuvor Lysozym (1922).",
+      "Florey und Chain: Reinigung und klinischer Einsatz ab 1940. Nobelpreis 1945 gemeinsam.",
+    ],
+    schluss: "Petrischale im Labor: Entdeckung des Penicillins. Fleming warnte in der Nobelrede vor Resistenz durch Unterdosierung.",
+    marken: [
+      { x: 66, y: 58, rx: 9, ry: 5, name: "Petrischale", text: "Hinweis auf Bakteriologie." },
+      { x: 27, y: 60, rx: 20, ry: 22, name: "Laborkittel", text: "Arbeitsplatz." },
+      { x: 70, y: 48, rx: 24, ry: 8, name: "Kulturröhrchen", text: "Im Hintergrund." },
+    ],
+  },
+  "alzheimer": {
+    art: "geschichte",
+    ort: "Fotografie, sitzend, im Freien.",
+    kriterien: [
+      "1864 bis 1915, Psychiater und Neuropathologe, Frankfurt, München, Breslau.",
+      "1906 Vortrag in Tübingen über Auguste Deter: Plaques und Neurofibrillen (Silberfärbung).",
+      "Kraepelin prägte 1910 den Begriff Alzheimer-Krankheit.",
+    ],
+    schluss: "Bezug: Neurodegeneration mit Beta-Amyloid (extrazellulär) und hyperphosphoryliertem Tau (intrazellulär).",
+    marken: [
+      { x: 46, y: 21, rx: 10, ry: 4, name: "Kneifer", text: "Mode um 1900." },
+      { x: 83, y: 87, rx: 14, ry: 7, name: "Weißer Handschuh", text: "Bürgerliche Kleidung." },
+    ],
+  },
+  "jenner": {
+    art: "geschichte",
+    ort: "Ölgemälde.",
+    kriterien: [
+      "1749 bis 1823, Landarzt in Berkeley.",
+      "14. Mai 1796: Inokulation von James Phipps mit Kuhpockenmaterial von Sarah Nelmes.",
+      "Vaccination von vacca. Zuvor Variolation mit echtem Pockenmaterial.",
+    ],
+    schluss: "Kuhbild als Schlüssel: Pockenimpfung. Eradikation 1980. Ethisch wäre der Versuch heute nicht zulässig.",
+    marken: [
+      { x: 86, y: 57, rx: 13, ry: 14, name: "Schriften mit Abbildung einer Kuh", text: "Hinweis auf Kuhpocken." },
+      { x: 42, y: 32, rx: 12, ry: 15, name: "Halstuch und dunkler Rock", text: "Um 1800." },
+    ],
+  },
+  "kocher": {
+    art: "geschichte",
+    ort: "Porträtfotografie, sitzend.",
+    kriterien: [
+      "1841 bis 1917, Chirurg in Bern.",
+      "Nobelpreis 1909 für Physiologie, Pathologie und Chirurgie der Schilddrüse. Letalität der Strumektomie unter 1 %.",
+      "Eponyme: Kocher-Klemme, Kragenschnitt, Schulterreposition, Kocher-Manöver am Duodenum.",
+    ],
+    schluss: "Beschrieb die Cachexia strumipriva nach totaler Entfernung, also die Hypothyreose. Folgte auf das Prinzip der Asepsis.",
+    marken: [
+      { x: 48, y: 30, rx: 10, ry: 7, name: "Grauer Bart und Schnurrbart", text: "Schmales Gesicht." },
+      { x: 47, y: 45, rx: 15, ry: 9, name: "Weste und Fliege", text: "Um 1900." },
+    ],
+  },
+  "koch": {
+    art: "geschichte",
+    ort: "Porträtfotografie.",
+    kriterien: [
+      "1843 bis 1910, Bakteriologe, Berlin.",
+      "Milzbrand 1876, Mycobacterium tuberculosis 24. März 1882, Vibrio cholerae 1883/84. Nobelpreis 1905.",
+      "Koch-Postulate: Nachweis, Isolierung, Übertragung, Reisolierung.",
+    ],
+    schluss: "Begründer der Bakteriologie. Tuberkulin war als Therapie unwirksam und wurde zum Diagnostikum. Grenzen der Postulate: Virusträger, nicht kultivierbare Erreger.",
+    marken: [
+      { x: 64, y: 33, rx: 17, ry: 6, name: "Runde Brille", text: "Ende 19. Jahrhundert." },
+      { x: 50, y: 74, rx: 18, ry: 11, name: "Stehkragen mit Fliege", text: "Zeittypisch." },
+    ],
+  },
+  "lister": {
+    art: "geschichte",
+    ort: "Porträtfotografie.",
+    kriterien: [
+      "1827 bis 1912, Chirurg in Glasgow, Edinburgh und London.",
+      "1867 Antisepsis mit Karbolsäure (Phenol) nach Pasteurs Keimtheorie.",
+      "Amputationsletalität sank von etwa 45 auf 15 %.",
+    ],
+    schluss: "Antisepsis tötet Keime in der Wunde, Asepsis (Bergmann, Schimmelbusch) verhindert den Eintrag. Namensgeber: Listeria.",
+    marken: [
+      { x: 54, y: 48, rx: 24, ry: 9, name: "Backenbart mit rasiertem Kinn", text: "Viktorianische Mode." },
+      { x: 50, y: 60, rx: 14, ry: 8, name: "Hoher Kragen mit Fliege", text: "19. Jahrhundert." },
+    ],
+  },
+  "pasteur": {
+    art: "geschichte",
+    ort: "Porträtfotografie, sitzend.",
+    kriterien: [
+      "1822 bis 1895, Chemiker, Paris.",
+      "Widerlegung der Urzeugung (Schwanenhalskolben), Pasteurisierung, Impfstoffe gegen Milzbrand und Tollwut.",
+      "6. Juli 1885: Tollwutimpfung von Joseph Meister.",
+    ],
+    schluss: "Begründer der Keimtheorie mit Koch. Attenuierung als Impfprinzip. Institut Pasteur 1887.",
+    marken: [
+      { x: 78, y: 88, rx: 14, ry: 8, name: "Gefaltete Hände", text: "Folge eines Schlaganfalls 1868: linksseitige Schwäche." },
+      { x: 50, y: 43, rx: 9, ry: 5, name: "Fliege", text: "19. Jahrhundert." },
+    ],
+  },
+  "curie": {
+    art: "geschichte",
+    ort: "Porträtfotografie.",
+    kriterien: [
+      "1867 bis 1934, Physikerin und Chemikerin, Paris.",
+      "Entdeckte Polonium und Radium 1898. Nobelpreise 1903 (Physik) und 1911 (Chemie).",
+      "Mobile Röntgeneinheiten („Petites Curies“) im Ersten Weltkrieg.",
+    ],
+    schluss: "Grundlage der Strahlentherapie und Nuklearmedizin. Verstorben an aplastischer Anämie, wahrscheinlich strahlenbedingt.",
+    marken: [
+      { x: 49, y: 69, rx: 11, ry: 16, name: "Gemustertes Halstuch", text: "Schlichte Kleidung." },
+      { x: 50, y: 25, rx: 22, ry: 12, name: "Hochgestecktes Haar", text: "Um 1920." },
+    ],
+  },
+  "ehrlich": {
+    art: "geschichte",
+    ort: "Porträtfotografie, Halbprofil.",
+    kriterien: [
+      "1854 bis 1915, Frankfurt.",
+      "Nobelpreis 1908 mit Metschnikow für Immunologie (Seitenkettentheorie).",
+      "1909 Arsphenamin (Salvarsan) mit Sahachirō Hata gegen Syphilis: erste gezielte Chemotherapie. „Magische Kugel“.",
+    ],
+    schluss: "Färbte Mastzellen und klassifizierte Leukozyten. Namensgeber des Paul-Ehrlich-Instituts und des Paul-Ehrlich-Contests.",
+    marken: [
+      { x: 32, y: 40, rx: 17, ry: 5, name: "Runde Brille", text: "Um 1910." },
+      { x: 51, y: 70, rx: 6, ry: 6, name: "Stehkragen", text: "Zeittypisch." },
+    ],
+  },
+  "freud": {
+    art: "geschichte",
+    ort: "Porträtfotografie, stehend.",
+    kriterien: [
+      "1856 bis 1939, Neurologe, Wien, ab 1938 London.",
+      "Psychoanalyse: Es, Ich, Über-Ich, Abwehrmechanismen, freie Assoziation. Traumdeutung 1900.",
+      "Als Neurologe: Begriff Agnosie, Arbeiten zu Kokain (Koller: Lokalanästhesie 1884).",
+    ],
+    schluss: "Zigarre als Attribut und Risikofaktor: Karzinom der Mundhöhle, über 30 Operationen. Grundlage der psychodynamischen Therapie, wissenschaftlich in Teilen umstritten.",
+    marken: [
+      { x: 20, y: 51, rx: 9, ry: 9, name: "Zigarre", text: "Bekanntes Attribut." },
+      { x: 45, y: 80, rx: 14, ry: 9, name: "Uhrkette an der Weste", text: "Um 1920." },
+    ],
+  },
+  "pawlow": {
+    art: "geschichte",
+    ort: "Porträtfotografie.",
+    kriterien: [
+      "1849 bis 1936, Physiologe, Sankt Petersburg.",
+      "Nobelpreis 1904 für die Physiologie der Verdauung (Magenfistel, kleiner Magen).",
+      "Klassische Konditionierung: neutraler Reiz wird zum bedingten Reiz.",
+    ],
+    schluss: "Klassisch: Pawlow, operant: Skinner. Klinisch: Exposition und Habituation bei Angststörung, antizipatorisches Erbrechen bei Chemotherapie.",
+    marken: [
+      { x: 55, y: 54, rx: 26, ry: 14, name: "Dichter weißer Vollbart", text: "Um 1904 bis 1920." },
+      { x: 37, y: 79, rx: 6, ry: 6, name: "Helles Hemd", text: "Dunkler Anzug." },
+    ],
+  },
+  "helmholtz": {
+    art: "geschichte",
+    ort: "Porträtfotografie.",
+    kriterien: [
+      "1821 bis 1894, Physiologe und Physiker, Berlin.",
+      "Augenspiegel 1850/51. Energieerhaltungssatz 1847. Nervenleitgeschwindigkeit (Frosch) 1850.",
+      "Dreifarbentheorie mit Young, Akkommodationstheorie, Resonanztheorie des Hörens.",
+    ],
+    schluss: "Mit dem Augenspiegel wurde der Fundus am Lebenden sichtbar, von Graefe machte daraus die moderne Ophthalmologie.",
+    marken: [
+      { x: 60, y: 43, rx: 12, ry: 5, name: "Schnurrbart", text: "Ende 19. Jahrhundert." },
+      { x: 55, y: 70, rx: 30, ry: 14, name: "Schwerer Rock", text: "Gelehrtenporträt." },
+    ],
+  },
+  "behring": {
+    art: "geschichte",
+    ort: "Porträtfotografie, sitzend.",
+    kriterien: [
+      "1854 bis 1917, Marburg.",
+      "Erster Nobelpreis für Medizin 1901: Serumtherapie der Diphtherie, mit Kitasato entwickelt.",
+      "Passive Immunisierung. 1913 Toxin-Antitoxin-Impfstoff.",
+    ],
+    schluss: "„Retter der Kinder“. Passive Immunisierung wirkt sofort, aber Wochen, die aktive nach Tagen bis Wochen, dafür lange. Heute: Diphtherie-Antitoxin, Tetanus-Immunglobulin.",
+    marken: [
+      { x: 64, y: 44, rx: 6, ry: 6, name: "Blume am Revers", text: "Festlicher Anlass." },
+      { x: 32, y: 73, rx: 10, ry: 7, name: "Gefaltete Hände", text: "Repräsentatives Porträt." },
+    ],
+  },
+  "roentgen": {
+    art: "geschichte",
+    ort: "Porträtfotografie.",
+    kriterien: [
+      "1845 bis 1923, Physiker, Würzburg und München.",
+      "8. November 1895: Entdeckung der X-Strahlen. 22. Dezember: Hand seiner Frau.",
+      "Erster Nobelpreis für Physik 1901. Verzichtete auf ein Patent.",
+    ],
+    schluss: "Entstehung: Bremsstrahlung und charakteristische Strahlung an der Anode. kV bestimmt Kontrast, mAs die Dosis.",
+    marken: [
+      { x: 47, y: 48, rx: 14, ry: 12, name: "Vollbart", text: "Dunkel, lang." },
+      { x: 50, y: 22, rx: 14, ry: 7, name: "Aufrecht stehendes Haar", text: "Bekanntes Merkmal der Porträts." },
+    ],
+  },
+  "banting": {
+    art: "geschichte",
+    ort: "Porträtfotografie.",
+    kriterien: [
+      "1891 bis 1941, Chirurg, Toronto.",
+      "1921 Isolierung von Insulin mit Best, Collip und Macleod. Januar 1922: Leonard Thompson, 14 Jahre.",
+      "Nobelpreis 1923 mit Macleod, damals jüngster Preisträger für Medizin.",
+    ],
+    schluss: "Aus dem tödlichen Typ-1-Diabetes wurde eine behandelbare Krankheit. Welt-Diabetestag an seinem Geburtstag, 14. November.",
+    marken: [
+      { x: 54, y: 30, rx: 17, ry: 6, name: "Runde Brille", text: "1920er-Jahre." },
+      { x: 48, y: 65, rx: 10, ry: 14, name: "Gestreifte Krawatte", text: "Anzug." },
+    ],
+  },
+  "semmelweis": {
+    art: "geschichte",
+    ort: "Fotografie, sepia.",
+    kriterien: [
+      "1818 bis 1865, Geburtshelfer, Wien und Budapest.",
+      "1847 Händewaschung mit Chlorkalk: Letalität am Kindbettfieber von etwa 11 bis 18 % auf 1 bis 2 %.",
+      "Anlass: Tod von Jakob Kolletschka nach Sektionsverletzung.",
+    ],
+    schluss: "Vergleich zweier Kliniken: frühe Epidemiologie. Erreger: Streptococcus pyogenes. Heute: fünf Momente der Händehygiene. „Semmelweis-Reflex“: Ablehnung neuer Erkenntnis.",
+    marken: [
+      { x: 60, y: 35, rx: 7, ry: 4, name: "Schnurrbart", text: "Mitte 19. Jahrhundert." },
+      { x: 48, y: 60, rx: 24, ry: 22, name: "Verschnürte Jacke", text: "Ungarischer Stil." },
+    ],
+  },
+  "nightingale": {
+    art: "geschichte",
+    ort: "Porträtfotografie.",
+    kriterien: [
+      "1820 bis 1910, Pflege und Statistik.",
+      "Krimkrieg, Lazarett Scutari 1854 bis 1856: Hygiene, Ernährung, Lüftung.",
+      "Polar-Area-Diagramm: Mehrzahl der Todesfälle durch vermeidbare Infektionen. Pflegeschule am St Thomas' Hospital 1860.",
+    ],
+    schluss: "Begründete die professionelle Pflege und nutzte Statistik als Argument. „Lady with the Lamp“. Tag der Pflege: 12. Mai.",
+    marken: [
+      { x: 50, y: 25, rx: 30, ry: 20, name: "Spitzenhaube", text: "Viktorianische Mode." },
+      { x: 54, y: 62, rx: 28, ry: 9, name: "Spitzenkragen", text: "Um 1860." },
+    ],
+  },
+  "virchow": {
+    art: "geschichte",
+    ort: "Porträtfotografie.",
+    kriterien: [
+      "1821 bis 1902, Pathologe, Würzburg und Berlin.",
+      "Zellularpathologie 1855/58: „Omnis cellula e cellula“.",
+      "Eponyme: Virchow-Trias, Virchow-Drüse links supraklavikulär. Begriffe: Leukämie, Embolie, Thrombose.",
+    ],
+    schluss: "Trias: Endothelschaden, Stase, Hyperkoagulabilität. Bericht über Fleckfieber in Oberschlesien 1848: Medizin als soziale Wissenschaft.",
+    marken: [
+      { x: 45, y: 30, rx: 17, ry: 6, name: "Runde Brille", text: "Mitte 19. Jahrhundert." },
+      { x: 45, y: 68, rx: 18, ry: 6, name: "Breite Fliege", text: "Zeittypisch." },
+    ],
+  },
+  "cajal": {
+    art: "geschichte",
+    ort: "Porträtfotografie.",
+    kriterien: [
+      "1852 bis 1934, Histologe, Madrid.",
+      "Neuronendoktrin: Nervenzellen sind getrennte Einheiten. Golgi vertrat das Netz (Retikularistheorie).",
+      "Nobelpreis 1906 gemeinsam mit Golgi, dessen Silberfärbung er verbesserte.",
+    ],
+    schluss: "Gesetz der dynamischen Polarisation: Dendrit, Soma, Axon. Cajal-Zellen sind Schrittmacher des Darms, CD117-positiv, Ursprung des GIST.",
+    marken: [
+      { x: 40, y: 74, rx: 10, ry: 14, name: "Weißes Hemd mit Schleife", text: "Um 1900." },
+      { x: 45, y: 48, rx: 14, ry: 9, name: "Kurzer Vollbart", text: "Um 1900." },
+    ],
+  },
+  "cushing": {
+    art: "geschichte",
+    ort: "Fotografie im Arbeitszimmer, sitzend.",
+    kriterien: [
+      "1869 bis 1939, Neurochirurg, Baltimore, Boston, Yale.",
+      "Operationsletalität bei Hirntumoren von über 30 auf unter 10 %. Silberclip, Elektrokauter mit Bovie.",
+      "Eponyme: Morbus Cushing (ACTH-Adenom, 1932), Cushing-Trias, Cushing-Ulkus.",
+    ],
+    schluss: "Cushing-Trias: Hypertonie, Bradykardie, unregelmäßige Atmung bei Hirndruck. Führte die Blutdruckmessung nach Riva-Rocci in den USA ein. Pulitzer-Preis für die Osler-Biografie.",
+    marken: [
+      { x: 50, y: 80, rx: 24, ry: 10, name: "Verschränkte Hände", text: "Chirurg." },
+      { x: 12, y: 35, rx: 12, ry: 30, name: "Bücherregal", text: "Sammler medizinhistorischer Werke." },
+      { x: 57, y: 50, rx: 5, ry: 9, name: "Krawatte", text: "1930er-Jahre." },
+    ],
+  },
+  "einthoven": {
+    art: "geschichte",
+    ort: "Ovales Porträt.",
+    kriterien: [
+      "1860 bis 1927, Physiologe, Leiden.",
+      "Saitengalvanometer 1901/03. Benennung P, Q, R, S, T. Nobelpreis 1924.",
+      "Einthoven-Dreieck: Ableitungen I, II, III, II = I + III.",
+    ],
+    schluss: "Bipolare Extremitätenableitungen: Einthoven. Unipolar verstärkt: Goldberger (aVR, aVL, aVF). Brustwand: Wilson.",
+    marken: [
+      { x: 60, y: 80, rx: 10, ry: 8, name: "Hemdbrust", text: "Festliche Kleidung." },
+      { x: 50, y: 64, rx: 18, ry: 6, name: "Stehkragen", text: "Um 1906." },
+    ],
+  },
+  "sauerbruch": {
+    art: "geschichte",
+    ort: "Porträtfotografie.",
+    kriterien: [
+      "1875 bis 1951, Chirurg, Zürich, München, Berlin (Charité).",
+      "1904 Unterdruckkammer: Thorakotomie ohne Lungenkollaps.",
+      "Sauerbruch-Arm: willkürlich bewegliche Prothese nach kineplastischer Operation.",
+    ],
+    schluss: "Unterdruckkammer wurde durch die Überdruckbeatmung mit Intubation abgelöst. Rolle im Nationalsozialismus ambivalent: Förderung durch das Regime und Kontakte zum Widerstand.",
+    marken: [
+      { x: 52, y: 31, rx: 18, ry: 7, name: "Nickelbrille", text: "1920er- bis 1940er-Jahre." },
+      { x: 52, y: 60, rx: 12, ry: 5, name: "Fliege", text: "Dunkler Anzug." },
+    ],
+  },
+  "billroth": {
+    art: "geschichte",
+    ort: "Fotografie im Garten, sitzend.",
+    kriterien: [
+      "1829 bis 1894, Chirurg, Zürich und Wien.",
+      "29. Januar 1881: erste erfolgreiche distale Magenresektion (Therese Heller). 1873 erste Laryngektomie.",
+      "Billroth I: Gastroduodenostomie. Billroth II: Gastrojejunostomie.",
+    ],
+    schluss: "Begründer der Viszeralchirurgie, Freund von Brahms. Spätfolgen: Dumping, Vitamin-B12-Mangel, Syndrom der zuführenden Schlinge, Stumpfkarzinom.",
+    marken: [
+      { x: 52, y: 30, rx: 14, ry: 12, name: "Langer weißer Bart", text: "Späte Lebensjahre." },
+      { x: 78, y: 83, rx: 12, ry: 9, name: "Stiefel und Kniestrümpfe", text: "Freizeitkleidung." },
+    ],
+  },
+  "charcot": {
+    art: "geschichte",
+    ort: "Porträtfotografie.",
+    kriterien: [
+      "1825 bis 1893, Neurologe, Hôpital de la Salpêtrière, Paris.",
+      "Eponyme: amyotrophe Lateralsklerose, Charcot-Marie-Tooth, Charcot-Fuß, Charcot-Trias I (Nystagmus, Intentionstremor, skandierende Sprache) und II (Cholangitis).",
+      "Schüler: Freud, Babinski, Gilles de la Tourette.",
+    ],
+    schluss: "Gelehrtenuniform weist auf Frankreich. Begründer der klinischen Neurologie. Seine Hypnosevorführungen zur Hysterie gelten als überholt.",
+    marken: [
+      { x: 58, y: 78, rx: 6, ry: 6, name: "Orden am Rock", text: "Ehrenlegion." },
+      { x: 25, y: 60, rx: 9, ry: 22, name: "Bestickter Rock", text: "Uniform des Institut de France." },
+    ],
+  },
+  "pettenkofer": {
+    art: "geschichte",
+    ort: "Gemälde, sitzend.",
+    kriterien: [
+      "1818 bis 1901, erster Lehrstuhl für Hygiene, München 1865.",
+      "Kanalisation und Trinkwasser aus dem Mangfalltal, Rückgang von Typhus und Cholera.",
+      "7. Oktober 1892: Selbstversuch mit Choleravibrionen, nur leichte Diarrhö.",
+    ],
+    schluss: "Lokalistische Theorie gegen Kochs Kontagionismus. Er irrte beim Erreger, hatte aber mit Umweltfaktoren und Disposition teilweise recht. Pettenkofer-Zahl: CO₂ unter 1000 ppm in Innenräumen.",
+    marken: [
+      { x: 62, y: 35, rx: 9, ry: 9, name: "Weißer Vollbart", text: "Späte Lebensjahre." },
+      { x: 65, y: 22, rx: 14, ry: 10, name: "Beleuchtetes Gesicht", text: "Porträtmalerei um 1900." },
+    ],
+  },
+  "erste-roentgenaufnahme": {
+    art: "geschichte",
+    ort: "Röntgenaufnahme der Hand Albert von Köllikers, Würzburg, 23. Januar 1896.",
+    kriterien: [
+      "Erste Aufnahme einer Hand: Anna Bertha Röntgen, 22. Dezember 1895, Belichtung etwa 15 bis 20 Minuten.",
+      "Absorption durch den Photoeffekt steigt etwa mit der dritten Potenz der Ordnungszahl.",
+      "Reihenfolge der Dichte: Metall, Knochen, Wasser, Fett, Luft.",
+    ],
+    schluss: "Grobkörnige Hand mit Ring: Aufnahme aus den ersten Wochen nach der Entdeckung. Die Zuordnung zu Kölliker stammt aus der Bildquelle. Frühe Anwender erlitten Radiodermatitis und Karzinome.",
+    marken: [
+      { x: 30, y: 34, rx: 10, ry: 6, name: "Ring", text: "Hohe Ordnungszahl, stärkste Absorption." },
+      { x: 45, y: 65, rx: 18, ry: 9, name: "Metakarpalia", text: "Schemenhaft, lange Belichtung." },
+      { x: 90, y: 60, rx: 9, ry: 16, name: "Daumen", text: "Weichteile kaum abgrenzbar." },
+    ],
+  },
+  "laennec-stethoskop": {
+    art: "geschichte",
+    ort: "Museumsobjekt.",
+    kriterien: [
+      "René Laennec, 1781 bis 1826, Hôpital Necker, Paris. 1816 Papierrolle, 1819 „De l'auscultation médiate“.",
+      "Prägte die Begriffe Rasselgeräusche, Ägophonie, Pektoriloquie. Laennec-Zirrhose.",
+      "Binaurales Stethoskop: Cammann 1852.",
+    ],
+    schluss: "Gerader, zerlegbarer Holzzylinder: Laennec-Stethoskop. Das Pinard-Hörrohr ist trichterförmig. Laennec starb an Tuberkulose.",
+    marken: [
+      { x: 28, y: 32, rx: 18, ry: 16, name: "Oberer Holzzylinder", text: "Zerlegbar." },
+      { x: 65, y: 60, rx: 26, ry: 26, name: "Unterer Teil mit handschriftlichem Zettel", text: "Herkunftsvermerk." },
+    ],
+  },
+  "harvey-venenversuch": {
+    art: "geschichte",
+    ort: "Kupferstich aus „De motu cordis“, 1628.",
+    kriterien: [
+      "William Harvey, 1578 bis 1657, London, Schüler von Fabricius (Venenklappen).",
+      "Rechnung: Schlagvolumen mal Frequenz übersteigt die Nahrungsmenge, Blut muss kreisen.",
+      "Kapillaren: erst Malpighi 1661.",
+    ],
+    schluss: "Gestauter Arm mit Fingerdruck: Beweis des einseitigen venösen Flusses. Löste Galens Lehre von der Blutbildung in der Leber ab. Klinisch: Klappentest bei Varikose (Trendelenburg).",
+    marken: [
+      { x: 13, y: 20, rx: 5, ry: 16, name: "Stauschlauch am Oberarm", text: "Venöse Füllung." },
+      { x: 40, y: 24, rx: 16, ry: 8, name: "Venenklappen als Knoten", text: "Beschriftung B bis D." },
+      { x: 50, y: 62, rx: 10, ry: 20, name: "Ausstreichender Finger", text: "Kein Rückfluss über die Klappe." },
+    ],
+  },
+  "normal-fundus-links": {
+    art: "fundus",
+    ort: "Fundusfotografie, linkes Auge, Makula zentriert.",
+    kriterien: [
+      "Papille links im Bild: linkes Auge. Papille rechts im Bild: rechtes Auge.",
+    ],
+    schluss: "Randscharfe Papille, regelrechte Gefäße, Makula ohne Einlagerungen: unauffälliger Fundus.",
+    marken: [
+      { x: 16, y: 48, rx: 6, ry: 7, name: "Papille", text: "Vital, randscharf, nasal gelegen." },
+      { x: 50, y: 50, rx: 7, ry: 7, name: "Makula", text: "Gefäßfrei, dunkler." },
+      { x: 38, y: 25, rx: 14, ry: 7, name: "Obere temporale Gefäße", text: "Arteriole heller und schmaler als die Venole." },
+      { x: 32, y: 80, rx: 12, ry: 7, name: "Untere temporale Gefäße", text: "AV-Quotient etwa 2:3." },
+    ],
+  },
+  "normal-fundus-rechts": {
+    art: "fundus",
+    ort: "Fundusfotografie, rechtes Auge, Makula zentriert.",
+    kriterien: [
+      "Papille links im Bild: linkes Auge. Papille rechts im Bild: rechtes Auge.",
+    ],
+    schluss: "Randscharfe Papille, regelrechte Gefäße, Makula ohne Einlagerungen: unauffälliger Fundus.",
+    marken: [
+      { x: 82, y: 49, rx: 6, ry: 7, name: "Papille", text: "Vital, randscharf, nasal gelegen." },
+      { x: 50, y: 50, rx: 7, ry: 7, name: "Makula", text: "Gefäßfrei, dunkler." },
+      { x: 66, y: 23, rx: 14, ry: 8, name: "Obere temporale Gefäße", text: "Glatter Verlauf." },
+      { x: 62, y: 84, rx: 14, ry: 7, name: "Untere temporale Gefäße", text: "Keine Kreuzungszeichen." },
+    ],
+  },
+  "normal-trommelfell-rechts": {
+    art: "mund",
+    ort: "Otoskopie, rechtes Ohr.",
+    schluss: "Perlgraues, intaktes Trommelfell mit Lichtreflex: Normalbefund.",
+    marken: [
+      { x: 57, y: 43, rx: 8, ry: 12, name: "Hammergriff mit Umbo", text: "Zieht nach unten hinten." },
+      { x: 59, y: 58, rx: 6, ry: 7, name: "Lichtreflex", text: "Vorderer unterer Quadrant, rechts etwa 5 Uhr." },
+      { x: 40, y: 55, rx: 12, ry: 14, name: "Pars tensa", text: "Perlgrau, transparent." },
+      { x: 53, y: 22, rx: 12, ry: 8, name: "Pars flaccida", text: "Oberhalb des kurzen Hammerfortsatzes." },
+    ],
+  },
+  "normal-trommelfell-links": {
+    art: "mund",
+    ort: "Otoskopie, linkes Ohr.",
+    schluss: "Transparentes, intaktes Trommelfell mit Lichtreflex: Normalbefund.",
+    marken: [
+      { x: 30, y: 66, rx: 6, ry: 7, name: "Lichtreflex", text: "Vorderer unterer Quadrant, links etwa 7 Uhr." },
+      { x: 43, y: 48, rx: 10, ry: 9, name: "Langer Ambossschenkel und Chorda tympani", text: "Hinten oben durchscheinend." },
+      { x: 45, y: 70, rx: 11, ry: 9, name: "Pars tensa", text: "Intakt." },
+    ],
+  },
+  "normal-kolon": {
+    art: "endo",
+    ort: "Koloskopie, linke Flexur.",
+    schluss: "Glatte Mukosa mit erhaltener Gefäßzeichnung: Normalbefund.",
+    marken: [
+      { x: 55, y: 48, rx: 22, ry: 24, name: "Submuköse Gefäßzeichnung", text: "Fein verzweigt, scharf." },
+      { x: 85, y: 8, rx: 13, ry: 8, name: "Lichtreflexe", text: "Glatte, feuchte Oberfläche." },
+      { x: 13, y: 88, rx: 12, ry: 11, name: "Durchscheinende Milz", text: "Dunkel, landmarkentypisch." },
+    ],
+  },
+  "normal-rektum": {
+    art: "endo",
+    ort: "Koloskopie, Rektum.",
+    schluss: "Reizlose, glatte Mukosa ohne Blutung oder Beläge: Normalbefund.",
+    marken: [
+      { x: 40, y: 35, rx: 22, ry: 22, name: "Mukosa", text: "Glatt, blassrosa." },
+      { x: 57, y: 72, rx: 11, ry: 14, name: "Lumen", text: "Frei entfaltet." },
+      { x: 20, y: 72, rx: 14, ry: 18, name: "Querfalte", text: "Houston-Falte." },
+    ],
+  },
+  "normal-magen": {
+    art: "endo",
+    ort: "Gastroskopie, Corpus ventriculi, Inversion.",
+    schluss: "Entfaltbare Falten, spiegelnde Mukosa: Normalbefund.",
+    marken: [
+      { x: 30, y: 28, rx: 14, ry: 18, name: "Corpusfalten", text: "Schlank, längs verlaufend." },
+      { x: 53, y: 20, rx: 6, ry: 18, name: "Gastroskop", text: "In Inversion." },
+      { x: 55, y: 77, rx: 32, ry: 9, name: "Angulusfalte", text: "Glatt, spiegelnd." },
+    ],
+  },
+  "normal-antrum": {
+    art: "endo",
+    ort: "Gastroskopie, Antrum ventriculi.",
+    schluss: "Gleichmäßig rosige Antrumschleimhaut: Normalbefund.",
+    marken: [
+      { x: 44, y: 32, rx: 9, ry: 7, name: "Pylorus", text: "Rund, offen." },
+      { x: 68, y: 55, rx: 20, ry: 22, name: "Antrummukosa", text: "Glatt, faltenarm, keine Streifen." },
+    ],
+  },
+  "normal-breischluck": {
+    art: "hals",
+    ort: "Breischluck, seitliche Projektion, Pharynx und zervikaler Ösophagus.",
+    normal: "Kontrastmittel passiert ohne Aussackung nach dorsal.",
+    schluss: "Glatter Übergang vom Hypopharynx zum Ösophagus: Normalbefund.",
+    marken: [
+      { x: 36, y: 37, rx: 7, ry: 9, name: "Hypopharynx", text: "Kontrastmittelbeschlag." },
+      { x: 45, y: 75, rx: 7, ry: 18, name: "Zervikaler Ösophagus", text: "Glatte dorsale Kontur." },
+      { x: 60, y: 55, rx: 12, ry: 24, name: "Halswirbelsäule", text: "Unmittelbar dorsal." },
+    ],
+  },
+  "normal-szinti": {
+    art: "nuklear",
+    ort: "Skelettszintigraphie, Ganzkörper, zwei Intensitäten, links ventral, rechts dorsal.",
+    kriterien: [
+      "Laut Quelle unauffälliges Szintigramm bei bekannter Osteopoikilie. Diese Normvariante speichert nicht.",
+    ],
+    schluss: "Symmetrische Verteilung, Nieren und Weichteile gering sichtbar: Normalbefund.",
+    marken: [
+      { x: 12, y: 7, rx: 5, ry: 6, name: "Kalotte", text: "Gleichmäßig." },
+      { x: 64, y: 25, rx: 4, ry: 20, name: "Wirbelsäule dorsal", text: "Homogen, nach kaudal zunehmend." },
+      { x: 64, y: 46, rx: 7, ry: 5, name: "Iliosakralgelenke", text: "Symmetrisch, physiologisch kräftiger." },
+      { x: 12, y: 49, rx: 4, ry: 3, name: "Harnblase", text: "Ausscheidung." },
+      { x: 7, y: 18, rx: 4, ry: 3, name: "Schultergelenk", text: "Symmetrisch." },
+    ],
+  },
+  "normal-schilddruesenszinti": {
+    art: "nuklear",
+    ort: "Tc-99m-Szintigramme der Schilddrüse, Vergleichstafel A bis E. Nur Feld A ist normal.",
+    kriterien: [
+      "B Morbus Basedow: diffus gesteigert. C multifokale Autonomie. D autonomes Adenom. E Thyreoiditis: kaum Speicherung.",
+    ],
+    schluss: "Schmetterlingsform mit gleichmäßiger Speicherung: Normalbefund in Feld A.",
+    marken: [
+      { x: 68, y: 17, rx: 10, ry: 13, name: "A: Normalbefund", text: "Homogene, seitengleiche Speicherung beider Lappen." },
+      { x: 34, y: 26, rx: 6, ry: 8, name: "Lage der Schilddrüse", text: "Schema." },
+    ],
+  },
+  "normal-skelettmuskel": {
+    art: "histo",
+    ort: "Skelettmuskel längs, 400-fach. Färbung in der Quelle nicht angegeben.",
+    normal: "Parallele Fasern mit Querstreifung.",
+    gewebe: [
+      "Lange, parallele, unverzweigte Fasern: Skelettmuskulatur.",
+      "Regelmäßige Querstreifung: A- und I-Banden. Glanzstreifen fehlen, also kein Myokard.",
+    ],
+    kriterien: [
+      "Herzmuskel: verzweigt, zentrale Kerne, Glanzstreifen. Glatte Muskulatur: keine Streifung.",
+    ],
+    schluss: "Parallele, quergestreifte Fasern ohne Einschlüsse: Normalbefund.",
+    marken: [
+      { x: 40, y: 52, rx: 24, ry: 8, name: "Muskelfaser", text: "Querstreifung." },
+      { x: 55, y: 67, rx: 28, ry: 6, name: "Endomysium", text: "Schmales Bindegewebe." },
+    ],
+  },
+  "normal-gingiva": {
+    art: "mund",
+    ort: "Gingiva, untere Front.",
+    schluss: "Blassrosa, straffe Gingiva mit spitzen Papillen: Normalbefund.",
+    marken: [
+      { x: 47, y: 60, rx: 10, ry: 11, name: "Befestigte Gingiva", text: "Blassrosa." },
+      { x: 30, y: 42, rx: 5, ry: 14, name: "Interdentalpapille", text: "Spitz, füllt den Zwischenraum." },
+      { x: 50, y: 86, rx: 26, ry: 9, name: "Alveolarmukosa", text: "Dunkler, beweglich." },
+    ],
+  },
+  "normal-gram-rachen": {
+    art: "mikro",
+    ort: "Rachenabstrich, Gram-Färbung.",
+    kriterien: [
+      "Vergrünende Streptokokken und Neisserien sind im Rachen physiologisch.",
+    ],
+    schluss: "Epithelzellen mit Standortflora, keine Pseudohyphen: Normalbefund.",
+    marken: [
+      { x: 45, y: 50, rx: 12, ry: 14, name: "Grampositive Standortflora", text: "Kokken in kurzen Ketten." },
+      { x: 75, y: 30, rx: 14, ry: 16, name: "Plattenepithelzelle", text: "Gramnegativ, rosa." },
+    ],
+  },
+  "normal-nagel": {
+    art: "klinik",
+    ort: "Hand, dorsal, mit Fingernägeln.",
+    schluss: "Achsengerechte Langfinger, unauffällige Nägel: Normalbefund.",
+    marken: [
+      { x: 51, y: 13, rx: 5, ry: 6, name: "Nagelplatte", text: "Plan, rosig durchscheinend, glatte Oberfläche." },
+      { x: 51, y: 18, rx: 4, ry: 2, name: "Lunula", text: "Weißlich, konvex nach distal." },
+      { x: 51, y: 26, rx: 6, ry: 4, name: "DIP-Gelenk", text: "Achsengerecht, keine knöcherne Auftreibung." },
+      { x: 52, y: 53, rx: 7, ry: 6, name: "PIP-Gelenk", text: "Streckseitige Hautfalten, keine Schwellung." },
+      { x: 46, y: 88, rx: 16, ry: 9, name: "Metakarpalregion", text: "Keine Muskelatrophie, keine Effloreszenzen." },
+    ],
+  },
+  "normal-handflaeche": {
+    art: "klinik",
+    ort: "Hände, palmar.",
+    schluss: "Intakte Leistenhaut, freie Streckung, symmetrische Ballenmuskulatur: Normalbefund.",
+    marken: [
+      { x: 14, y: 72, rx: 11, ry: 17, name: "Thenar", text: "Regelrecht gewölbt." },
+      { x: 47, y: 86, rx: 12, ry: 9, name: "Hypothenar", text: "Regelrecht gewölbt." },
+      { x: 31, y: 73, rx: 5, ry: 14, name: "Linea vitalis", text: "Regelrechte Beugefurche." },
+      { x: 71, y: 34, rx: 4, ry: 5, name: "Beugefurche PIP", text: "Keine Kontraktur." },
+      { x: 79, y: 9, rx: 5, ry: 6, name: "Fingerbeere", text: "Leistenhaut intakt, physiologische Rötung." },
+    ],
+  },
+  "normal-fuss": {
+    art: "klinik",
+    ort: "Fuß, Seitenansicht.",
+    schluss: "Haut intakt, keine Fehlstellung: Normalbefund.",
+    marken: [
+      { x: 64, y: 30, rx: 13, ry: 13, name: "Sprunggelenksregion", text: "Kein Ödem, keine Ulzeration." },
+      { x: 92, y: 22, rx: 8, ry: 14, name: "Ferse", text: "Intakte Haut." },
+      { x: 43, y: 54, rx: 13, ry: 11, name: "Mittelfuß", text: "Keine Effloreszenzen." },
+      { x: 23, y: 84, rx: 17, ry: 7, name: "Zehen", text: "Achsengerecht, rosig." },
+    ],
+  },
+  "normal-fusssohle": {
+    art: "klinik",
+    ort: "Fußsohle.",
+    schluss: "Intakte Leistenhaut, gleichmäßige Verhornung: Normalbefund.",
+    marken: [
+      { x: 11, y: 58, rx: 8, ry: 12, name: "Ferse", text: "Gleichmäßige Verhornung." },
+      { x: 40, y: 60, rx: 12, ry: 9, name: "Längsgewölbe", text: "Regelrecht ausgeprägt." },
+      { x: 61, y: 36, rx: 10, ry: 13, name: "Vorfußballen", text: "Keine Hyperkeratose, kein Malum perforans." },
+      { x: 81, y: 23, rx: 6, ry: 15, name: "Zehen", text: "Interdigitalräume reizlos." },
+    ],
+  },
+  "normal-unterschenkel": {
+    art: "klinik",
+    ort: "Unterschenkel beidseits, Bauchlage, dorsal.",
+    schluss: "Symmetrische Umfänge, reizlose Haut: Normalbefund.",
+    marken: [
+      { x: 30, y: 26, rx: 24, ry: 8, name: "Wade, oben im Bild", text: "Symmetrische Kontur, keine Varizen." },
+      { x: 34, y: 49, rx: 28, ry: 10, name: "Wade, unten im Bild", text: "Kein Ödem, keine Effloreszenzen." },
+      { x: 73, y: 40, rx: 8, ry: 10, name: "Distaler Unterschenkel", text: "Keine Stauungszeichen, keine Ulzeration." },
+    ],
+  },
+  "normal-ruecken": {
+    art: "klinik",
+    ort: "Rücken, stehend.",
+    schluss: "Symmetrische Rückenkontur, keine Effloreszenzen: Normalbefund.",
+    marken: [
+      { x: 37, y: 34, rx: 10, ry: 12, name: "Skapula links", text: "Anliegend, keine Alation." },
+      { x: 64, y: 34, rx: 10, ry: 12, name: "Skapula rechts", text: "Anliegend, symmetrisch." },
+      { x: 51, y: 55, rx: 3, ry: 25, name: "Dornfortsatzlinie", text: "Lotrecht." },
+      { x: 50, y: 76, rx: 12, ry: 9, name: "Lumbalregion", text: "Haut intakt." },
+      { x: 33, y: 64, rx: 4, ry: 12, name: "Taillendreieck", text: "Symmetrisch zur Gegenseite." },
+    ],
+  },
+  "normal-rumpf": {
+    art: "klinik",
+    ort: "Rumpf, ventral, Mann.",
+    schluss: "Unauffällige Bauchdecke und Thoraxwand: Normalbefund.",
+    marken: [
+      { x: 14, y: 49, rx: 5, ry: 5, name: "Mamille", text: "Symmetrisch, keine Drüsenkörpervergrößerung." },
+      { x: 47, y: 34, rx: 12, ry: 14, name: "Prästernale Haut", text: "Keine Spider-Naevi, keine Effloreszenzen." },
+      { x: 41, y: 87, rx: 6, ry: 4, name: "Umbilicus", text: "Eingezogen, keine Vorwölbung." },
+      { x: 48, y: 68, rx: 17, ry: 11, name: "Epigastrium", text: "Keine Venenzeichnung, keine Hernie." },
+      { x: 94, y: 37, rx: 5, ry: 9, name: "Axilla", text: "Keine Hyperpigmentierung." },
+    ],
+  },
+  "normal-hals": {
+    art: "klinik",
+    ort: "Hals, Schrägansicht.",
+    schluss: "Schlanker Hals ohne Struma, Lymphknotenschwellung oder Venenstauung: Normalbefund.",
+    marken: [
+      { x: 56, y: 40, rx: 6, ry: 20, name: "Musculus sternocleidomastoideus", text: "Reliefbildend bei Kopfwendung." },
+      { x: 37, y: 50, rx: 7, ry: 14, name: "Schilddrüsen- und Larynxregion", text: "Keine sichtbare Vergrößerung." },
+      { x: 49, y: 71, rx: 5, ry: 7, name: "Fossa jugularis", text: "Eingezogen." },
+      { x: 66, y: 62, rx: 9, ry: 6, name: "Fossa supraclavicularis", text: "Keine Schwellung, keine Venenstauung." },
+      { x: 24, y: 23, rx: 12, ry: 7, name: "Unterkieferrand", text: "Scharf konturiert." },
+    ],
+  },
+  "normal-ohr": {
+    art: "klinik",
+    ort: "Ohrmuschel, lateral.",
+    schluss: "Reguläres Ohrmuschelrelief: Normalbefund.",
+    marken: [
+      { x: 68, y: 28, rx: 6, ry: 16, name: "Helix", text: "Glatter Rand, dünne Haut." },
+      { x: 57, y: 42, rx: 6, ry: 10, name: "Anthelix", text: "Reguläres Knorpelrelief." },
+      { x: 40, y: 47, rx: 11, ry: 9, name: "Concha auriculae", text: "Frei." },
+      { x: 23, y: 48, rx: 5, ry: 7, name: "Tragus und präaurikuläre Region", text: "Keine Fistelöffnung." },
+      { x: 28, y: 68, rx: 12, ry: 7, name: "Lobulus auriculae", text: "Reizlos." },
+    ],
+  },
+  "normal-arm": {
+    art: "klinik",
+    ort: "Arm, Ellenbogen flektiert.",
+    schluss: "Haut und Gelenkkontur unauffällig: Normalbefund.",
+    marken: [
+      { x: 78, y: 78, rx: 8, ry: 7, name: "Olekranon", text: "Keine Bursaschwellung, keine Plaques." },
+      { x: 53, y: 66, rx: 9, ry: 6, name: "Ellenbeuge", text: "Keine Lichenifikation." },
+      { x: 74, y: 40, rx: 12, ry: 20, name: "Unterarm, Streckseite", text: "Haut intakt, einzelne melanozytäre Naevi." },
+      { x: 76, y: 14, rx: 10, ry: 5, name: "Handgelenk", text: "Keine Schwellung." },
+    ],
+  },
+  "normal-kopfhaut": {
+    art: "klinik",
+    ort: "Kapillitium, okzipital.",
+    schluss: "Dichtes Haarkleid ohne umschriebene Lichtung: Normalbefund.",
+    marken: [
+      { x: 45, y: 30, rx: 21, ry: 21, name: "Kapillitium", text: "Dicht, gleichmäßig, keine Alopezieherde." },
+      { x: 45, y: 9, rx: 9, ry: 3, name: "Vertex", text: "Keine Lichtung." },
+      { x: 45, y: 56, rx: 14, ry: 3, name: "Nackenhaargrenze", text: "Regelrecht." },
+    ],
+  },
+  "normal-gesicht": {
+    art: "klinik",
+    ort: "Gesicht, frontal, Schwarz-Weiß-Aufnahme.",
+    schluss: "Symmetrisches Gesicht ohne Effloreszenzen: Normalbefund.",
+    marken: [
+      { x: 44, y: 19, rx: 25, ry: 8, name: "Stirn", text: "Symmetrisch, keine Effloreszenzen." },
+      { x: 20, y: 38, rx: 13, ry: 5, name: "Lidspalte rechts", text: "Symmetrische Weite." },
+      { x: 75, y: 38, rx: 13, ry: 5, name: "Lidspalte links", text: "Keine Ptosis." },
+      { x: 44, y: 64, rx: 10, ry: 6, name: "Nase", text: "Keine Teleangiektasien, kein Tumor." },
+      { x: 20, y: 66, rx: 11, ry: 11, name: "Wange", text: "Kein Erythem, keine Schwellung." },
+      { x: 45, y: 86, rx: 16, ry: 5, name: "Lippen", text: "Mundwinkel symmetrisch." },
+    ],
+  },
+  "normal-lippen": {
+    art: "klinik",
+    ort: "Lippen, frontal.",
+    schluss: "Intaktes Lippenrot: Normalbefund.",
+    marken: [
+      { x: 49, y: 58, rx: 30, ry: 10, name: "Lippenrot", text: "Gleichmäßig, keine Teleangiektasien." },
+      { x: 49, y: 33, rx: 7, ry: 12, name: "Philtrum", text: "Regelrecht." },
+      { x: 18, y: 58, rx: 5, ry: 7, name: "Mundwinkel", text: "Keine Rhagade." },
+    ],
+  },
+  "normal-hautrelief": {
+    art: "haut",
+    ort: "Haut, Makroaufnahme.",
+    schluss: "Regelmäßige Felderung ohne Primär- oder Sekundäreffloreszenz: Normalbefund.",
+    marken: [
+      { x: 40, y: 50, rx: 20, ry: 24, name: "Hautfelderung", text: "Polygonale Felder zwischen den Primärfurchen." },
+      { x: 75, y: 45, rx: 14, ry: 20, name: "Hautfurchen", text: "Gleichmäßig verlaufend, keine Schuppung." },
+    ],
+  },
+  "normal-saeuglingsfuesse": {
+    art: "klinik",
+    ort: "Füße, Säugling, plantar.",
+    schluss: "Keine Adduktion, keine Supination, Zehen frei: Normalbefund.",
+    marken: [
+      { x: 48, y: 73, rx: 8, ry: 16, name: "Fußsohle rechts im Kinderwagen vorn", text: "Gerader Fußaußenrand, keine Supination." },
+      { x: 62, y: 64, rx: 8, ry: 17, name: "Fußsohle der Gegenseite", text: "Gerader Fußaußenrand." },
+      { x: 48, y: 59, rx: 8, ry: 4, name: "Zehen", text: "Fünf getrennte Zehen." },
+    ],
+  },
+  "normal-auge": {
+    art: "auge",
+    ort: "Vorderer Augenabschnitt, Nahaufnahme.",
+    schluss: "Reizfreier Bulbus, klare Kornea, runde Pupille: Normalbefund.",
+    marken: [
+      { x: 42, y: 50, rx: 17, ry: 27, name: "Kornea und Iris", text: "Klare Kornea, regelmäßige Irisstruktur." },
+      { x: 42, y: 50, rx: 6, ry: 9, name: "Pupille", text: "Rund, zentriert." },
+      { x: 17, y: 58, rx: 9, ry: 14, name: "Bulbäre Bindehaut", text: "Weiß, feine Gefäße." },
+      { x: 70, y: 60, rx: 9, ry: 13, name: "Bindehaut der Gegenseite", text: "Reizfrei." },
+      { x: 42, y: 16, rx: 28, ry: 8, name: "Oberlid", text: "Lidkante oberhalb der Pupille." },
+    ],
+  },
+  "normal-spaltlampe": {
+    art: "auge",
+    ort: "Spaltlampenaufnahme, diffuse Beleuchtung, weite Pupille.",
+    schluss: "Klare Kornea, klare Linse, reizfreie Bindehaut: Normalbefund.",
+    marken: [
+      { x: 68, y: 49, rx: 28, ry: 33, name: "Pupille mit Linse", text: "Klare Linse, keine Trübung." },
+      { x: 24, y: 45, rx: 7, ry: 26, name: "Iris", text: "Regelmäßige Trabekelstruktur." },
+      { x: 9, y: 45, rx: 8, ry: 26, name: "Limbus und Bindehaut", text: "Reizfrei, keine Injektion." },
+    ],
+  },
+  "normal-lidkante": {
+    art: "auge",
+    ort: "Oberlid angehoben, vorderer Augenabschnitt.",
+    schluss: "Glatte Lidkante, reizfreie Bindehaut: Normalbefund.",
+    marken: [
+      { x: 43, y: 40, rx: 20, ry: 5, name: "Lidkante mit Meibom-Drüsen", text: "Glatt, keine Krusten, keine Schwellung." },
+      { x: 45, y: 24, rx: 28, ry: 9, name: "Zilien", text: "Vollständig, regelrechte Wuchsrichtung." },
+      { x: 29, y: 63, rx: 9, ry: 11, name: "Bulbäre Bindehaut", text: "Feine Gefäße, kein Erguss." },
+      { x: 51, y: 68, rx: 15, ry: 12, name: "Kornea und Iris", text: "Klar." },
+    ],
+  },
+  "normal-rachen": {
+    art: "mund",
+    ort: "Oropharynx, beschriftete Aufnahme (Klem).",
+    schluss: "Mittelständige Uvula, symmetrische Tonsillen ohne Beläge: Normalbefund.",
+    marken: [
+      { x: 36, y: 29, rx: 22, ry: 9, name: "Velum palatinum", text: "Symmetrisch." },
+      { x: 36, y: 43, rx: 4, ry: 10, name: "Uvula", text: "Mittelständig." },
+      { x: 19, y: 48, rx: 8, ry: 12, name: "Tonsilla palatina", text: "Keine Beläge, keine Asymmetrie." },
+      { x: 54, y: 48, rx: 8, ry: 12, name: "Tonsilla palatina der Gegenseite", text: "Symmetrisch." },
+      { x: 36, y: 77, rx: 20, ry: 9, name: "Zunge", text: "Unauffällig." },
+    ],
+  },
+  "normal-zunge": {
+    art: "mund",
+    ort: "Zunge herausgestreckt, frontal.",
+    schluss: "Gleichmäßige Papillenstruktur: Normalbefund.",
+    marken: [
+      { x: 52, y: 66, rx: 32, ry: 25, name: "Dorsum linguae", text: "Papillen erhalten, zarter Belag." },
+      { x: 54, y: 27, rx: 6, ry: 6, name: "Uvula", text: "Mittelständig." },
+    ],
+  },
+  "normal-mundhoehle": {
+    art: "mund",
+    ort: "Mundhöhle, weit geöffnet.",
+    schluss: "Intakte Mundschleimhaut: Normalbefund.",
+    marken: [
+      { x: 50, y: 27, rx: 22, ry: 15, name: "Palatum durum", text: "Glatte, blassrosa Schleimhaut." },
+      { x: 50, y: 66, rx: 24, ry: 15, name: "Zunge", text: "Papillen erhalten." },
+      { x: 14, y: 30, rx: 8, ry: 13, name: "Zahnreihe Oberkiefer", text: "Geschlossen." },
+      { x: 14, y: 70, rx: 8, ry: 13, name: "Zahnreihe Unterkiefer", text: "Geschlossen." },
+    ],
+  },
+  "normal-abdomen": {
+    art: "abdomen",
+    ort: "Röntgen Abdomen a.-p. im Liegen. „R“ markiert rechts. Nabelpiercing als Fremdmaterial.",
+    schluss: "Regelrechte Darmgasverteilung, keine dilatierten Schlingen, keine Verkalkung: Normalbefund.",
+    marken: [
+      { x: 70, y: 28, rx: 9, ry: 22, name: "Colon descendens und linke Flexur", text: "Haustriert, luftgefüllt, normale Weite." },
+      { x: 20, y: 42, rx: 8, ry: 7, name: "Caecum", text: "Luft und Stuhl, normale Weite." },
+      { x: 47, y: 72, rx: 17, ry: 12, name: "Rektosigmoid", text: "Stuhl und Luft bis ins kleine Becken." },
+      { x: 18, y: 14, rx: 12, ry: 13, name: "Leberschatten", text: "Rechter Oberbauch." },
+      { x: 47, y: 27, rx: 7, ry: 25, name: "Lendenwirbelsäule", text: "Mittelständig, glatte Konturen." },
+      { x: 48, y: 42, rx: 4, ry: 5, name: "Nabelpiercing", text: "Metalldicht, extrakorporal." },
+    ],
+  },
+  "normal-lws-seitlich": {
+    art: "knochen",
+    ort: "Röntgen LWS seitlich, 34-jähriger Mann, ventral rechts.",
+    schluss: "Harmonische Lordose, durchgehende Hinterkantenlinie, normale Wirbelhöhen: Normalbefund.",
+    marken: [
+      { x: 52, y: 39, rx: 6, ry: 6, name: "Corpus vertebrae L4", text: "Rechteckig, glatte Deckplatten." },
+      { x: 50, y: 27, rx: 6, ry: 6, name: "Corpus vertebrae L3", text: "Höhe ventral und dorsal gleich." },
+      { x: 53, y: 45, rx: 6, ry: 2, name: "Bandscheibenfach L4/5", text: "Regelrechte Höhe." },
+      { x: 53, y: 51, rx: 7, ry: 5, name: "Corpus vertebrae L5", text: "Kein Versatz gegen S1." },
+      { x: 49, y: 60, rx: 6, ry: 5, name: "S1", text: "Hinterkante fluchtet mit L5." },
+      { x: 43, y: 32, rx: 3, ry: 4, name: "Foramen intervertebrale", text: "Frei." },
+    ],
+  },
+  "normal-hws-seitlich": {
+    art: "knochen",
+    ort: "Röntgen HWS seitlich, 20-jähriger Mann, ventral links.",
+    schluss: "Harmonische Alignment-Linien, schmale prävertebrale Weichteile: Normalbefund.",
+    marken: [
+      { x: 36, y: 14, rx: 4, ry: 6, name: "Dens axis", text: "Schmaler atlantodentaler Abstand." },
+      { x: 32, y: 45, rx: 7, ry: 5, name: "Corpus vertebrae C4", text: "Rechteckig." },
+      { x: 40, y: 38, rx: 3, ry: 26, name: "Hinterkantenlinie", text: "Harmonisch." },
+      { x: 57, y: 32, rx: 7, ry: 5, name: "Processus spinosus C2", text: "Intakt." },
+      { x: 23, y: 38, rx: 3, ry: 16, name: "Prävertebrale Weichteile", text: "Schmal." },
+    ],
+  },
+  "normal-lws-mrt": {
+    art: "mrwirbel",
+    ort: "MRT LWS, T2w sagittal, Mittellinie. Laut Befund geringe Degeneration L4/5 und L5/S1, sonst unauffällig.",
+    schluss: "Freier Spinalkanal, keine Wurzelkompression. Vergleichsbild mit geringer Degeneration, kein Idealbefund.",
+    marken: [
+      { x: 48, y: 32, rx: 4, ry: 25, name: "Liquorraum", text: "Homogen hyperintens." },
+      { x: 51, y: 40, rx: 2, ry: 22, name: "Cauda equina", text: "Hypointens, dorsal im Durasack." },
+      { x: 32, y: 41, rx: 12, ry: 4, name: "Bandscheibe L3/4", text: "Hyperintenser Nucleus pulposus, Hinterrand glatt." },
+      { x: 32, y: 30, rx: 11, ry: 7, name: "Corpus vertebrae L3", text: "Homogenes Marksignal." },
+      { x: 34, y: 62, rx: 12, ry: 4, name: "Bandscheibe L4/5", text: "Signalarm, geringe Vorwölbung, altersübliche Degeneration." },
+      { x: 63, y: 78, rx: 5, ry: 6, name: "Ende des Durasacks", text: "Höhe S1/S2, keine Zyste." },
+    ],
+  },
+  "normal-mra": {
+    art: "angio",
+    ort: "TOF-MR-Angiographie, axiale MIP, Circulus arteriosus Willisii.",
+    schluss: "Symmetrisches Flusssignal ohne Stenose oder Aneurysma: Normalbefund.",
+    marken: [
+      { x: 24, y: 39, rx: 16, ry: 8, name: "Arteria cerebri media", text: "Kräftiges Flusssignal." },
+      { x: 76, y: 39, rx: 16, ry: 8, name: "Arteria cerebri media der Gegenseite", text: "Symmetrisch." },
+      { x: 49, y: 16, rx: 6, ry: 13, name: "Arteriae cerebri anteriores", text: "Paarig, keine Aussackung an der A. communicans anterior." },
+      { x: 49, y: 68, rx: 4, ry: 9, name: "Arteria basilaris", text: "Glatt begrenzt." },
+    ],
+  },
+  "normal-lungenszinti": {
+    art: "nuklear",
+    ort: "Lungenperfusionsszintigraphie mit Tc-99m-MAA, planar, acht Projektionen, laut Quelle Normalbefund.",
+    schluss: "Homogene Perfusion ohne segmentale Defekte: Normalbefund.",
+    marken: [
+      { x: 12, y: 28, rx: 7, ry: 10, name: "Projektion ventral", text: "Homogene Aktivität, kardiale Aussparung." },
+      { x: 12, y: 73, rx: 7, ry: 11, name: "Projektion dorsal", text: "Homogen bis subpleural." },
+      { x: 62, y: 28, rx: 7, ry: 11, name: "Laterale Projektion", text: "Keine keilförmigen Defekte." },
+    ],
+  },
+  "normal-echo": {
+    art: "sono",
+    ort: "Transthorakale Echokardiographie, apikaler Vierkammerblick, rechts Schema (Lynch und Jaffe).",
+    schluss: "Normale Kavumgrößen, kein Perikarderguss, keine Raumforderung: Normalbefund.",
+    marken: [
+      { x: 28, y: 24, rx: 5, ry: 9, name: "Linker Ventrikel", text: "Echofrei, spitz zulaufend." },
+      { x: 17, y: 27, rx: 4, ry: 7, name: "Rechter Ventrikel", text: "Kleiner als der linke Ventrikel." },
+      { x: 28, y: 45, rx: 5, ry: 6, name: "Linker Vorhof", text: "Echofrei, keine Raumforderung." },
+      { x: 16, y: 41, rx: 5, ry: 7, name: "Rechter Vorhof", text: "Echofrei." },
+      { x: 22, y: 22, rx: 1.5, ry: 11, name: "Septum interventriculare", text: "Echoreich." },
+    ],
+  },
+  "normal-sono-uterus": {
+    art: "sono",
+    ort: "Transvaginale Sonographie, Uterus sagittal, 36-jährige Frau, gelbe Messstrecke der Quelle.",
+    schluss: "Homogenes Myometrium, dreischichtiges Endometrium, leeres Cavum: Normalbefund.",
+    marken: [
+      { x: 65, y: 47, rx: 20, ry: 8, name: "Endometrium", text: "Dreischichtig, schmal, zentrale echoreiche Linie." },
+      { x: 26, y: 25, rx: 14, ry: 12, name: "Myometrium", text: "Homogen, mittlere Echogenität, kein Knoten." },
+      { x: 25, y: 24, rx: 15, ry: 4, name: "Serosagrenze", text: "Glatt." },
+    ],
+  },
+  "normal-sono-unterbauch": {
+    art: "sono",
+    ort: "Abdomensonographie rechter Unterbauch, Linearschallkopf, Farbdopplerfenster.",
+    schluss: "Regelrechte Schichtung, keine dilatierte Darmschlinge, keine Kokarde: Normalbefund.",
+    marken: [
+      { x: 80, y: 74, rx: 10, ry: 13, name: "Arteria iliaca externa", text: "Kreisrund, vollständig farbgefüllt." },
+      { x: 76, y: 93, rx: 6, ry: 5, name: "Vena iliaca externa", text: "Dorsal der Arterie, Farbsignal vorhanden." },
+      { x: 48, y: 46, rx: 40, ry: 9, name: "Bauchwandmuskulatur", text: "Echoarm, längsgestreift." },
+      { x: 50, y: 14, rx: 40, ry: 7, name: "Subkutis", text: "Echoarme Fettläppchen mit Septen." },
+    ],
+  },
+  "normal-duodenum": {
+    art: "histo",
+    ort: "Duodenalbiopsie, HE-Färbung, Übersicht.",
+    schluss: "Erhaltene Zottenarchitektur, zellarme Lamina propria: Normalbefund.",
+    marken: [
+      { x: 47, y: 18, rx: 9, ry: 15, name: "Zotten", text: "Hoch und schlank, Zotten-Krypten-Verhältnis etwa 3:1." },
+      { x: 60, y: 65, rx: 9, ry: 14, name: "Brunner-Drüsen", text: "Submukös, muzinös." },
+      { x: 36, y: 55, rx: 4, ry: 16, name: "Muscularis mucosae", text: "Kräftig eosinophil." },
+      { x: 48, y: 58, rx: 9, ry: 14, name: "Submukosa", text: "Locker, artefiziell aufgeweitet." },
+    ],
+  },
+  "normal-herz-makro": {
+    art: "makro",
+    ort: "Herz eines Säuglings (7 Monate), Museumspräparat, ventral. Rote Sonden in den Arterien, schwarze in den Venen und der A. pulmonalis.",
+    schluss: "Regelrechte Herzkontur und Gefäßabgänge: Normalbefund.",
+    marken: [
+      { x: 40, y: 34, rx: 7, ry: 13, name: "Aorta ascendens", text: "Glatt, mit drei Abgängen des Aortenbogens." },
+      { x: 56, y: 38, rx: 7, ry: 11, name: "Truncus pulmonalis", text: "Ventral links der Aorta." },
+      { x: 39, y: 55, rx: 7, ry: 9, name: "Rechtes Herzohr", text: "Dreieckig." },
+      { x: 60, y: 70, rx: 17, ry: 14, name: "Rechter Ventrikel", text: "Vorderwand, glattes Epikard." },
+      { x: 88, y: 72, rx: 5, ry: 14, name: "Linker Ventrikel", text: "Linker Herzrand." },
+      { x: 84, y: 88, rx: 8, ry: 5, name: "Apex cordis", text: "Vom linken Ventrikel gebildet." },
+    ],
+  },
+  "normal-niere-makro": {
+    art: "makro",
+    ort: "Niere, Museumspräparat, Außenansicht.",
+    schluss: "Bohnenförmiges Organ mit glatter Oberfläche: Normalbefund.",
+    marken: [
+      { x: 46, y: 22, rx: 13, ry: 13, name: "Hilus renalis", text: "Gefäße und Fettgewebe." },
+      { x: 70, y: 44, rx: 22, ry: 24, name: "Nierenoberfläche", text: "Glatt, kein Tumor." },
+      { x: 14, y: 48, rx: 9, ry: 20, name: "Nierenpol", text: "Regelrecht gerundet." },
+    ],
+  },
+  "normal-verdauungstrakt": {
+    art: "makro",
+    ort: "Verdauungstrakt eines Säuglings (3 Monate), Museumspräparat.",
+    schluss: "Regelrechter Aufbau vom Ösophagus bis zum Kolon: Normalbefund.",
+    marken: [
+      { x: 67, y: 29, rx: 23, ry: 10, name: "Magen", text: "Regelrechte Form." },
+      { x: 57, y: 12, rx: 4, ry: 8, name: "Ösophagus", text: "Schlank." },
+      { x: 15, y: 25, rx: 9, ry: 7, name: "Duodenum", text: "C-förmig." },
+      { x: 38, y: 63, rx: 27, ry: 10, name: "Dünndarmschlingen", text: "Glatte Serosa, kein Divertikel." },
+      { x: 61, y: 43, rx: 34, ry: 4, name: "Colon transversum", text: "Keine Stenose." },
+      { x: 15, y: 86, rx: 10, ry: 5, name: "Caecum", text: "Glatt." },
+      { x: 25, y: 94, rx: 5, ry: 5, name: "Appendix vermiformis", text: "Schlank." },
+    ],
+  },
+  "normal-leber-makro": {
+    art: "makro",
+    ort: "Leber, Autopsiepräparat, Facies diaphragmatica.",
+    schluss: "Glatte Kapsel, homogenes Parenchym ohne Knoten: Normalbefund.",
+    marken: [
+      { x: 32, y: 57, rx: 24, ry: 38, name: "Lobus hepatis dexter", text: "Glatte, spiegelnde Kapsel." },
+      { x: 80, y: 50, rx: 16, ry: 28, name: "Lobus hepatis sinister", text: "Homogen rotbraun." },
+      { x: 62, y: 50, rx: 4, ry: 26, name: "Ligamentum falciforme", text: "Trennt die Lappen." },
+    ],
+  },
+  "normal-nebenniere": {
+    art: "makro",
+    ort: "Glandulae suprarenales, Autopsiepräparat, links Vorderfläche der linken, rechts Hinterfläche der rechten Nebenniere, Maßstab in Zentimetern.",
+    schluss: "Schlanke Drüsen ohne Knoten: Normalbefund.",
+    marken: [
+      { x: 22, y: 45, rx: 18, ry: 25, name: "Glandula suprarenalis sinistra", text: "Etwa 4,5 cm lang, flach, goldgelb." },
+      { x: 83, y: 40, rx: 16, ry: 31, name: "Glandula suprarenalis dextra", text: "Pyramidenförmig, flach." },
+    ],
+  },
+  "normal-ovar-situs": {
+    art: "makro",
+    ort: "Weibliches Becken, anatomisches Präparat mit englischer Beschriftung, Blick von kranial.",
+    schluss: "Kleine Ovarien, schlanker Uterus: Normalbefund.",
+    marken: [
+      { x: 43, y: 41, rx: 8, ry: 7, name: "Ovar rechts", text: "Mandelförmig, klein." },
+      { x: 55, y: 43, rx: 8, ry: 9, name: "Ovar links", text: "Mandelförmig, klein." },
+      { x: 48, y: 56, rx: 14, ry: 7, name: "Uterus", text: "Zwischen Harnblase und Rektum." },
+      { x: 45, y: 28, rx: 8, ry: 9, name: "Rektum", text: "Dorsal des Uterus." },
+      { x: 52, y: 84, rx: 16, ry: 14, name: "Harnblase", text: "Ventral des Uterus." },
     ],
   },
 };
